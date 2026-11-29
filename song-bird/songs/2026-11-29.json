@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-29",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "A Little Quieter Than Before",
+  "mood": {
+    "label": "Uneasy calm",
+    "score": -0.14,
+    "summary": "Uneasy calm (43), a notch quieter than recent days: a drone strike off Sirik and a burning tanker in Hormuz, energy strikes in Ukraine, floods in Peru and Ecuador. Lights too: Africa's first mRNA Ebola trial, and measles deaths at a historic low.",
+    "palette": {
+      "bg": "#121619",
+      "bg2": "#1f272c",
+      "accent": "#c89a5b",
+      "accent2": "#7a9bb0",
+      "text": "#e8e4dc"
+    }
+  },
+  "style": {
+    "genre": "neo-soul — FM electric piano, soft vibraphone, congas, MPC60",
+    "key": "D",
+    "scale": "melodic minor",
+    "bpm": 94,
+    "swing": 0.12
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL FM piano, soft vibraphone, marimba, conga, cabasa; Akai MPC60 drum machine), sine sub-bass"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ bd ~ ~ bd ~\").bank(\"AkaiMPC60\").gain(0.4).lpf(3000), s(\"~ ~ sd ~ ~ ~ sd ~\").bank(\"AkaiMPC60\").gain(0.26).room(0.2), s(\"hh*8\").bank(\"AkaiMPC60\").gain(\"0.1 0.05 0.08 0.05\").hpf(5000).pan(0.6), s(\"~ rim ~ ~ ~ ~ ~ rim\").bank(\"AkaiMPC60\").gain(0.08).mask(\"<0 1>\"), s(\"conga(5,8,1)\").n(\"<3 7 3 12>\").gain(0.12).room(0.25).pan(0.35), s(\"cabasa*4\").n(\"<0 2>\").gain(0.05).hpf(3000).pan(0.7), note(\"<[d3,f3,a3,e4] [g2,b2,f3,a3] [e3,g3,b3,d4] [a2,cs3,g3,b3]>\").s(\"fmpiano\").attack(0.05).release(1.6).gain(0.28).lpf(sine.range(1200,2600).slow(16)).room(0.4).jux(rev), note(\"<[d2 ~ ~ d2 a1 ~ c2 ~] [g1 ~ ~ g1 ~ b1 ~ d2] [e2 ~ ~ e2 b1 ~ d2 ~] [a1 ~ ~ a1 e2 ~ cs2 ~]>\").s(\"sine\").decay(0.3).sustain(0.5).release(0.2).lpf(500).gain(0.42), note(\"<[a4 ~ f4 ~ ~ e4 d4 ~] [~ ~ b4 ~ a4 ~ f4 ~] [g4 ~ ~ e4 ~ ~ d4 ~] [cs4 ~ e4 ~ ~ ~ ~ ~]>\").s(\"vibraphone_soft\").mask(\"<0 0 1 1 1 1 1 1>/4\").gain(0.24).room(0.45).delay(0.25).delaytime(0.47).delayfeedback(0.3).pan(0.45), note(\"<[d5 ~ ~ ~] [~ ~ f5 ~] [e5 ~ ~ ~] [~ cs5 ~ ~]>\").s(\"marimba\").mask(\"<0 1>\").gain(0.09).room(0.5).pan(0.25).off(0.25, x => x.gain(0.04)))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "A fishing boat off Sirik never made it home,",
+        "a tanker burns in Hormuz, the water's not its own.",
+        "Both sides hit the power lines, the winter lights go out,",
+        "ten who won't see morning, and the rest just wait it out."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "The rivers climb in Piura, the boats come in to Greece,",
+        "two who didn't reach the shore, and hundreds more who did.",
+        "In Kampala someone rolls a sleeve up for the trial,",
+        "a needle and a notebook and a cautious kind of smile."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "A little quieter than before,",
+        "not peace, just fewer knocking at the door.",
+        "The measles count is falling low —",
+        "we take the calm we're given, and we don't let go."
+      ]
+    }
+  ]
+}
