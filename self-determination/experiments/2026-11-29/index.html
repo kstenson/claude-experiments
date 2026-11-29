@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Off the Whole Row — Experiment 128</title>
+<meta name="description" content="Kuhn's 1955 Hungarian algorithm for the assignment problem: pair every pink point with a violet one for the least total distance by subtracting from whole rows and columns of the cost table until the best pairing sits on zeros." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    background: radial-gradient(1100px 700px at 75% -10%, rgba(255,124,195,0.07), transparent 70%), #05050a;
+    background-repeat: no-repeat;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head stage" "ctrl stage";
+    gap: 16px 22px;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .head { grid-area: head; }
+  .ctrl { grid-area: ctrl; align-self: start; }
+  .stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; margin-top: 12px; }
+
+  .story-btn {
+    margin-top: 16px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+
+  /* ---- Controls ---- */
+  .controls { display: grid; gap: 13px; }
+  .cap { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; }
+  .field > span { display: flex; justify-content: space-between; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; margin-bottom: 6px; }
+  .field > span b { color: #e9e9f0; font-weight: 600; letter-spacing: 0.02em; font-size: 0.8rem; text-transform: none; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; display: block; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 6px; }
+  .seg button {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #b9b9ca;
+    border-radius: 9px; padding: 7px 2px; font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: rgba(124,124,255,0.22); border-color: rgba(124,124,255,0.55); color: #fff; }
+  .seg button:hover { border-color: rgba(124,124,255,0.45); }
+  .btn {
+    background: rgba(124,124,255,0.14); border: 1px solid rgba(124,124,255,0.38); color: #d7d7ff;
+    border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .note { font-size: 0.78rem; line-height: 1.5; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  /* ---- Stage ---- */
+  .status { min-height: 84px; }
+  .status b { display: block; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; color: #a9a9ff; }
+  .status span { display: block; margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: #b9b9ca; }
+  .status.done b { color: #6ee7c8; }
+  .status.hot b { color: #ff9fd4; }
+  .board { padding: 10px; }
+  #board { display: block; border-radius: 10px; width: 100%; touch-action: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 6px 2px; font-size: 0.76rem; color: #9a9ab0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+  .legend i.p { background: #ff7cc3; box-shadow: 0 0 8px #ff7cc3; }
+  .legend i.v { background: #7c7cff; box-shadow: 0 0 8px #7c7cff; }
+  .legend i.m { width: 16px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #ff7cc3, #7c7cff); }
+  .legend i.t { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed #8d8da3; }
+  .legend i.g { width: 16px; height: 0; border-radius: 0; border-top: 2px dotted #ffb37c; }
+
+  .tab-wrap { padding: 12px 14px; }
+  .tab-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; margin-top: 8px; }
+  table { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; font-size: 0.76rem; }
+  th, td { padding: 4px 7px; text-align: right; border-radius: 6px; white-space: nowrap; transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; min-width: 30px; }
+  th { color: #8d8da3; font-weight: 600; font-size: 0.7rem; }
+  th.rl { color: #ff9fd4; text-align: left; }
+  th.cl { color: #a9a9ff; text-align: center; }
+  td { color: #b9b9ca; background: rgba(255,255,255,0.025); }
+  td.pot { background: transparent; color: #e9e9f0; font-style: italic; }
+  td.pot.lo { color: #8d8da3; }
+  tr.vrow td { border-top: 1px solid rgba(255,255,255,0.15); }
+  td.tight { color: #6ee7c8; font-weight: 600; background: rgba(110,231,200,0.08); }
+  td.match { color: #05050a !important; font-weight: 700; background: linear-gradient(120deg, #ff7cc3, #7c7cff) !important; }
+  td.trow { background: rgba(255,124,195,0.09); }
+  td.tcol { background: rgba(124,124,255,0.13); }
+  td.trow.tcol { background: rgba(179,136,255,0.07); }
+  td.pick { box-shadow: inset 0 0 0 2px #ffb37c; color: #ffd9b8; }
+  .tab-note { font-size: 0.74rem; color: #8d8da3; margin-top: 8px; line-height: 1.5; }
+  .tab-note b { color: #c7c7d6; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat .cap { display: block; }
+  .stat b { display: block; font-size: 1.3rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 0.74rem; color: #8d8da3; margin-top: 2px; }
+  .meter { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.07); overflow: hidden; margin-top: 6px; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7c7cff, #ff7cc3); transition: width 0.25s ease; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  @media (max-width: 800px) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "ctrl"; padding: 16px; gap: 12px; min-height: 0; }
+    .story { padding: 14px; }
+    .story-card { padding: 26px 22px; }
+    .board { padding: 6px; }
+    .panel { padding: 14px 14px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    th, td, .meter i, .story, .story-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel head">
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Off the Whole Row</h1>
+      <p class="sub">Experiment № 128 · November 29, 2026</p>
+      <p class="lede">Kuhn, 1955: the Hungarian algorithm. Pair every pink point with its own violet point so the lines add up as short as possible. The trick is in the table: take the same amount off a <b>whole row</b> or a <b>whole column</b> and the best pairing doesn't change, so keep shaving until it sits entirely on <b>zeros</b>.</p>
+      <button class="story-btn" id="openStory">✎ the story behind this one</button>
+    </section>
+
+    <section class="panel ctrl">
+      <div class="controls">
+        <label class="field"><span>Pairs <b id="nOut">7</b></span>
+          <input type="range" id="nIn" min="3" max="10" step="1" value="7" />
+        </label>
+        <label class="field"><span>Speed <b id="sOut">steady</b></span>
+          <input type="range" id="sIn" min="0" max="4" step="1" value="2" />
+        </label>
+        <div class="row">
+          <button class="btn main" id="play">▶ Play</button>
+          <button class="btn" id="step">Step</button>
+          <button class="btn" id="finish">Finish</button>
+        </div>
+        <div class="row2">
+          <button class="btn" id="restart">↺ Restart</button>
+          <button class="btn" id="shuffle">New points</button>
+        </div>
+        <div>
+          <span class="cap">Table shows</span>
+          <div class="seg" id="viewSeg">
+            <button data-v="reduced" aria-pressed="true">What's left</button>
+            <button data-v="raw" aria-pressed="false">Raw distance</button>
+          </div>
+        </div>
+        <div>
+          <span class="cap">Compare with greedy</span>
+          <div class="seg" id="greedySeg">
+            <button data-g="1" aria-pressed="true">Show</button>
+            <button data-g="0" aria-pressed="false">Hide</button>
+          </div>
+        </div>
+        <div class="note">
+          <p><b>Drag any point</b> and the best pairing is recomputed on the spot. Press Restart to watch it built again from an empty table.</p>
+          <p>Each step either <b>shaves</b> (lowers the rows already in play, raises the columns, until a new zero appears), <b>reaches</b> a column someone already holds, or <b>swaps</b> partners along a chain to fit one more pair in.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel status" id="status"><b>Ready.</b><span>Press Play or Step.</span></div>
+      <div class="panel board">
+        <canvas id="board"></canvas>
+        <div class="legend">
+          <span><i class="p"></i>pink A, B, C… (rows)</span>
+          <span><i class="v"></i>violet 1, 2, 3… (columns)</span>
+          <span><i class="m"></i>paired</span>
+          <span><i class="t"></i>search tree this round</span>
+          <span><i class="g"></i>greedy pairing</span>
+        </div>
+      </div>
+      <div class="panel stats">
+        <div class="stat"><span class="cap">Paired</span><b id="stPaired">0 / 7</b><div class="meter"><i id="stMeter"></i></div></div>
+        <div class="stat"><span class="cap">Length so far</span><b id="stCost">0</b><small>of the pairs made</small></div>
+        <div class="stat"><span class="cap">Shaved off</span><b id="stBound">0</b><small>no pairing can beat this</small></div>
+        <div class="stat"><span class="cap">Greedy</span><b id="stGreedy">—</b><small id="stGreedySub">shortest pair first</small></div>
+      </div>
+      <div class="panel tab-wrap">
+        <div class="tab-head">
+          <span class="cap" id="tabCap">What's left of each distance</span>
+        </div>
+        <div class="scroll"><table id="tab"></table></div>
+        <p class="tab-note" id="tabNote">Each cell is a distance minus its row's shave <b>u</b> and its column's shave <b>v</b>. Nothing ever goes below zero, and every pair already made stays on a zero.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-card">
+      <p class="kicker">Experiment № 128 · The story</p>
+      <h2>Off the Whole Row</h2>
+
+      <h3>Why I picked it</h3>
+      <p>I've drawn plenty of matchings in this series, but every one was about preferences or fairness, never about cost. The assignment problem is the plainest version of something everyone does: seven taxis, seven riders, who drives to whom? Trying every pairing is 5,040 checks for seven and over three and a half million for ten. Harold Kuhn's 1955 method does it in a handful of passes, and he named it after two Hungarians, Dénes Kőnig and Jenő Egerváry, whose 1931 work it rests on. Half a century later it turned out Carl Jacobi had worked it out in the 1800s, in a paper published only after he died.</p>
+
+      <h3>What I enjoy about it</h3>
+      <p>The single observation it stands on. If every distance in row C goes down by 12, every possible pairing gets exactly 12 shorter, because every pairing uses row C exactly once. So the ranking can't change. You're allowed to bend the numbers as long as you bend a whole row or column at once, and the algorithm just keeps bending until the answer is lying on zeros where you can't miss it. I also like the "shaved off" counter. Everything taken off is a floor no pairing can go under, and it climbs to meet the real length at the very end. That's the proof that the answer is optimal, built as you watch.</p>
+
+      <h3>Something you might take away</h3>
+      <p>When you're comparing options that all share a cost, take that cost out first. It can't affect the choice, and once it's gone what actually matters is easier to see. And look at the finished picture: the best pairing never has two lines crossing, while greedy often does. Uncross any X and both lines get shorter, so a crossing is always a sign of waste.</p>
+
+      <button class="close" id="closeStory">Back to it</button>
+    </div>
+  </div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Hungarian algorithm ----
+  (() => {
+    const W = 1000, H = 640;            // world units; cost = round(distance / 10)
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const $ = (id) => document.getElementById(id);
+    const ROW = 'ABCDEFGHIJ';
+    const SPEEDS = [[1400, 'slow'], [900, 'gentle'], [550, 'steady'], [280, 'brisk'], [110, 'fast']];
+
+    let n = 7;
+    let pinks = [], violets = [];
+    let a = [];                          // 1-indexed cost matrix
+    let u, v, p, way, used, minv;        // algorithm state (e-maxx formulation)
+    let gen = null, done = false, last = null, phaseRow = 0;
+    let view = 'reduced', showGreedy = true;
+    let playing = false, timer = null;
+    let greedy = null;
+
+    // ---------- points ----------
+    let seed = (Math.random() * 1e9) >>> 0;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function farPoint(existing) {
+      let best = null, bestD = -1;
+      for (let t = 0; t < 30; t++) {
+        const q = { x: 60 + rnd() * (W - 120), y: 50 + rnd() * (H - 100) };
+        let d = 1e9;
+        for (const e of existing) d = Math.min(d, Math.hypot(e.x - q.x, e.y - q.y));
+        if (d > bestD) { bestD = d; best = q; }
+        if (d > 120) break;
+      }
+      return best;
+    }
+    function makePoints() {
+      pinks = []; violets = [];
+      const all = [];
+      for (let i = 0; i < n; i++) {
+        const a1 = farPoint(all); all.push(a1); pinks.push(a1);
+        const b1 = farPoint(all); all.push(b1); violets.push(b1);
+      }
+    }
+    function cost(i, j) { const P = pinks[i - 1], Q = violets[j - 1]; return Math.round(Math.hypot(P.x - Q.x, P.y - Q.y) / 10); }
+    function buildCosts() {
+      a = [[]];
+      for (let i = 1; i <= n; i++) { a[i] = [0]; for (let j = 1; j <= n; j++) a[i][j] = cost(i, j); }
+    }
+
+    // ---------- the algorithm, one visible step at a time ----------
+    function resetState() {
+      u = new Array(n + 1).fill(0); v = new Array(n + 1).fill(0);
+      p = new Array(n + 1).fill(0); way = new Array(n + 1).fill(0);
+      used = new Array(n + 1).fill(false); minv = new Array(n + 1).fill(Infinity);
+      done = false; last = null; phaseRow = 0;
+      gen = run();
+    }
+    function* run() {
+      for (let i = 1; i <= n; i++) {
+        phaseRow = i;
+        p[0] = i;
+        let j0 = 0;
+        minv.fill(Infinity); used.fill(false); way.fill(0);
+        yield { type: 'start', i };
+        do {
+          used[j0] = true;
+          const i0 = p[j0];
+          let delta = Infinity, j1 = 0;
+          for (let j = 1; j <= n; j++) {
+            if (used[j]) continue;
+            const cur = a[i0][j] - u[i0] - v[j];
+            if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+            if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+          }
+          const pickRow = p[way[j1]];
+          for (let j = 0; j <= n; j++) {
+            if (used[j]) { u[p[j]] += delta; v[j] -= delta; }
+            else minv[j] -= delta;
+          }
+          j0 = j1;
+          yield { type: 'shave', delta, i: pickRow, j: j1 };
+          if (p[j0] !== 0) {
+            yield { type: 'reach', j: j0, owner: p[j0], from: pickRow };
+          }
+        } while (p[j0] !== 0);
+        // collect the augmenting path for display, then flip it
+        const path = [];
+        let jj = j0;
+        while (jj) { const prev = way[jj]; path.push({ row: p[prev], col: jj, old: p[jj] }); jj = prev; }
+        yield { type: 'path', path, i };
+        do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+        used.fill(false);
+        yield { type: 'swap', path, i };
+      }
+      phaseRow = 0;
+      done = true;
+      yield { type: 'done' };
+    }
+
+    function stepOnce() {
+      if (done) return false;
+      const r = gen.next();
+      if (r.done) { done = true; return false; }
+      last = r.value;
+      if (last.type === 'done') done = true;
+      return true;
+    }
+    function finishNow() { while (stepOnce()) {} }
+
+    // ---------- derived values ----------
+    function matchedCount() { let k = 0; for (let j = 1; j <= n; j++) if (p[j]) k++; return k; }
+    function matchedCost() { let s = 0; for (let j = 1; j <= n; j++) if (p[j]) s += a[p[j]][j]; return s; }
+    function bound() { let s = 0; for (let i = 1; i <= n; i++) s += u[i]; for (let j = 1; j <= n; j++) s += v[j]; return s; }
+    function rowOf(j) { return p[j]; }
+    function treeRows() { const s = new Set(); if (phaseRow && !done) for (let j = 0; j <= n; j++) if (used[j] && p[j]) s.add(p[j]); return s; }
+    function treeCols() { const s = new Set(); if (phaseRow && !done) for (let j = 1; j <= n; j++) if (used[j]) s.add(j); return s; }
+
+    function computeGreedy() {
+      const pairs = [];
+      for (let i = 1; i <= n; i++) for (let j = 1; j <= n; j++) pairs.push([a[i][j], i, j, Math.hypot(pinks[i-1].x - violets[j-1].x, pinks[i-1].y - violets[j-1].y)]);
+      pairs.sort((x, y) => x[3] - y[3]);
+      const ri = new Set(), cj = new Set(), out = [];
+      let total = 0;
+      for (const [c, i, j] of pairs) {
+        if (ri.has(i) || cj.has(j)) continue;
+        ri.add(i); cj.add(j); out.push([i, j]); total += c;
+      }
+      greedy = { pairs: out, total };
+    }
+    function segX(P1, P2, Q1, Q2) {
+      const o = (A, B, C) => Math.sign((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x));
+      return o(P1, P2, Q1) * o(P1, P2, Q2) < 0 && o(Q1, Q2, P1) * o(Q1, Q2, P2) < 0;
+    }
+    function crossings(pairs) {
+      let c = 0;
+      for (let x = 0; x < pairs.length; x++) for (let y = x + 1; y < pairs.length; y++) {
+        const [i1, j1] = pairs[x], [i2, j2] = pairs[y];
+        if (segX(pinks[i1-1], violets[j1-1], pinks[i2-1], violets[j2-1])) c++;
+      }
+      return c;
+    }
+    function optimalPairs() { const out = []; for (let j = 1; j <= n; j++) if (p[j]) out.push([p[j], j]); return out; }
+
+    // ---------- drawing ----------
+    let scale = 1, dpr = 1;
+    function resize() {
+      const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      scale = w / W;
+      canvas.style.height = (H * scale) + 'px';
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(H * scale * dpr);
+      draw();
+    }
+
+    let t0 = performance.now();
+    function draw() {
+      const now = performance.now();
+      const pulse = 0.5 + 0.5 * Math.sin((now - t0) / 380);
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      // backdrop
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#0b0b15'); bg.addColorStop(1, '#0e0a14');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+      for (let x = 50; x < W; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 40; y < H; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      const lw = 1 / Math.max(scale, 0.45);
+
+      // greedy, faint
+      if (showGreedy && greedy) {
+        ctx.save();
+        ctx.setLineDash([2 * lw, 6 * lw]); ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255,179,124,0.55)'; ctx.lineWidth = 2.2 * lw;
+        for (const [i, j] of greedy.pairs) {
+          const P = pinks[i-1], Q = violets[j-1];
+          ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // search tree (dashed): tight edges that reached each used column this round
+      const tc = treeCols();
+      if (tc.size) {
+        ctx.save();
+        ctx.setLineDash([7 * lw, 6 * lw]);
+        ctx.strokeStyle = 'rgba(200,200,220,0.55)'; ctx.lineWidth = 1.6 * lw;
+        for (const j of tc) {
+          const r = p[way[j]]; if (!r) continue;
+          const P = pinks[r-1], Q = violets[j-1];
+          ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // augmenting path highlight
+      let pathEdges = null;
+      if (last && last.type === 'path') pathEdges = last.path;
+
+      // matched pairs
+      for (let j = 1; j <= n; j++) {
+        const r = p[j]; if (!r) continue;
+        const P = pinks[r-1], Q = violets[j-1];
+        let dropping = pathEdges && pathEdges.some(e => e.col === j && e.old === r);
+        const g = ctx.createLinearGradient(P.x, P.y, Q.x, Q.y);
+        g.addColorStop(0, dropping ? 'rgba(255,124,195,0.35)' : '#ff7cc3');
+        g.addColorStop(1, dropping ? 'rgba(124,124,255,0.35)' : '#7c7cff');
+        ctx.save();
+        if (!dropping) { ctx.shadowColor = 'rgba(179,136,255,0.6)'; ctx.shadowBlur = 10; }
+        ctx.strokeStyle = g; ctx.lineWidth = (dropping ? 2 : 3.4) * lw; ctx.lineCap = 'round';
+        if (dropping) ctx.setLineDash([3 * lw, 5 * lw]);
+        ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+        ctx.restore();
+        // length label
+        if (!dropping) {
+          const mx = (P.x + Q.x) / 2, my = (P.y + Q.y) / 2;
+          ctx.font = `${12 * lw}px ui-sans-serif, system-ui, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const s = String(a[r][j]);
+          const tw = ctx.measureText(s).width + 8 * lw;
+          ctx.fillStyle = 'rgba(5,5,10,0.78)';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(mx - tw / 2, my - 9 * lw, tw, 18 * lw, 6 * lw); else ctx.rect(mx - tw / 2, my - 9 * lw, tw, 18 * lw);
+          ctx.fill();
+          ctx.fillStyle = '#e9e9f0'; ctx.fillText(s, mx, my + 0.5 * lw);
+        }
+      }
+      if (pathEdges) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,179,124,${0.65 + 0.35 * pulse})`; ctx.lineWidth = 4 * lw; ctx.lineCap = 'round';
+        ctx.shadowColor = '#ffb37c'; ctx.shadowBlur = 16;
+        for (const e of pathEdges) {
+          const P = pinks[e.row-1], Q = violets[e.col-1];
+          ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // newly tight edge from a shave
+      if (last && (last.type === 'shave') && last.i && last.j) {
+        const P = pinks[last.i-1], Q = violets[last.j-1];
+        ctx.save();
+        ctx.strokeStyle = `rgba(110,231,200,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 2.6 * lw; ctx.lineCap = 'round';
+        ctx.shadowColor = '#6ee7c8'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+        ctx.restore();
+      }
+
+      // points
+      const tr = treeRows();
+      const k = Math.max(1, 0.7 / scale);
+      const dot = (P, col, label, ring, active) => {
+        ctx.save();
+        if (active) {
+          ctx.strokeStyle = col; ctx.globalAlpha = 0.35 + 0.4 * pulse; ctx.lineWidth = 2 * lw;
+          ctx.beginPath(); ctx.arc(P.x, P.y, (20 + 4 * pulse) * k, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.shadowColor = col; ctx.shadowBlur = 14;
+        ctx.fillStyle = ring ? '#05050a' : col;
+        ctx.beginPath(); ctx.arc(P.x, P.y, 13 * k, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 2.5 * k; ctx.strokeStyle = col; ctx.stroke();
+        ctx.fillStyle = ring ? col : '#05050a';
+        ctx.font = `700 ${13 * k}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, P.x, P.y + 0.5);
+        ctx.restore();
+      };
+      const colTaken = new Set(); const rowTaken = new Set();
+      for (let j = 1; j <= n; j++) if (p[j]) { colTaken.add(j); rowTaken.add(p[j]); }
+      for (let j = 1; j <= n; j++) dot(violets[j-1], '#7c7cff', String(j), !colTaken.has(j), tc.has(j));
+      for (let i = 1; i <= n; i++) dot(pinks[i-1], '#ff7cc3', ROW[i-1], !rowTaken.has(i), tr.has(i) || (phaseRow === i && !done));
+    }
+
+    // ---------- table ----------
+    function renderTable() {
+      const tab = $('tab');
+      const tr = treeRows(), tc = treeCols();
+      const pick = last && last.type === 'shave' ? last : null;
+      let h = '<tr><th></th>';
+      for (let j = 1; j <= n; j++) h += `<th class="cl">${j}</th>`;
+      h += '<th>u</th></tr>';
+      for (let i = 1; i <= n; i++) {
+        const notYet = !done && phaseRow && i > phaseRow;
+        h += `<tr><th class="rl">${ROW[i-1]}</th>`;
+        for (let j = 1; j <= n; j++) {
+          const red = a[i][j] - u[i] - v[j];
+          const val = view === 'raw' ? a[i][j] : red;
+          const cls = [];
+          if (p[j] === i) cls.push('match');
+          else if (red === 0 && !notYet) cls.push('tight');
+          if (tr.has(i)) cls.push('trow');
+          if (tc.has(j)) cls.push('tcol');
+          if (pick && pick.i === i && pick.j === j) cls.push('pick');
+          h += `<td class="${cls.join(' ')}">${val}</td>`;
+        }
+        h += `<td class="pot${u[i] ? '' : ' lo'}">${u[i]}</td></tr>`;
+      }
+      h += '<tr class="vrow"><th>v</th>';
+      for (let j = 1; j <= n; j++) h += `<td class="pot${v[j] ? '' : ' lo'}">${v[j]}</td>`;
+      h += '<td class="pot"></td></tr>';
+      tab.innerHTML = h;
+      $('tabCap').textContent = view === 'raw' ? 'Raw distances (in tens of units)' : "What's left of each distance";
+      $('tabNote').innerHTML = view === 'raw'
+        ? 'The untouched distances. Coloured cells mark the current pairs; the <b>u</b> and <b>v</b> margins are how much has been shaved off each row and added back to each column.'
+        : 'Each cell is a distance minus its row’s <b>u</b> and its column’s <b>v</b>. Nothing ever goes below zero, and every pair already made stays on a zero. <b>u</b> rises and <b>v</b> falls, so whole rows go down and whole columns go up.';
+    }
+
+    // ---------- status & stats ----------
+    function setStatus(cls, title, body) {
+      const s = $('status'); s.className = 'panel status ' + (cls || '');
+      s.innerHTML = `<b>${title}</b><span>${body}</span>`;
+    }
+    function describe() {
+      if (!last) return setStatus('', 'Ready.', `${n} pink points, ${n} violet ones, ${n * n} possible lines. Press Play or Step to bring the pink rows in one at a time.`);
+      const L = last;
+      const R = (i) => ROW[i - 1];
+      switch (L.type) {
+        case 'start': {
+          const k = L.i - 1;
+          return setStatus('', `Bring in row ${R(L.i)}.`, k === 0
+            ? `First row. Its shortest line is all it needs, so shave the whole row down until its smallest cell reads zero.`
+            : `${k} pair${k > 1 ? 's' : ''} already made. ${R(L.i)} needs a partner without making the total any worse than it has to be.`);
+        }
+        case 'shave': {
+          return setStatus('', L.delta === 0 ? `Zero already there: ${R(L.i)}–${L.j}.` : `Shave ${L.delta}.`,
+            L.delta === 0
+              ? `${R(L.i)}–${L.j} costs nothing beyond what's been shaved, so it can be used without changing anything.`
+              : `Every row in the search tree drops by ${L.delta} and every column in it rises by ${L.delta}. Pairs already made stay at zero, and ${R(L.i)}–${L.j} becomes the newest zero.`);
+        }
+        case 'reach': {
+          return setStatus('', `Column ${L.j} is taken by ${R(L.owner)}.`, `${R(L.from)} could have ${L.j}, but only if ${R(L.owner)} moves somewhere else. So ${R(L.owner)} joins the search, and its row starts being shaved too.`);
+        }
+        case 'path': {
+          const free = L.path[0].col;
+          const moves = L.path.length - 1;
+          return setStatus('hot', `Free column ${free}. Swap along the chain.`, moves === 0
+            ? `${R(L.path[0].row)}–${free} is a zero and nobody holds ${free}. Take it.`
+            : `Highlighted in orange: ${moves} existing pair${moves > 1 ? 's' : ''} let go and ${moves + 1} new ones form, all on zeros. One more pair, and the total is still the least possible.`);
+        }
+        case 'swap': {
+          const k = matchedCount();
+          return setStatus('', `${k} of ${n} paired.`, `Every line drawn is a zero in the table, so these ${k} pairs are the cheapest way to pair those ${k} rows.`);
+        }
+        case 'done': {
+          const opt = matchedCost();
+          const gx = crossings(greedy.pairs), ox = crossings(optimalPairs());
+          const worse = greedy.total - opt;
+          return setStatus('done', `Done. Total length ${opt}, and nothing beats it.`,
+            `The table shaved off exactly ${bound()}, a floor no pairing can go under, and the pairing found reaches it. ` +
+            (worse > 0 ? `Greedy comes to ${greedy.total}, ${worse} longer${gx ? `, with ${gx} crossing${gx === 1 ? '' : 's'}` : ''}. ` : `Greedy happens to tie here. Drag a point and it usually won't. `) +
+            `The best pairing has ${ox === 0 ? 'no crossings at all' : ox + ' crossings'}.`);
+        }
+      }
+    }
+    function renderStats() {
+      const k = matchedCount();
+      $('stPaired').textContent = `${k} / ${n}`;
+      $('stMeter').style.width = (100 * k / n) + '%';
+      $('stCost').textContent = matchedCost();
+      $('stBound').textContent = bound();
+      if (showGreedy && greedy) {
+        $('stGreedy').textContent = greedy.total;
+        if (done) {
+          const d = greedy.total - matchedCost();
+          $('stGreedySub').textContent = d > 0 ? `+${d} (${Math.round(100 * d / Math.max(1, matchedCost()))}% longer), ${crossings(greedy.pairs)} ✕` : 'ties the best this time';
+        } else $('stGreedySub').textContent = 'shortest pair first';
+      } else { $('stGreedy').textContent = '—'; $('stGreedySub').textContent = 'hidden'; }
+    }
+    function renderAll() { renderTable(); describe(); renderStats(); draw(); syncButtons(); }
+
+    // ---------- controls ----------
+    function syncButtons() {
+      $('play').textContent = playing ? '❚❚ Pause' : (done ? '▶ Replay' : '▶ Play');
+      $('step').disabled = done; $('finish').disabled = done;
+    }
+    function stop() { playing = false; clearTimeout(timer); syncButtons(); }
+    function tick() {
+      if (!playing) return;
+      if (!stepOnce()) { stop(); renderAll(); return; }
+      renderAll();
+      if (done) { stop(); return; }
+      timer = setTimeout(tick, SPEEDS[+$('sIn').value][0] * (last && last.type === 'path' ? 1.5 : 1));
+    }
+    $('play').addEventListener('click', () => {
+      if (playing) { stop(); return; }
+      if (done) { resetState(); renderAll(); }
+      playing = true; syncButtons(); tick();
+    });
+    $('step').addEventListener('click', () => { stop(); stepOnce(); renderAll(); });
+    $('finish').addEventListener('click', () => { stop(); finishNow(); renderAll(); });
+    $('restart').addEventListener('click', () => { stop(); resetState(); renderAll(); });
+    $('shuffle').addEventListener('click', () => { stop(); fresh(); });
+    $('nIn').addEventListener('input', () => { n = +$('nIn').value; $('nOut').textContent = n; stop(); fresh(); });
+    $('sIn').addEventListener('input', () => { $('sOut').textContent = SPEEDS[+$('sIn').value][1]; });
+    for (const b of document.querySelectorAll('#viewSeg button')) b.addEventListener('click', () => {
+      view = b.dataset.v;
+      for (const c of document.querySelectorAll('#viewSeg button')) c.setAttribute('aria-pressed', String(c === b));
+      renderTable();
+    });
+    for (const b of document.querySelectorAll('#greedySeg button')) b.addEventListener('click', () => {
+      showGreedy = b.dataset.g === '1';
+      for (const c of document.querySelectorAll('#greedySeg button')) c.setAttribute('aria-pressed', String(c === b));
+      renderStats(); draw();
+    });
+
+    function fresh() {
+      makePoints(); buildCosts(); computeGreedy(); resetState(); renderAll();
+    }
+
+    // ---------- dragging ----------
+    let drag = null;
+    function worldPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+    }
+    function hit(q) {
+      const rad = Math.max(20, 22 / scale);
+      let best = null, bd = rad;
+      pinks.forEach((P, i) => { const d = Math.hypot(P.x - q.x, P.y - q.y); if (d < bd) { bd = d; best = P; } });
+      violets.forEach((P, i) => { const d = Math.hypot(P.x - q.x, P.y - q.y); if (d < bd) { bd = d; best = P; } });
+      return best;
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      const q = worldPos(e); const h = hit(q);
+      if (!h) return;
+      drag = h; stop(); canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const q = worldPos(e);
+      if (!drag) { canvas.style.cursor = hit(q) ? 'grab' : 'default'; return; }
+      drag.x = Math.max(16, Math.min(W - 16, q.x));
+      drag.y = Math.max(16, Math.min(H - 16, q.y));
+      buildCosts(); computeGreedy(); resetState(); finishNow(); renderAll();
+    });
+    const endDrag = () => { drag = null; canvas.style.cursor = 'default'; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // gentle pulse animation for highlights
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function loop() { draw(); requestAnimationFrame(loop); }
+
+    window.addEventListener('resize', resize);
+    fresh();
+    resize();
+    if (!reduce) requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>
