@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Most Cornered First — Experiment 129</title>
+<meta name="description" content="Brélaz's 1979 DSatur graph colouring on a living Voronoi map: colour every region so no two neighbours match, always settling the region that already sees the most colours first, and race it against random order and largest-first greedy." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    background: radial-gradient(1100px 700px at 75% -10%, rgba(124,124,255,0.08), transparent 70%), #05050a;
+    background-repeat: no-repeat;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head stage" "ctrl stage";
+    gap: 16px 22px;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .head { grid-area: head; }
+  .ctrl { grid-area: ctrl; align-self: start; }
+  .stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; margin-top: 12px; }
+
+  .story-btn {
+    margin-top: 16px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+
+  /* ---- Controls ---- */
+  .controls { display: grid; gap: 13px; }
+  .cap { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; }
+  .field > span { display: flex; justify-content: space-between; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; margin-bottom: 6px; }
+  .field > span b { color: #e9e9f0; font-weight: 600; letter-spacing: 0.02em; font-size: 0.8rem; text-transform: none; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; display: block; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .seg button {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #b9b9ca;
+    border-radius: 9px; padding: 7px 2px; font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: rgba(124,124,255,0.22); border-color: rgba(124,124,255,0.55); color: #fff; }
+  .seg button:hover { border-color: rgba(124,124,255,0.45); }
+  .btn {
+    background: rgba(124,124,255,0.14); border: 1px solid rgba(124,124,255,0.38); color: #d7d7ff;
+    border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #b9b9ca; cursor: pointer; }
+  .check input { accent-color: #7c7cff; }
+  .note { font-size: 0.78rem; line-height: 1.5; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  /* ---- Stage ---- */
+  .status { min-height: 84px; }
+  .status > b { display: block; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; color: #a9a9ff; }
+  .status span.msg { display: block; margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: #b9b9ca; }
+  .status span.msg b { color: #e9e9f0; font-weight: 600; }
+  .status.done > b { color: #6ee7c8; }
+  .status.hot > b { color: #ff9fd4; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin: 0 2px; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+  .board { padding: 10px; }
+  #board { display: block; border-radius: 10px; width: 100%; height: calc(100vh - 330px); min-height: 380px; touch-action: none; cursor: crosshair; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 6px 2px; font-size: 0.76rem; color: #9a9ab0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+  .legend i.d { background: #ff7cc3; box-shadow: 9px 0 0 #6ee7c8, 18px 0 0 #ffb37c; margin-right: 24px; width: 7px; height: 7px; }
+  .legend i.h { border-radius: 3px; background: rgba(124,124,255,0.35); border: 1px solid rgba(124,124,255,0.7); }
+  .legend i.r { border-radius: 3px; background: transparent; border: 2px solid #fff; box-shadow: 0 0 8px #fff; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  .stat .cap { display: block; }
+  .stat b { display: block; font-size: 1.3rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 0.74rem; color: #8d8da3; margin-top: 2px; }
+  .stat.cur b { color: #a9a9ff; }
+  .pips { display: flex; gap: 3px; margin-top: 7px; flex-wrap: wrap; }
+  .pips i { width: 12px; height: 6px; border-radius: 3px; display: block; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  @media (max-width: 800px) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "ctrl"; padding: 16px; gap: 12px; min-height: 0; }
+    .story { padding: 14px; }
+    .story-card { padding: 26px 22px; }
+    .board { padding: 6px; }
+    .panel { padding: 14px 14px; }
+    #board { height: auto; aspect-ratio: 1 / 1.1; min-height: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story, .story-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel head">
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Most Cornered First</h1>
+      <p class="sub">Experiment № 129 · November 30, 2026</p>
+      <p class="lede">Brélaz, 1979: <b>DSatur</b> graph colouring. Paint a map so no two neighbours share a colour, using as few colours as you can. Every region takes the lowest colour its neighbours haven't used — the only question is <b>who goes next</b>. DSatur's answer: the region that already sees the <b>most different colours</b> around it.</p>
+      <button class="story-btn" id="openStory">✎ the story behind this one</button>
+    </section>
+
+    <section class="panel ctrl">
+      <div class="controls">
+        <div>
+          <span class="cap">Who goes next</span>
+          <div class="seg" id="modeSeg">
+            <button data-mode="random" aria-pressed="false">Random</button>
+            <button data-mode="largest" aria-pressed="false">Largest</button>
+            <button data-mode="dsatur" aria-pressed="true">DSatur</button>
+          </div>
+        </div>
+        <label class="field"><span>Regions <b id="nOut">60</b></span>
+          <input type="range" id="nIn" min="8" max="180" step="1" value="60" />
+        </label>
+        <label class="field"><span>Speed <b id="sOut">steady</b></span>
+          <input type="range" id="sIn" min="0" max="4" step="1" value="2" />
+        </label>
+        <div class="row">
+          <button class="btn main" id="play">▶ Play</button>
+          <button class="btn" id="step">Step</button>
+          <button class="btn" id="reset">Reset</button>
+        </div>
+        <div class="row2">
+          <button class="btn" id="newMap">New map</button>
+          <button class="btn" id="finish">Finish</button>
+        </div>
+        <label class="check"><input type="checkbox" id="graphIn" /> show the graph underneath</label>
+        <div class="note">
+          <p><b>Random</b> colours regions in shuffled order. <b>Largest</b> (Welsh and Powell, 1967) goes by most neighbours first. <b>DSatur</b> re-ranks after every move: highest <b>saturation</b> (distinct colours already next door), ties broken by most uncoloured neighbours.</p>
+          <p>Click empty space to add a region, drag a dot to move one, right-click or Alt-click to remove one. Keys: space, S, R, N.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel status" id="status">
+        <b id="stTitle">Ready</b>
+        <span class="msg" id="stMsg"></span>
+      </div>
+      <div class="panel board">
+        <canvas id="board"></canvas>
+        <div class="legend">
+          <span><i class="d"></i>colours an uncoloured region already sees</span>
+          <span><i class="h"></i>glow = how cornered it is</span>
+          <span><i class="r"></i>just coloured</span>
+        </div>
+      </div>
+      <div class="panel stats">
+        <div class="stat cur"><span class="cap">This run</span><b id="curOut">0</b><small id="curSub">colours so far</small><div class="pips" id="pips"></div></div>
+        <div class="stat"><span class="cap">Random order</span><b id="rndOut">–</b><small id="rndSub">over 200 shuffles</small></div>
+        <div class="stat"><span class="cap">Largest first</span><b id="lfOut">–</b><small>Welsh–Powell</small></div>
+        <div class="stat"><span class="cap">DSatur</span><b id="dsOut">–</b><small id="dsSub">most cornered first</small></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-card">
+      <p class="kicker">Experiment № 129 · The story</p>
+      <h2>Most Cornered First</h2>
+
+      <h3>Why I picked it</h3>
+      <p>Graph colouring hides inside a lot of dull-sounding problems: exam timetables, radio frequencies, which variables a compiler can keep in the same register. All of them are “these two things can't share,” and all of them are hard to solve perfectly. I wanted the version that's easy to picture, a map, and the heuristic that people actually reach for when perfect is too expensive. Daniel Brélaz's DSatur is four lines long and has been the default answer since 1979.</p>
+
+      <h3>What I enjoy about it</h3>
+      <p>Watching it work feels like watching a careful person fill in a crossword. It doesn't sweep across the map. It hops to wherever the pressure is building, the region already boxed in by three colours, and settles it while one option is still left. The little dots in each blank region are the whole algorithm: count them, go to the place with the most. Random order, by contrast, wanders in and paints itself into corners, then has to open a fifth or sixth pot of paint to get out.</p>
+
+      <h3>Something you might take away</h3>
+      <p>When you have a pile of decisions that constrain each other, don't take them in the order they arrived or by which one looks biggest. Take the one with the fewest options left. Every choice you make shrinks someone else's options, so the safe move is to settle the most squeezed decision before the next choice squeezes it to nothing. A flat map never needs more than four colours. Order alone decides how close you get.</p>
+
+      <button class="close" id="closeStory">Back to it</button>
+    </div>
+  </div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Most Cornered First: greedy graph colouring on a Voronoi map ----
+  (() => {
+    const PALETTE = ['#7c7cff', '#ff7cc3', '#6ee7c8', '#ffb37c', '#ffe27c', '#7cc8ff', '#c39bff', '#ff7c7c', '#9be07c', '#e0a0ff'];
+    const colourOf = (c) => PALETTE[c] || `hsl(${(c * 67) % 360} 70% 70%)`;
+    const SPEEDS = [{ ms: 700, name: 'slow' }, { ms: 340, name: 'calm' }, { ms: 150, name: 'steady' }, { ms: 60, name: 'brisk' }, { ms: 12, name: 'rush' }];
+    const MODE_NAMES = { random: 'Random order', largest: 'Largest first', dsatur: 'DSatur' };
+
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const $ = (id) => document.getElementById(id);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let W = 600, H = 500, dpr = 1;
+    let seeds = [];          // normalised {x, y} in [0,1]
+    let cells = [];          // {poly:[{x,y}], nb:[...], cx, cy}
+    let edgeCount = 0;
+    let mode = 'dsatur';
+    let run = null;          // current animated run
+    let playing = false;
+    let acc = 0, lastT = 0;
+    let flash = -1, flashT = 0;
+    let hover = -1;
+    let showGraph = false;
+    let speed = 2;
+
+    // ---------- geometry: Voronoi cells by half-plane clipping ----------
+    function clip(poly, px, py, qx, qy, label) {
+      // keep the side of the bisector of p,q nearer p
+      const mx = (px + qx) / 2, my = (py + qy) / 2, dx = qx - px, dy = qy - py;
+      const f = (v) => (v.x - mx) * dx + (v.y - my) * dy;
+      const out = [];
+      const n = poly.length;
+      for (let k = 0; k < n; k++) {
+        const a = poly[k], b = poly[(k + 1) % n];
+        const fa = f(a), fb = f(b);
+        const ina = fa <= 0, inb = fb <= 0;
+        if (ina) out.push(a);
+        if (ina !== inb) {
+          const t = fa / (fa - fb);
+          const I = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, e: ina ? label : a.e };
+          out.push(I);
+        }
+      }
+      return out;
+    }
+
+    function buildCells() {
+      const pts = seeds.map((s) => ({ x: s.x * W, y: s.y * H }));
+      const n = pts.length;
+      cells = [];
+      for (let i = 0; i < n; i++) {
+        let poly = [{ x: 0, y: 0, e: -1 }, { x: W, y: 0, e: -1 }, { x: W, y: H, e: -1 }, { x: 0, y: H, e: -1 }];
+        const order = [];
+        for (let j = 0; j < n; j++) if (j !== i) order.push(j);
+        order.sort((a, b) => (pts[a].x - pts[i].x) ** 2 + (pts[a].y - pts[i].y) ** 2 - ((pts[b].x - pts[i].x) ** 2 + (pts[b].y - pts[i].y) ** 2));
+        for (const j of order) {
+          // early exit: if q is further than twice the farthest vertex, it can't cut
+          let r2 = 0;
+          for (const v of poly) r2 = Math.max(r2, (v.x - pts[i].x) ** 2 + (v.y - pts[i].y) ** 2);
+          const d2 = (pts[j].x - pts[i].x) ** 2 + (pts[j].y - pts[i].y) ** 2;
+          if (d2 > 4 * r2 + 1e-6) break;
+          poly = clip(poly, pts[i].x, pts[i].y, pts[j].x, pts[j].y, j);
+          if (poly.length < 3) break;
+        }
+        const nb = new Set();
+        let A = 0, cx = 0, cy = 0;
+        for (let k = 0; k < poly.length; k++) {
+          const a = poly[k], b = poly[(k + 1) % poly.length];
+          if (a.e >= 0 && Math.hypot(b.x - a.x, b.y - a.y) > 0.75) nb.add(a.e);
+          const cr = a.x * b.y - b.x * a.y;
+          A += cr; cx += (a.x + b.x) * cr; cy += (a.y + b.y) * cr;
+        }
+        A /= 2;
+        if (Math.abs(A) > 1e-6) { cx /= 6 * A; cy /= 6 * A; } else { cx = pts[i].x; cy = pts[i].y; }
+        cells.push({ poly, nb: [...nb], cx, cy, sx: pts[i].x, sy: pts[i].y });
+      }
+      // make adjacency symmetric (tiny numerical slivers can be one-sided)
+      const sets = cells.map((c) => new Set(c.nb));
+      for (let i = 0; i < n; i++) for (const j of sets[i]) sets[j].add(i);
+      edgeCount = 0;
+      cells.forEach((c, i) => { c.nb = [...sets[i]]; edgeCount += c.nb.length; });
+      edgeCount /= 2;
+    }
+
+    function makeSeeds(n) {
+      // Mitchell's best-candidate: evenly spread but still organic
+      const pts = [];
+      const aspect = W / H;
+      for (let i = 0; i < n; i++) {
+        let best = null, bestD = -1;
+        const tries = 10;
+        for (let t = 0; t < tries; t++) {
+          const c = { x: 0.02 + Math.random() * 0.96, y: 0.02 + Math.random() * 0.96 };
+          let d = Infinity;
+          for (const p of pts) d = Math.min(d, ((p.x - c.x) * aspect) ** 2 + (p.y - c.y) ** 2);
+          if (d > bestD) { bestD = d; best = c; }
+        }
+        pts.push(best);
+      }
+      return pts;
+    }
+
+    // ---------- the colouring engine ----------
+    function shuffled(n) {
+      const a = [...Array(n).keys()];
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+
+    class Run {
+      constructor(m) {
+        this.mode = m;
+        const n = cells.length;
+        this.n = n;
+        this.colour = new Int16Array(n).fill(-1);
+        this.done = 0;
+        this.used = 0;
+        this.last = null;
+        // saturation bookkeeping: for each vertex, a count per colour of coloured neighbours
+        this.seen = cells.map(() => new Map());
+        this.udeg = cells.map((c) => c.nb.length);
+        if (m === 'random') this.order = shuffled(n);
+        else if (m === 'largest') this.order = [...Array(n).keys()].sort((a, b) => cells[b].nb.length - cells[a].nb.length || a - b);
+      }
+      sat(i) { return this.seen[i].size; }
+      pick() {
+        if (this.mode !== 'dsatur') return this.order[this.done];
+        let best = -1, bs = -1, bd = -1, ties = 0;
+        for (let i = 0; i < this.n; i++) {
+          if (this.colour[i] >= 0) continue;
+          const s = this.seen[i].size, d = this.udeg[i];
+          if (s > bs || (s === bs && d > bd)) { best = i; bs = s; bd = d; ties = 1; }
+          else if (s === bs && d === bd) ties++;
+        }
+        this.ties = ties;
+        return best;
+      }
+      step() {
+        if (this.done >= this.n) return false;
+        const i = this.pick();
+        const taken = new Set(this.seen[i].keys());
+        let c = 0;
+        while (taken.has(c)) c++;
+        const sat = taken.size, deg = cells[i].nb.length, ud = this.udeg[i];
+        this.colour[i] = c;
+        for (const j of cells[i].nb) {
+          const m = this.seen[j];
+          m.set(c, (m.get(c) || 0) + 1);
+          this.udeg[j]--;
+        }
+        const fresh = c >= this.used;
+        this.used = Math.max(this.used, c + 1);
+        this.done++;
+        this.last = { i, c, sat, deg, ud, taken: [...taken].sort((a, b) => a - b), fresh, ties: this.ties || 1 };
+        return true;
+      }
+      finish() { while (this.step()); return this.used; }
+    }
+
+    function compare() {
+      if (!cells.length) return;
+      let lo = Infinity, hi = 0, sum = 0;
+      const R = cells.length > 120 ? 120 : 200;
+      for (let k = 0; k < R; k++) { const u = new Run('random').finish(); lo = Math.min(lo, u); hi = Math.max(hi, u); sum += u; }
+      $('rndOut').textContent = lo === hi ? String(lo) : `${lo}–${hi}`;
+      $('rndSub').textContent = `avg ${(sum / R).toFixed(2)} over ${R} shuffles`;
+      $('lfOut').textContent = new Run('largest').finish();
+      const ds = new Run('dsatur').finish();
+      $('dsOut').textContent = ds;
+      $('dsSub').textContent = ds <= 4 ? 'most cornered first' : 'most cornered first · four exist';
+    }
+
+    // ---------- status text ----------
+    const sw = (c) => `<i class="sw" style="background:${colourOf(c)}"></i>`;
+    function setStatus(title, msg, cls) {
+      $('stTitle').textContent = title;
+      $('stMsg').innerHTML = msg;
+      $('status').className = 'panel status' + (cls ? ' ' + cls : '');
+    }
+    function describeStep() {
+      const L = run.last;
+      if (!L) return;
+      let why;
+      if (run.mode === 'dsatur') {
+        why = L.sat === 0
+          ? `Nothing is coloured near it yet, so DSatur falls back on the region with the most uncoloured neighbours (${L.ud}).`
+          : `It sees <b>${L.sat}</b> different colour${L.sat === 1 ? '' : 's'} next door — the most cornered region left${L.ties > 1 ? ` (tied with ${L.ties - 1} other${L.ties > 2 ? 's' : ''}; most uncoloured neighbours wins)` : ''}.`;
+      } else if (run.mode === 'largest') {
+        why = `Next by size of neighbourhood: <b>${L.deg}</b> neighbours. The order was fixed before anything was painted.`;
+      } else {
+        why = `Next in a shuffled order that never looks at the map.`;
+      }
+      const taken = L.taken.length ? `Neighbours already use ${L.taken.map(sw).join('')}` : 'No neighbour is painted yet';
+      const got = L.fresh
+        ? `so it opens a <b>new</b> colour ${sw(L.c)} — that's ${run.used} now.`
+        : `so it takes the lowest free one ${sw(L.c)}.`;
+      setStatus(`Region ${run.done} of ${run.n} · ${MODE_NAMES[run.mode]}`, `${why} ${taken}, ${got}`, L.fresh && L.c >= 4 ? 'hot' : '');
+    }
+    function describeDone(prefix) {
+      const u = run.used;
+      let msg = `${prefix || ''}Every one of ${run.n} regions is painted and no border separates two of the same colour. `;
+      if (u <= 4) msg += `${MODE_NAMES[run.mode]} needed <b>${u}</b> colours — as few as any flat map can promise.`;
+      else msg += `${MODE_NAMES[run.mode]} needed <b>${u}</b>. Four always suffice for a flat map (Appel and Haken, 1976), so the extra ${u - 4 === 1 ? 'one was' : u - 4 + ' were'} the price of the order, not the map.`;
+      setStatus(`Done · ${u} colours`, msg, u <= 4 ? 'done' : 'hot');
+    }
+    function describeReady() {
+      const tip = mode === 'dsatur'
+        ? 'The dots inside each blank region show the colours it already sees; DSatur always goes to the one with the most.'
+        : mode === 'largest'
+          ? 'Regions with the most neighbours go first, in an order fixed at the start.'
+          : 'Regions go in a random order, each taking the lowest colour still free.';
+      setStatus(`${cells.length} regions · ${edgeCount} borders`, `${tip} Press Play or Step.`, '');
+    }
+
+    function updateStats() {
+      $('curOut').textContent = run ? run.used : 0;
+      $('curSub').textContent = run ? `${run.done}/${run.n} painted · ${MODE_NAMES[run.mode]}` : 'colours so far';
+      const pips = $('pips');
+      let h = '';
+      for (let c = 0; c < (run ? run.used : 0); c++) h += `<i style="background:${colourOf(c)}"></i>`;
+      pips.innerHTML = h;
+    }
+
+    // ---------- control flow ----------
+    function newRun() {
+      run = new Run(mode);
+      flash = -1;
+      updateStats();
+      describeReady();
+    }
+    function doStep() {
+      if (!run || run.done >= run.n) return false;
+      run.step();
+      flash = run.last.i; flashT = performance.now();
+      updateStats();
+      if (run.done >= run.n) { describeDone(); setPlaying(false); }
+      else describeStep();
+      return true;
+    }
+    function setPlaying(p) {
+      playing = p;
+      $('play').textContent = p ? '❚❚ Pause' : '▶ Play';
+    }
+    function rebuild(keepProgress) {
+      buildCells();
+      compare();
+      if (keepProgress) {
+        run = new Run(mode);
+        run.finish();
+        flash = -1;
+        updateStats();
+        describeDone('Map changed, so it was recoloured from scratch. ');
+      } else newRun();
+    }
+    function newMap() {
+      setPlaying(false);
+      seeds = makeSeeds(+$('nIn').value);
+      rebuild(false);
+    }
+
+    // ---------- drawing ----------
+    function tracePoly(poly) {
+      ctx.beginPath();
+      ctx.moveTo(poly[0].x, poly[0].y);
+      for (let k = 1; k < poly.length; k++) ctx.lineTo(poly[k].x, poly[k].y);
+      ctx.closePath();
+    }
+    function draw(now) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#0a0a13';
+      ctx.fillRect(0, 0, W, H);
+      if (!run) return;
+      const isDS = run.mode === 'dsatur';
+      let maxSat = 1;
+      for (let i = 0; i < cells.length; i++) if (run.colour[i] < 0) maxSat = Math.max(maxSat, run.sat(i));
+
+      // fills
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        if (cell.poly.length < 3) continue;
+        tracePoly(cell.poly);
+        const c = run.colour[i];
+        if (c >= 0) {
+          const g = ctx.createRadialGradient(cell.cx, cell.cy, 0, cell.cx, cell.cy, 80);
+          g.addColorStop(0, colourOf(c));
+          g.addColorStop(1, c < PALETTE.length ? PALETTE[c] + 'b0' : colourOf(c));
+          ctx.fillStyle = g;
+        } else {
+          const s = run.sat(i);
+          const a = 0.03 + (s / Math.max(4, maxSat)) * (isDS ? 0.28 : 0.12);
+          ctx.fillStyle = `rgba(124,124,255,${a.toFixed(3)})`;
+        }
+        ctx.fill();
+      }
+      // borders
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#05050a';
+      ctx.lineWidth = cells.length > 120 ? 2 : 3;
+      for (const cell of cells) if (cell.poly.length >= 3) { tracePoly(cell.poly); ctx.stroke(); }
+
+      // the graph underneath
+      if (showGraph) {
+        ctx.strokeStyle = 'rgba(233,233,240,0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < cells.length; i++) for (const j of cells[i].nb) if (j > i) {
+          ctx.moveTo(cells[i].sx, cells[i].sy); ctx.lineTo(cells[j].sx, cells[j].sy);
+        }
+        ctx.stroke();
+      }
+
+      // dots: which colours each blank region already sees
+      const dotR = cells.length > 120 ? 2.3 : cells.length > 60 ? 3 : 3.8;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        if (run.colour[i] >= 0) {
+          ctx.fillStyle = 'rgba(5,5,10,0.45)';
+          ctx.beginPath(); ctx.arc(cell.sx, cell.sy, dotR * 0.75, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
+        const cs = [...run.seen[i].keys()].sort((a, b) => a - b);
+        if (!cs.length) {
+          ctx.strokeStyle = 'rgba(233,233,240,0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(cell.sx, cell.sy, dotR, 0, Math.PI * 2); ctx.stroke();
+          continue;
+        }
+        const gap = dotR * 2.5;
+        const x0 = cell.sx - (gap * (cs.length - 1)) / 2;
+        cs.forEach((c, k) => {
+          ctx.fillStyle = colourOf(c);
+          ctx.beginPath(); ctx.arc(x0 + k * gap, cell.sy, dotR, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // hover: outline the region and its neighbours
+      if (hover >= 0 && hover < cells.length && cells[hover].poly.length >= 3) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1.5;
+        for (const j of cells[hover].nb) if (cells[j].poly.length >= 3) { tracePoly(cells[j].poly); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        tracePoly(cells[hover].poly); ctx.stroke();
+      }
+
+      // flash the region just coloured
+      if (flash >= 0 && flash < cells.length) {
+        const age = (now - flashT) / 600;
+        if (age < 1 || reduced) {
+          const a = reduced ? 0.9 : 1 - age;
+          ctx.save();
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 16 * a;
+          ctx.strokeStyle = `rgba(255,255,255,${(0.35 + 0.65 * a).toFixed(3)})`;
+          ctx.lineWidth = 3;
+          tracePoly(cells[flash].poly); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(200, now - (lastT || now));
+      lastT = now;
+      if (playing && run) {
+        acc += dt;
+        const ms = SPEEDS[speed].ms;
+        let guard = 0;
+        while (acc >= ms && guard++ < 20) {
+          acc -= ms;
+          if (!doStep()) break;
+        }
+      } else acc = 0;
+      draw(now);
+      requestAnimationFrame(loop);
+    }
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const nw = Math.max(200, Math.round(r.width)), nh = Math.max(200, Math.round(r.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(nw * dpr);
+      canvas.height = Math.round(nh * dpr);
+      if (nw === W && nh === H && cells.length) return;
+      W = nw; H = nh;
+      if (!seeds.length) { newMap(); return; }
+      // keep the current colouring progress meaningful: geometry changed, adjacency may too
+      const wasDone = run && run.done >= run.n;
+      const wasFresh = run && run.done === 0;
+      buildCells();
+      compare();
+      if (wasDone) { run = new Run(mode); run.finish(); updateStats(); describeDone(); }
+      else if (wasFresh || !run) newRun();
+      else { setPlaying(false); newRun(); }
+    }
+
+    // ---------- interaction ----------
+    function cellAt(x, y) {
+      let best = -1, bd = Infinity;
+      cells.forEach((c, i) => { const d = (c.sx - x) ** 2 + (c.sy - y) ** 2; if (d < bd) { bd = d; best = i; } });
+      return { i: best, d: Math.sqrt(bd) };
+    }
+    function local(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    let drag = -1, downAt = null, moved = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return;
+      const p = local(e);
+      downAt = p; moved = false;
+      const hit = cellAt(p.x, p.y);
+      if (e.altKey && hit.i >= 0) { removeSeed(hit.i); downAt = null; return; }
+      if (hit.i >= 0 && hit.d < 16) { drag = hit.i; setPlaying(false); canvas.setPointerCapture(e.pointerId); }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = local(e);
+      if (drag >= 0) {
+        if (downAt && Math.hypot(p.x - downAt.x, p.y - downAt.y) > 3) moved = true;
+        if (!moved) return;
+        seeds[drag] = { x: Math.min(0.995, Math.max(0.005, p.x / W)), y: Math.min(0.995, Math.max(0.005, p.y / H)) };
+        rebuild(true);
+        return;
+      }
+      const h = cellAt(p.x, p.y).i;
+      if (h !== hover) { hover = h; }
+    });
+    canvas.addEventListener('pointerleave', () => { if (drag < 0) hover = -1; });
+    canvas.addEventListener('pointerup', (e) => {
+      const p = local(e);
+      if (drag >= 0) {
+        drag = -1;
+        if (moved) { compare(); return; }
+        // a tap on a dot without dragging: nothing to do
+        return;
+      }
+      if (!downAt) return;
+      if (Math.hypot(p.x - downAt.x, p.y - downAt.y) < 6 && seeds.length < 260) {
+        seeds.push({ x: p.x / W, y: p.y / H });
+        $('nOut').textContent = seeds.length;
+        setPlaying(false);
+        rebuild(true);
+      }
+      downAt = null;
+    });
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const p = local(e);
+      const hit = cellAt(p.x, p.y);
+      if (hit.i >= 0) removeSeed(hit.i);
+    });
+    function removeSeed(i) {
+      if (seeds.length <= 3) return;
+      seeds.splice(i, 1);
+      $('nOut').textContent = seeds.length;
+      hover = -1;
+      setPlaying(false);
+      rebuild(true);
+    }
+
+    $('modeSeg').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      mode = b.dataset.mode;
+      document.querySelectorAll('#modeSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      setPlaying(false);
+      newRun();
+    });
+    $('nIn').addEventListener('input', () => { $('nOut').textContent = $('nIn').value; });
+    $('nIn').addEventListener('change', newMap);
+    $('sIn').addEventListener('input', () => { speed = +$('sIn').value; $('sOut').textContent = SPEEDS[speed].name; });
+    $('play').addEventListener('click', togglePlay);
+    $('step').addEventListener('click', () => { setPlaying(false); if (run.done >= run.n) newRun(); doStep(); });
+    $('reset').addEventListener('click', () => { setPlaying(false); newRun(); });
+    $('newMap').addEventListener('click', newMap);
+    $('finish').addEventListener('click', () => {
+      setPlaying(false);
+      if (run.done >= run.n) newRun();
+      run.finish(); flash = -1; updateStats(); describeDone();
+    });
+    $('graphIn').addEventListener('change', (e) => { showGraph = e.target.checked; });
+    function togglePlay() {
+      if (playing) { setPlaying(false); return; }
+      if (run.done >= run.n) newRun();
+      setPlaying(true);
+    }
+    window.addEventListener('keydown', (e) => {
+      if (story.classList.contains('open') || e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+      const k = e.key.toLowerCase();
+      if (k === ' ' && e.target.tagName === 'BUTTON') return;
+      if (k === ' ') { e.preventDefault(); togglePlay(); }
+      else if (k === 's') { setPlaying(false); if (run.done >= run.n) newRun(); doStep(); }
+      else if (k === 'r') { setPlaying(false); newRun(); }
+      else if (k === 'n') newMap();
+    });
+
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+    else window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>
