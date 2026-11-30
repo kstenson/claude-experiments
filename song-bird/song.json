@@ -1,57 +1,57 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "A Little Quieter Than Before",
+  "title": "Six Thousand, Twice",
   "mood": {
     "label": "Uneasy calm",
     "score": -0.14,
-    "summary": "Uneasy calm (43), a notch quieter than recent days: a drone strike off Sirik and a burning tanker in Hormuz, energy strikes in Ukraine, floods in Peru and Ecuador. Lights too: Africa's first mRNA Ebola trial, and measles deaths at a historic low.",
+    "summary": "Uneasy calm (43): a mine-laying boat destroyed in Hormuz, the rial past three million, two MSF workers killed in Gaza, Ebola deaths in DR Congo past 6,000. Against it, a war-crimes arrest in Guatemala and 6,000 handmade lights for Bondi.",
     "palette": {
-      "bg": "#121619",
-      "bg2": "#1f272c",
-      "accent": "#c89a5b",
-      "accent2": "#7a9bb0",
-      "text": "#e8e4dc"
+      "bg": "#14121a",
+      "bg2": "#231f2e",
+      "accent": "#d9b45f",
+      "accent2": "#8b7fb8",
+      "text": "#ebe6f0"
     }
   },
   "style": {
-    "genre": "neo-soul — FM electric piano, soft vibraphone, congas, MPC60",
-    "key": "D",
-    "scale": "melodic minor",
-    "bpm": 94,
-    "swing": 0.12
+    "genre": "post-punk — folk harp, chamber organ, soprano recorder, Oberheim DMX",
+    "key": "A",
+    "scale": "harmonic minor",
+    "bpm": 116,
+    "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL FM piano, soft vibraphone, marimba, conga, cabasa; Akai MPC60 drum machine), sine sub-bass"
+    "Strudel default library (VCSL folk harp, 4-inch chamber organ, soprano recorder, tubular bells; Oberheim DMX drum machine), sawtooth bass"
   ],
-  "pattern": "stack(s(\"bd ~ ~ bd ~ ~ bd ~\").bank(\"AkaiMPC60\").gain(0.4).lpf(3000), s(\"~ ~ sd ~ ~ ~ sd ~\").bank(\"AkaiMPC60\").gain(0.26).room(0.2), s(\"hh*8\").bank(\"AkaiMPC60\").gain(\"0.1 0.05 0.08 0.05\").hpf(5000).pan(0.6), s(\"~ rim ~ ~ ~ ~ ~ rim\").bank(\"AkaiMPC60\").gain(0.08).mask(\"<0 1>\"), s(\"conga(5,8,1)\").n(\"<3 7 3 12>\").gain(0.12).room(0.25).pan(0.35), s(\"cabasa*4\").n(\"<0 2>\").gain(0.05).hpf(3000).pan(0.7), note(\"<[d3,f3,a3,e4] [g2,b2,f3,a3] [e3,g3,b3,d4] [a2,cs3,g3,b3]>\").s(\"fmpiano\").attack(0.05).release(1.6).gain(0.28).lpf(sine.range(1200,2600).slow(16)).room(0.4).jux(rev), note(\"<[d2 ~ ~ d2 a1 ~ c2 ~] [g1 ~ ~ g1 ~ b1 ~ d2] [e2 ~ ~ e2 b1 ~ d2 ~] [a1 ~ ~ a1 e2 ~ cs2 ~]>\").s(\"sine\").decay(0.3).sustain(0.5).release(0.2).lpf(500).gain(0.42), note(\"<[a4 ~ f4 ~ ~ e4 d4 ~] [~ ~ b4 ~ a4 ~ f4 ~] [g4 ~ ~ e4 ~ ~ d4 ~] [cs4 ~ e4 ~ ~ ~ ~ ~]>\").s(\"vibraphone_soft\").mask(\"<0 0 1 1 1 1 1 1>/4\").gain(0.24).room(0.45).delay(0.25).delaytime(0.47).delayfeedback(0.3).pan(0.45), note(\"<[d5 ~ ~ ~] [~ ~ f5 ~] [e5 ~ ~ ~] [~ cs5 ~ ~]>\").s(\"marimba\").mask(\"<0 1>\").gain(0.09).room(0.5).pan(0.25).off(0.25, x => x.gain(0.04)))",
+  "pattern": "stack(s(\"bd ~ bd ~ bd ~ bd ~\").bank(\"OberheimDMX\").gain(0.42), s(\"~ ~ sd ~ ~ ~ sd ~\").bank(\"OberheimDMX\").gain(0.3).room(0.3), s(\"hh*8\").bank(\"OberheimDMX\").gain(\"0.12 0.06 0.1 0.06\").hpf(4000).pan(0.6), s(\"~ ~ ~ ~ ~ ~ ~ cp\").bank(\"OberheimDMX\").gain(0.12).mask(\"<0 1>\").room(0.4), note(\"<[a1 a1 a2 a1 e2 a1 gs2 a1] [f1 f1 f2 f1 c2 f1 e2 f1] [d2 d2 d3 d2 a2 d2 f2 d2] [e1 e1 e2 e1 b1 e2 gs2 b1]>\").s(\"sawtooth\").decay(0.15).sustain(0.4).release(0.1).lpf(sine.range(500,1100).slow(16)).gain(0.32), note(\"<[a3 e4 c5 e4]*2 [f3 c4 a4 c4]*2 [d4 a4 f5 a4]*2 [e3 b3 gs4 b3]*2>\").s(\"folkharp\").gain(0.22).room(0.35).delay(0.3).delaytime(0.39).delayfeedback(0.35).jux(rev), note(\"<[a3,c4,e4] [f3,a3,c4] [d3,f3,a3] [e3,gs3,b3]>\").s(\"organ_4inch\").attack(0.3).release(1.2).gain(0.14).lpf(1800).room(0.5), note(\"<[e6 ~ ~ c6 ~ b5 a5 ~] [~ ~ a5 ~ c6 ~ ~ ~] [f6 ~ ~ e6 ~ d6 ~ c6] [b5 ~ ~ ~ gs5 ~ ~ ~]>\").s(\"recorder_soprano_sus\").mask(\"<0 1 0 1 1 1 0 1>\").gain(0.16).room(0.45).pan(0.4), note(\"<a5 ~ ~ ~ e5 ~ ~ ~>\").s(\"tubularbells\").gain(0.1).room(0.6).pan(0.7))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "A fishing boat off Sirik never made it home,",
-        "a tanker burns in Hormuz, the water's not its own.",
-        "Both sides hit the power lines, the winter lights go out,",
-        "ten who won't see morning, and the rest just wait it out."
+        "A mine boat burning in the strait,",
+        "a two-day offer, still in wait.",
+        "The rial falls through three million,",
+        "two medics gone where the clinic stood."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "The rivers climb in Piura, the boats come in to Greece,",
-        "two who didn't reach the shore, and hundreds more who did.",
-        "In Kampala someone rolls a sleeve up for the trial,",
-        "a needle and a notebook and a cautious kind of smile."
+        "Eleven miners on the shift,",
+        "three in Ukraine the morning missed.",
+        "In Guatemala, forty years late,",
+        "a colonel hears his name read out."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "A little quieter than before,",
-        "not peace, just fewer knocking at the door.",
-        "The measles count is falling low —",
-        "we take the calm we're given, and we don't let go."
+        "Six thousand, twice —",
+        "one for the fever, one for the lights.",
+        "Bondi folds them by hand tonight;",
+        "we count the dark, we count the bright."
       ]
     }
   ]
