@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Far Enough to Be One — Experiment 130</title>
+<meta name="description" content="Barnes and Hut's 1986 tree code: thousands of stars pulling on each other without every pair being summed. A quadtree lets any box that looks small enough from where a star stands pull as one body at its centre of mass." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    background: radial-gradient(1100px 700px at 75% -10%, rgba(124,124,255,0.08), transparent 70%), #05050a;
+    background-repeat: no-repeat;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head stage" "ctrl stage";
+    gap: 16px 22px;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .head { grid-area: head; }
+  .ctrl { grid-area: ctrl; align-self: start; }
+  .stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; margin-top: 12px; }
+
+  .story-btn {
+    margin-top: 16px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+
+  /* ---- Controls ---- */
+  .controls { display: grid; gap: 13px; }
+  .cap { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; }
+  .field > span { display: flex; justify-content: space-between; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; margin-bottom: 6px; }
+  .field > span b { color: #e9e9f0; font-weight: 600; letter-spacing: 0.02em; font-size: 0.8rem; text-transform: none; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; display: block; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg button {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #b9b9ca;
+    border-radius: 9px; padding: 7px 2px; font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: rgba(124,124,255,0.22); border-color: rgba(124,124,255,0.55); color: #fff; }
+  .seg button:hover { border-color: rgba(124,124,255,0.45); }
+  .btn {
+    background: rgba(124,124,255,0.14); border: 1px solid rgba(124,124,255,0.38); color: #d7d7ff;
+    border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #b9b9ca; cursor: pointer; }
+  .check input { accent-color: #7c7cff; }
+  .note { font-size: 0.78rem; line-height: 1.5; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  /* ---- Stage ---- */
+  .status { min-height: 84px; }
+  .status > b { display: block; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; color: #a9a9ff; }
+  .status span.msg { display: block; margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: #b9b9ca; }
+  .status span.msg b { color: #e9e9f0; font-weight: 600; }
+  .status span.msg .pk { color: #ff9fd4; }
+  .status span.msg .vi { color: #a9a9ff; }
+  .board { padding: 10px; }
+  .wrap { position: relative; width: 100%; height: calc(100vh - 330px); min-height: 380px; border-radius: 10px; overflow: hidden; background: #04040a; }
+  .wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { touch-action: none; cursor: crosshair; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 6px 2px; font-size: 0.76rem; color: #9a9ab0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; vertical-align: middle; margin-right: 6px; }
+  .legend i.p { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 8px #fff; }
+  .legend i.s { height: 2px; width: 16px; background: #a9a9ff; }
+  .legend i.c { border-radius: 2px; border: 1px solid #ff7cc3; background: rgba(255,124,195,0.15); }
+  .legend i.t { border-radius: 2px; border: 1px solid rgba(124,124,255,0.6); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat .cap { display: block; }
+  .stat b { display: block; font-size: 1.3rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 0.74rem; color: #8d8da3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat.hi b { color: #ff9fd4; }
+  .stat.cur b { color: #a9a9ff; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7c7cff, #ff7cc3); border-radius: 3px; transition: width 0.25s ease; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  @media (max-width: 800px) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "ctrl"; padding: 16px; gap: 12px; min-height: 0; }
+    .story { padding: 14px; }
+    .story-card { padding: 26px 22px; }
+    .board { padding: 6px; }
+    .panel { padding: 14px 14px; }
+    .wrap { height: auto; aspect-ratio: 1 / 1.1; min-height: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story, .story-card, .bar i { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel head">
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Far Enough to Be One</h1>
+      <p class="sub">Experiment № 130 · December 1, 2026</p>
+      <p class="lede">Barnes and Hut, 1986. Every star pulls on every other, so <b>N</b> stars means about <b>N²</b> sums a step. Instead, file the stars in a <b>quadtree</b>. Any box that looks small from where you stand (width ÷ distance under <b>θ</b>) pulls as <b>one star</b> at its centre of mass. Open the box only when it's too close to lump.</p>
+      <button class="story-btn" id="openStory">✎ the story behind this one</button>
+    </section>
+
+    <section class="panel ctrl">
+      <div class="controls">
+        <div>
+          <span class="cap">Scene</span>
+          <div class="seg" id="sceneSeg">
+            <button data-scene="collide" aria-pressed="true">Collision</button>
+            <button data-scene="disc" aria-pressed="false">Spiral disc</button>
+            <button data-scene="collapse" aria-pressed="false">Cold cloud</button>
+          </div>
+        </div>
+        <label class="field"><span>Opening angle θ <b id="thOut">0.70</b></span>
+          <input type="range" id="thIn" min="0" max="1.5" step="0.05" value="0.7" />
+        </label>
+        <label class="field"><span>Stars <b id="nOut">2400</b></span>
+          <input type="range" id="nIn" min="200" max="4000" step="100" value="2400" />
+        </label>
+        <label class="field"><span>Speed <b id="sOut">2 steps / frame</b></span>
+          <input type="range" id="sIn" min="1" max="4" step="1" value="2" />
+        </label>
+        <div class="row2">
+          <button class="btn main" id="play">❚❚ Pause</button>
+          <button class="btn" id="restart">Restart</button>
+        </div>
+        <div>
+          <span class="cap">A tap on the sky</span>
+          <div class="seg two" id="tapSeg">
+            <button data-tap="watch" aria-pressed="true">Watches a star</button>
+            <button data-tap="drop" aria-pressed="false">Drops a cluster</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="probeIn" checked /> show what the watched star feels</label>
+        <label class="check"><input type="checkbox" id="treeIn" /> show the whole quadtree</label>
+        <div class="note">
+          <p>Each step the stars are dropped into a fresh <b>quadtree</b>: split any square holding two stars into four, until every star has a square of its own. Each square remembers its total mass and centre of mass.</p>
+          <p>To find the pull on one star, start at the root. If a square's width <b>s</b> over its distance <b>d</b> is below <b>θ</b>, take it whole. Otherwise look inside. <b>θ = 0</b> opens everything and is the exact <b>N²</b> sum, slow on purpose. Around <b>0.5–1</b> the error stays near a percent while the work drops to roughly <b>N log N</b>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel status" id="status">
+        <b id="stTitle">Watching one star</b>
+        <span class="msg" id="stMsg">Building the tree…</span>
+      </div>
+      <div class="panel board">
+        <div class="wrap" id="wrap">
+          <canvas id="sky" aria-hidden="true"></canvas>
+          <canvas id="fx" aria-label="Star field. Tap a star to watch the forces it feels, or switch the tap mode to drop a cluster."></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="p"></i>watched star</span>
+          <span><i class="s"></i>a star close enough to count alone</span>
+          <span><i class="c"></i>a box far enough to count as one</span>
+          <span><i class="t"></i>quadtree</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="panel stat"><span class="cap">Direct sum</span><b id="kDirect">–</b><small>pairs per step for every star</small></div>
+        <div class="panel stat cur"><span class="cap">Barnes–Hut</span><b id="kBH">–</b><small id="kBHs">terms per step</small><div class="bar"><i id="kBar"></i></div></div>
+        <div class="panel stat hi"><span class="cap">Watched star's error</span><b id="kErr">–</b><small>vs. its exact pull</small></div>
+        <div class="panel stat"><span class="cap">Tree</span><b id="kTree">–</b><small id="kMs">squares</small></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-card">
+      <p class="kicker">Experiment № 130 · The story</p>
+      <h2>Far Enough to Be One</h2>
+
+      <h3>Why I picked it</h3>
+      <p>I've drawn gravity on this site before, three bodies tangling on a screen, and it always felt like cheating to stop at three. The honest reason is arithmetic: every extra star has to be weighed against every star already there, so a thousand stars cost a million sums a step and a galaxy costs more than the universe has time for. Josh Barnes and Piet Hut's 1986 paper in <em>Nature</em> is barely two pages long, and it's the reason astrophysicists could suddenly simulate colliding galaxies on ordinary machines. I wanted to see that trick done properly, and to point at one star and see exactly what it was being told.</p>
+
+      <h3>What I enjoy about it</h3>
+      <p>Tap a star at the edge of the collision and look at the pink boxes. The other galaxy, thousands of stars, arrives as a few fat squares, each one a single imaginary star at its centre of mass. Its own neighbours turn up one by one as violet threads. The picture of what the star "knows" is lopsided in a sensible way: sharp nearby, blurry far away. Then drag θ down towards zero and watch the boxes shatter into threads and the frame rate fall apart, and drag it up past one and watch the error figure creep up. The galaxies look the same at 0.3 and at 0.9, which is the whole point.</p>
+
+      <h3>Something you might take away</h3>
+      <p>You don't need detail about things that are far away, only a good summary of them: how much there is and where its middle sits. Barnes–Hut puts its precision where the error would be large and lumps everything else, and the lumping is sized by distance, so nothing ever gets fully ignored. That works well beyond physics. Think of a long reading list, a crowded inbox, or a city you're trying to understand. Keep the near things sharp, summarise the far ones honestly, and decide which is which by how much a mistake would actually cost.</p>
+
+      <button class="close" id="closeStory">Back to it</button>
+    </div>
+  </div>
+
+<script>
+  // ---- Narrative overlay wiring ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') story.classList.remove('open'); });
+
+  // ---- Barnes–Hut ----
+  (() => {
+    const MAXN = 4400;
+    const NCAP = MAXN * 12;
+    const G = 1;
+    const EPS = 0.045, EPS2 = EPS * EPS;
+    const DT = 0.0045;
+    const MAXDEPTH = 48;
+
+    // bodies
+    let N = 0;
+    const px = new Float64Array(MAXN), py = new Float64Array(MAXN);
+    const vx = new Float64Array(MAXN), vy = new Float64Array(MAXN);
+    const ax = new Float64Array(MAXN), ay = new Float64Array(MAXN);
+    const ms = new Float64Array(MAXN);
+    const hole = new Uint8Array(MAXN);
+
+    // quadtree nodes
+    const nx = new Float64Array(NCAP), ny = new Float64Array(NCAP), nh = new Float64Array(NCAP);
+    const nm = new Float64Array(NCAP), ncx = new Float64Array(NCAP), ncy = new Float64Array(NCAP);
+    const nchild = new Int32Array(NCAP), nbody = new Int32Array(NCAP), ncount = new Int32Array(NCAP);
+    const ndepth = new Uint8Array(NCAP);
+    let nodeCount = 0;
+    const stack = new Int32Array(2048);
+
+    function newNode(x, y, h, d) {
+      const k = nodeCount++;
+      nx[k] = x; ny[k] = y; nh[k] = h; nm[k] = 0; ncx[k] = 0; ncy[k] = 0;
+      nchild[k] = -1; nbody[k] = -1; ncount[k] = 0; ndepth[k] = d;
+      return k;
+    }
+    function quad(n, x, y) { return (x >= nx[n] ? 1 : 0) + (y >= ny[n] ? 2 : 0); }
+    function subdivide(n) {
+      const h = nh[n] / 2, d = ndepth[n] + 1, first = nodeCount;
+      newNode(nx[n] - h, ny[n] - h, h, d);
+      newNode(nx[n] + h, ny[n] - h, h, d);
+      newNode(nx[n] - h, ny[n] + h, h, d);
+      newNode(nx[n] + h, ny[n] + h, h, d);
+      nchild[n] = first;
+    }
+    function insert(i) {
+      const x = px[i], y = py[i], mi = ms[i];
+      let n = 0;
+      for (;;) {
+        nm[n] += mi; ncx[n] += mi * x; ncy[n] += mi * y; ncount[n]++;
+        if (nchild[n] === -1) {
+          if (ncount[n] === 1) { nbody[n] = i; return; }
+          if (nbody[n] === -2) return;                      // lumped leaf (coincident stars)
+          if (ndepth[n] >= MAXDEPTH || nodeCount + 4 > NCAP) { nbody[n] = -2; return; }
+          const j = nbody[n];
+          nbody[n] = -1;
+          subdivide(n);
+          const c = nchild[n] + quad(n, px[j], py[j]);
+          nm[c] = ms[j]; ncx[c] = ms[j] * px[j]; ncy[c] = ms[j] * py[j]; ncount[c] = 1; nbody[c] = j;
+        }
+        n = nchild[n] + quad(n, x, y);
+      }
+    }
+    function build() {
+      nodeCount = 0;
+      let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+      for (let i = 0; i < N; i++) {
+        if (px[i] < minx) minx = px[i]; if (px[i] > maxx) maxx = px[i];
+        if (py[i] < miny) miny = py[i]; if (py[i] > maxy) maxy = py[i];
+      }
+      const h = Math.max(maxx - minx, maxy - miny) / 2 + 1e-6;
+      newNode((minx + maxx) / 2, (miny + maxy) / 2, h, 0);
+      for (let i = 0; i < N; i++) insert(i);
+      for (let k = 0; k < nodeCount; k++) if (nm[k] > 0) { ncx[k] /= nm[k]; ncy[k] /= nm[k]; }
+    }
+
+    let theta = 0.7;
+    // Pull on body i from the tree. If rec is given, records every term used.
+    function accel(i, rec) {
+      const x = px[i], y = py[i], t2 = theta * theta;
+      let fx = 0, fy = 0, cnt = 0, sp = 0;
+      stack[sp++] = 0;
+      while (sp) {
+        const n = stack[--sp];
+        if (nm[n] === 0 || nbody[n] === i) continue;
+        const dx = ncx[n] - x, dy = ncy[n] - y, d2 = dx * dx + dy * dy;
+        const s = 2 * nh[n];
+        if (nchild[n] === -1 || s * s < t2 * d2) {
+          const r2 = d2 + EPS2, f = nm[n] / (r2 * Math.sqrt(r2));
+          fx += f * dx; fy += f * dy; cnt++;
+          if (rec) rec.push(n);
+        } else {
+          const c = nchild[n];
+          stack[sp++] = c; stack[sp++] = c + 1; stack[sp++] = c + 2; stack[sp++] = c + 3;
+        }
+      }
+      ax[i] = G * fx; ay[i] = G * fy;
+      return cnt;
+    }
+    function directAccel(i) {
+      const x = px[i], y = py[i];
+      let fx = 0, fy = 0;
+      for (let j = 0; j < N; j++) {
+        if (j === i) continue;
+        const dx = px[j] - x, dy = py[j] - y, r2 = dx * dx + dy * dy + EPS2;
+        const f = ms[j] / (r2 * Math.sqrt(r2));
+        fx += f * dx; fy += f * dy;
+      }
+      return [G * fx, G * fy];
+    }
+
+    let lastTerms = 0;
+    function computeAll() {
+      build();
+      let t = 0;
+      for (let i = 0; i < N; i++) t += accel(i, null);
+      lastTerms = t;
+    }
+    function step(dt) {
+      const h = dt / 2;
+      for (let i = 0; i < N; i++) { vx[i] += ax[i] * h; vy[i] += ay[i] * h; px[i] += vx[i] * dt; py[i] += vy[i] * dt; }
+      computeAll();
+      for (let i = 0; i < N; i++) { vx[i] += ax[i] * h; vy[i] += ay[i] * h; }
+    }
+
+    // ---- scenes ----
+    function rnd() { return Math.random(); }
+    function gauss() { let u = 0, v = 0; while (u === 0) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function addBody(x, y, u, v, m, isHole) {
+      if (N >= MAXN) return -1;
+      px[N] = x; py[N] = y; vx[N] = u; vy[N] = v; ms[N] = m; hole[N] = isHole ? 1 : 0; ax[N] = 0; ay[N] = 0;
+      return N++;
+    }
+    function addGalaxy(cx, cy, ucx, ucy, R, count, discMass, holeMass, spin, disp) {
+      if (holeMass > 0) addBody(cx, cy, ucx, ucy, holeMass, true);
+      const rin = R * 0.09, sc = R / 2.6;
+      const radii = [];
+      for (let k = 0; k < count; k++) {
+        const u = rnd() * (1 - Math.exp(-(R - rin) / sc));
+        radii.push(rin - sc * Math.log(1 - u));
+      }
+      radii.sort((a, b) => a - b);
+      const m = discMass / count;
+      for (let k = 0; k < count; k++) {
+        const r = radii[k], a = rnd() * Math.PI * 2;
+        const menc = holeMass + discMass * (k / count);
+        const r2 = r * r + EPS2;
+        const v = Math.sqrt(G * menc * r * r / (r2 * Math.sqrt(r2)));
+        const c = Math.cos(a), s = Math.sin(a);
+        const dv = disp * v;
+        addBody(cx + r * c, cy + r * s,
+          ucx - spin * v * s + gauss() * dv,
+          ucy + spin * v * c + gauss() * dv, m, false);
+      }
+    }
+    let scene = 'collide';
+    let target = 2400;
+    function setup() {
+      N = 0;
+      if (scene === 'collide') {
+        const a = Math.round(target * 0.55), b = target - a;
+        addGalaxy(-1.8, -1.0, 0.3, 0.1, 1.05, a, 0.85, 0.7, 1, 0.03);
+        addGalaxy(1.8, 1.0, -0.38, -0.13, 0.85, b, 0.65, 0.55, 1, 0.03);
+      } else if (scene === 'disc') {
+        addGalaxy(0, 0, 0, 0, 2.3, target, 1.1, 1.3, 1, 0.06);
+      } else {
+        const M = 2.2, m = M / target, R = 2.3;
+        for (let k = 0; k < target; k++) {
+          const r = R * Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+          const x = r * Math.cos(a), y = r * Math.sin(a);
+          const w = 0.12;
+          addBody(x, y, -w * y + gauss() * 0.03, w * x + gauss() * 0.03, m, false);
+        }
+      }
+      probe = pickDefaultProbe();
+      computeAll();
+    }
+    function pickDefaultProbe() {
+      // a star on the near edge of the first disc
+      let best = -1, bd = Infinity;
+      const tx = scene === 'collide' ? -1.0 : 1.2, ty = scene === 'collide' ? -0.45 : 0.4;
+      for (let i = 0; i < N; i++) {
+        if (hole[i]) continue;
+        const d = (px[i] - tx) ** 2 + (py[i] - ty) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+    function dropCluster(wx, wy) {
+      const count = Math.min(160, MAXN - N);
+      if (count <= 0) return;
+      const M = 0.18, R = 0.22;
+      for (let k = 0; k < count; k++) {
+        const r = R * Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+        const v = Math.sqrt(G * M * (r * r / (R * R)) / Math.max(r, 0.02)) * 0.8;
+        addBody(wx + r * Math.cos(a), wy + r * Math.sin(a), -v * Math.sin(a), v * Math.cos(a), M / count, false);
+      }
+      computeAll();
+    }
+
+    // ---- drawing ----
+    const wrap = document.getElementById('wrap');
+    const sky = document.getElementById('sky'), fx = document.getElementById('fx');
+    const sctx = sky.getContext('2d'), fctx = fx.getContext('2d');
+    let W = 0, H = 0, dpr = 1, scale = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = wrap.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+      for (const c of [sky, fx]) { c.width = W; c.height = H; }
+      scale = Math.min(W / 6.2, H / 4.7);
+      sctx.fillStyle = '#04040a'; sctx.fillRect(0, 0, W, H);
+    }
+    const SX = (x) => W / 2 + x * scale;
+    const SY = (y) => H / 2 + y * scale;
+
+    const BINS = 9;
+    const binCol = [];
+    for (let b = 0; b < BINS; b++) {
+      const t = b / (BINS - 1);
+      let r, g, bl;
+      if (t < 0.55) { const k = t / 0.55; r = 124 + 131 * k; g = 124; bl = 255 - 60 * k; }
+      else { const k = (t - 0.55) / 0.45; r = 255; g = 124 + 116 * k; bl = 195 + 55 * k; }
+      binCol.push(`rgba(${r | 0},${g | 0},${bl | 0},0.85)`);
+    }
+    const binBuf = Array.from({ length: BINS }, () => new Float32Array(MAXN * 2));
+    const binLen = new Int32Array(BINS);
+
+    function drawSky() {
+      sctx.globalCompositeOperation = 'source-over';
+      sctx.fillStyle = 'rgba(4,4,10,0.22)';
+      sctx.fillRect(0, 0, W, H);
+      sctx.globalCompositeOperation = 'lighter';
+      binLen.fill(0);
+      const vmax = scene === 'collapse' ? 1.6 : 2.4;
+      for (let i = 0; i < N; i++) {
+        if (hole[i]) continue;
+        const sp = Math.hypot(vx[i], vy[i]);
+        const b = Math.min(BINS - 1, (sp / vmax * (BINS - 1)) | 0);
+        const k = binLen[b]; binBuf[b][k] = SX(px[i]); binBuf[b][k + 1] = SY(py[i]); binLen[b] = k + 2;
+      }
+      const sz = 1.25 * dpr, hs = sz / 2;
+      for (let b = 0; b < BINS; b++) {
+        sctx.fillStyle = binCol[b];
+        sctx.beginPath();
+        const buf = binBuf[b], L = binLen[b];
+        for (let k = 0; k < L; k += 2) sctx.rect(buf[k] - hs, buf[k + 1] - hs, sz, sz);
+        sctx.fill();
+      }
+      for (let i = 0; i < N; i++) {
+        if (!hole[i]) continue;
+        const x = SX(px[i]), y = SY(py[i]), r = 7 * dpr;
+        const g = sctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,240,250,0.9)'); g.addColorStop(0.4, 'rgba(255,124,195,0.35)'); g.addColorStop(1, 'rgba(255,124,195,0)');
+        sctx.fillStyle = g; sctx.beginPath(); sctx.arc(x, y, r, 0, Math.PI * 2); sctx.fill();
+      }
+      sctx.globalCompositeOperation = 'source-over';
+    }
+
+    let probe = -1, showProbe = true, showTree = false;
+    let probeRec = [];
+    function drawFx() {
+      fctx.clearRect(0, 0, W, H);
+      if (showTree) {
+        fctx.strokeStyle = 'rgba(124,124,255,0.16)';
+        fctx.lineWidth = 1;
+        fctx.beginPath();
+        for (let k = 0; k < nodeCount; k++) {
+          if (nchild[k] !== -1) continue;
+          if (ncount[k] === 0) continue;
+          const h = nh[k] * scale;
+          if (h < 0.6) continue;
+          fctx.rect(SX(nx[k]) - h, SY(ny[k]) - h, 2 * h, 2 * h);
+        }
+        fctx.stroke();
+      }
+      if (!showProbe || probe < 0 || probe >= N) return;
+      const x0 = SX(px[probe]), y0 = SY(py[probe]);
+      // stars counted one by one
+      fctx.lineWidth = 1 * dpr;
+      fctx.strokeStyle = 'rgba(169,169,255,0.28)';
+      fctx.beginPath();
+      for (const n of probeRec) {
+        if (ncount[n] !== 1) continue;
+        fctx.moveTo(x0, y0); fctx.lineTo(SX(ncx[n]), SY(ncy[n]));
+      }
+      fctx.stroke();
+      // boxes lumped into one
+      fctx.strokeStyle = 'rgba(255,124,195,0.16)';
+      fctx.beginPath();
+      for (const n of probeRec) {
+        if (ncount[n] === 1) continue;
+        fctx.moveTo(x0, y0); fctx.lineTo(SX(ncx[n]), SY(ncy[n]));
+      }
+      fctx.stroke();
+      for (const n of probeRec) {
+        if (ncount[n] === 1) continue;
+        const h = nh[n] * scale;
+        fctx.fillStyle = 'rgba(255,124,195,0.06)';
+        fctx.fillRect(SX(nx[n]) - h, SY(ny[n]) - h, 2 * h, 2 * h);
+        fctx.strokeStyle = 'rgba(255,124,195,0.55)';
+        fctx.lineWidth = 1 * dpr;
+        fctx.strokeRect(SX(nx[n]) - h, SY(ny[n]) - h, 2 * h, 2 * h);
+        const r = Math.min(5, 1.2 + Math.sqrt(ncount[n]) * 0.2) * dpr;
+        fctx.fillStyle = 'rgba(255,190,225,0.95)';
+        fctx.beginPath(); fctx.arc(SX(ncx[n]), SY(ncy[n]), r, 0, Math.PI * 2); fctx.fill();
+      }
+      // the watched star and its pull
+      const am = Math.hypot(ax[probe], ay[probe]) || 1;
+      const L = 34 * dpr;
+      fctx.strokeStyle = '#fff'; fctx.lineWidth = 2 * dpr;
+      fctx.beginPath(); fctx.moveTo(x0, y0); fctx.lineTo(x0 + ax[probe] / am * L, y0 + ay[probe] / am * L); fctx.stroke();
+      fctx.shadowColor = '#fff'; fctx.shadowBlur = 12 * dpr;
+      fctx.beginPath(); fctx.arc(x0, y0, 6 * dpr, 0, Math.PI * 2); fctx.stroke();
+      fctx.shadowBlur = 0;
+    }
+
+    // ---- UI ----
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v) => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : Math.round(v).toLocaleString();
+    let running = true, substeps = 2;
+    if (window.matchMedia('(max-width: 800px)').matches) { target = 1400; $('nIn').value = 1400; $('nOut').textContent = '1400'; }
+
+    function segWire(id, key, fn) {
+      const seg = $(id);
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        for (const x of seg.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        fn(b.dataset[key]);
+      });
+    }
+    segWire('sceneSeg', 'scene', (s) => { scene = s; setup(); resize(); });
+    let tapMode = 'watch';
+    segWire('tapSeg', 'tap', (t) => { tapMode = t; });
+    $('thIn').addEventListener('input', (e) => { theta = +e.target.value; $('thOut').textContent = theta.toFixed(2); computeAll(); });
+    $('nIn').addEventListener('input', (e) => { $('nOut').textContent = e.target.value; });
+    $('nIn').addEventListener('change', (e) => { target = +e.target.value; setup(); });
+    $('sIn').addEventListener('input', (e) => { substeps = +e.target.value; $('sOut').textContent = substeps + (substeps === 1 ? ' step / frame' : ' steps / frame'); });
+    $('play').addEventListener('click', () => { running = !running; $('play').textContent = running ? '❚❚ Pause' : '▶ Play'; });
+    $('restart').addEventListener('click', () => { setup(); resize(); });
+    $('probeIn').addEventListener('change', (e) => { showProbe = e.target.checked; });
+    $('treeIn').addEventListener('change', (e) => { showTree = e.target.checked; });
+
+    fx.addEventListener('pointerdown', (e) => {
+      const r = fx.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * dpr, sy = (e.clientY - r.top) * dpr;
+      const wx = (sx - W / 2) / scale, wy = (sy - H / 2) / scale;
+      if (tapMode === 'drop') { dropCluster(wx, wy); return; }
+      let best = -1, bd = (40 * dpr) ** 2;
+      for (let i = 0; i < N; i++) {
+        if (hole[i]) continue;
+        const d = (SX(px[i]) - sx) ** 2 + (SY(py[i]) - sy) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best >= 0) { probe = best; updateProbe(); updateStats(true); }
+    });
+
+    let probeErr = 0, probeSingles = 0, probeBoxes = 0, probeLumped = 0;
+    function updateProbe() {
+      probeRec = [];
+      if (probe < 0 || probe >= N) return;
+      accel(probe, probeRec);
+      probeSingles = 0; probeBoxes = 0; probeLumped = 0;
+      for (const n of probeRec) {
+        if (ncount[n] === 1) probeSingles++;
+        else { probeBoxes++; probeLumped += ncount[n]; }
+      }
+      const [dx, dy] = directAccel(probe);
+      const dm = Math.hypot(dx, dy) || 1e-12;
+      probeErr = Math.hypot(ax[probe] - dx, ay[probe] - dy) / dm;
+    }
+
+    let lastStats = 0, stepMs = 0;
+    function updateStats(force) {
+      const now = performance.now();
+      if (!force && now - lastStats < 250) return;
+      lastStats = now;
+      const direct = N * (N - 1);
+      $('kDirect').textContent = fmt(direct);
+      $('kBH').textContent = fmt(lastTerms);
+      const ratio = lastTerms > 0 ? direct / lastTerms : 1;
+      $('kBHs').textContent = ratio >= 1.05 ? `terms per step · ${ratio.toFixed(ratio < 10 ? 1 : 0)}× fewer` : 'terms per step · no saving';
+      $('kBar').style.width = Math.max(0.5, Math.min(100, lastTerms / Math.max(1, direct) * 100)) + '%';
+      $('kErr').textContent = probe >= 0 ? (probeErr * 100 < 0.01 ? '0.00%' : (probeErr * 100).toFixed(probeErr < 0.1 ? 2 : 1) + '%') : '–';
+      $('kTree').textContent = fmt(nodeCount);
+      $('kMs').textContent = `squares · ${stepMs.toFixed(1)} ms per step`;
+      if (probe >= 0 && showProbe) {
+        const others = N - 1;
+        $('stTitle').textContent = theta === 0 ? 'θ = 0: nothing is far enough' : `One star, ${fmt(others)} others, ${probeSingles + probeBoxes} terms`;
+        $('stMsg').innerHTML = theta === 0
+          ? `Every square gets opened, so the watched star adds up all <b>${others.toLocaleString()}</b> pulls one by one. That's the exact answer and the slow one. Push θ up and watch the far side of the sky fold into boxes.`
+          : `It hears <b class="vi">${probeSingles.toLocaleString()}</b> nearby stars one at a time, and <b class="pk">${probeBoxes.toLocaleString()}</b> boxes standing in for the other <b class="pk">${probeLumped.toLocaleString()}</b>, each pulling as one star at its centre of mass. Its total pull is off from the exact sum by <b>${(probeErr * 100).toFixed(2)}%</b>.`;
+      } else {
+        $('stTitle').textContent = `${fmt(N)} stars, ${fmt(lastTerms)} terms a step`;
+        $('stMsg').innerHTML = `Tap a star to see what it feels. A direct sum would need <b>${fmt(N * (N - 1))}</b>.`;
+      }
+    }
+
+    function frame() {
+      if (running) {
+        const t0 = performance.now();
+        const n = theta < 0.2 ? 1 : substeps;
+        for (let s = 0; s < n; s++) step(DT);
+        stepMs = (performance.now() - t0) / n;
+      }
+      updateProbe();
+      drawSky();
+      drawFx();
+      updateStats(false);
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    setup();
+    updateProbe();
+    updateStats(true);
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
