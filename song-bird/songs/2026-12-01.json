@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-01",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Past the Lights Tonight",
+  "mood": {
+    "label": "Uneasy calm",
+    "score": -0.16,
+    "summary": "Uneasy calm (42): Iran promises new moves against the US blockade, a Houthi drone hits Saudi Arabia, 370,000 displaced in Yemen, Estonia shuts its Russian border. Against it, the first troops cleared for a Gaza stabilisation force, and London cabbies touring sick children past the Christmas lights.",
+    "palette": {
+      "bg": "#121619",
+      "bg2": "#1e252b",
+      "accent": "#e0a458",
+      "accent2": "#6fa3a8",
+      "text": "#e8ecee"
+    }
+  },
+  "style": {
+    "genre": "motorik — balafon, harmonica, 8-inch organ, Korg Minipops",
+    "key": "E",
+    "scale": "dorian",
+    "bpm": 108,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL hard balafon, vibrato harmonica, 8-inch organ, tambourine; Korg Minipops drum machine), sawtooth bass"
+  ],
+  "pattern": "stack(s(\"bd*4\").bank(\"KorgMinipops\").gain(0.45), s(\"~ sd ~ sd\").bank(\"KorgMinipops\").gain(0.3).room(0.25), s(\"hh*8\").bank(\"KorgMinipops\").gain(\"0.14 0.08 0.12 0.08\").hpf(3000).pan(0.6), s(\"~ ~ ~ ~ ~ ~ oh ~\").bank(\"KorgMinipops\").gain(0.1).mask(\"<0 1>\"), s(\"~ tambourine ~ tambourine\").gain(0.07).hpf(2000).pan(0.3), note(\"<[e2 e2 e3 e2 e2 e2 b2 e2] [a1 a1 a2 a1 a1 a1 e2 a1] [e2 e2 e3 e2 e2 e2 b2 e2] [d2 d2 d3 d2 g1 g1 g2 a1]>\").s(\"sawtooth\").decay(0.12).sustain(0.35).release(0.08).lpf(sine.range(450,1000).slow(16)).gain(0.3), note(\"<[e4 b4 g4 b4]*2 [e4 a4 cs5 a4]*2 [e4 b4 g4 b4]*2 [d4 a4 fs4 a4 g4 d5 b4 d5]>\").s(\"balafon_hard\").gain(0.2).room(0.3).delay(0.25).delaytime(0.417).delayfeedback(0.3).jux(rev), note(\"<[e3,g3,b3,d4] [a3,cs4,e4] [e3,g3,b3,d4] [d3,fs3,a3]>\").s(\"organ_8inch\").attack(0.4).release(1.2).gain(0.12).lpf(sine.range(900,1800).slow(12)).room(0.5), note(\"<[b4 ~ ~ d5 ~ e5 ~ ~] [cs5 ~ ~ ~ b4 ~ a4 ~] [g4 ~ b4 ~ ~ d5 ~ ~] [fs4 ~ ~ e4 ~ ~ ~ ~]>\").s(\"harmonica_vib\").mask(\"<0 0 1 1 1 1 0 1>\").gain(0.14).room(0.45).pan(0.4))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "A navy says it's moving soon,",
+        "a drone finds a petrol queue,",
+        "three hundred seventy thousand go",
+        "down roads they didn't choose."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Estonia brings its barrier down,",
+        "soldiers walk through Bolivia's towns,",
+        "in Gaza the first boots are cleared —",
+        "a fragile kind of near."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Keep the engine turning, keep the wheels in line,",
+        "the cabbies drive the sick kids past the lights tonight.",
+        "Nothing's fixed and nothing's broken yet,",
+        "just the long road humming, steady as it gets."
+      ]
+    }
+  ]
+}
