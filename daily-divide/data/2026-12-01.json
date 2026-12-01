@@ -1,0 +1,332 @@
+{
+  "date": "2026-12-01",
+  "topic": "The BAAJA permitting overhaul hits the House: lower power bills and faster building, or a rushed blank check that locks in fossil fuels and shuts out courts?",
+  "question": "As the House takes up the Senate-passed Bipartisan American Affordability and Jobs Act, how well do supporters' and critics' claims about prices, emissions, courts, permits and process hold up?",
+  "summary": "The Senate passed the Bipartisan American Affordability and Jobs Act, a roughly 500-page overhaul of federal permitting for energy and infrastructure, 62-33 on Nov. 19. The House Rules Committee advanced it on Nov. 30, rejecting every amendment, and leaders aimed for floor votes this week. President Trump, Republican leaders, the Senate's bipartisan sponsors, unions, utilities and oil and clean-power trade groups back it. Minority Leader Hakeem Jeffries says the House will not 'rubber-stamp' the Senate version, and opponents include environmental groups, tribes, historic preservationists and more than 160 climate scientists. Freedom Caucus member Chip Roy objects from the right to its limits on revoking permits and its expanded federal power over transmission.\n\nOn the checkable claims, supporters are right that reviews are slow and that the best available modeling projects modestly lower electricity prices, though the gains are small, arrive by 2040 and are oversold by the 'affordability' label. Critics are right that the bill skipped committee hearings and sharply curbs litigation. But their strongest warnings, that courts 'wouldn't even be able to hear' cases and that the bill will raise emissions, go beyond the text and the modeling. Whether faster building is worth weaker review and fewer chances to sue is a value question the evidence cannot settle. The House outcome was not known at publication.",
+  "needle": 6,
+  "verdict": "Leans slightly right, meaning toward the bill's supporters. Their central factual claims, that reviews take years, that the bill would modestly lower prices and that data centers would pay their own grid costs, largely hold up, though the price gains are small and distant and 'broad bipartisan support' glosses over a Democratic majority against it. Critics are right about the rushed process and the real curbs on lawsuits, but overstate what courts would lose and what modeling shows about emissions. Neither side's values are graded.",
+  "weights": {
+    "factualAccuracy": 0.6,
+    "reasoningHonesty": 0.4
+  },
+  "verificationNote": "Provisions were checked against the Bipartisan Policy Center's section-by-section explainer of the Senate-passed text, and price and emissions figures against Rhodium Group's own report. The Senate roll call page (403), The Hill (403), Axios (403), CNN (451) and AP could not be read; the vote breakdown comes from Native News Online and CNBC, and Jeffries' position from NPR via Alaska Public Media; reports that he urged a no vote on the rule were seen only in search summaries. NPR's own page timed out; its story was read on Alaska Public Media. Rhodium's work was funded by CleanEcon and earlier by the Bipartisan Policy Center, both bill supporters, and it did not model the permit-certainty section. The House vote result was not available at publication.",
+  "sides": {
+    "left": {
+      "label": "House Democratic leaders, environmental groups, tribes and climate scientists: a rushed giveaway",
+      "framing": "A 500-page bill written privately and passed without hearings would gut environmental review, strip communities and tribes of their day in court, lock in fossil-fuel projects and hand Trump and Big Tech a blank check, while doing little for household bills. The House should rewrite it or wait for the Democratic Congress in January.",
+      "factualAccuracy": 62,
+      "reasoningHonesty": 50,
+      "score": 57,
+      "strongestPoint": "The process and court limits are real: the Senate skipped committee markup and hearings, and the bill cuts the window to sue from up to six years to 150 days, makes remand without vacatur the only remedy for NEPA violations and bars NEPA and historic-preservation injunctions.",
+      "weakestPoint": "Claims that courts 'wouldn't even be able to hear' cases and that the bill raises emissions outrun the text and the only full modeling, and critics who cheered Biden's revocation of the Keystone XL permit now rely on Trump-era revocations to argue for the opposite rule."
+    },
+    "right": {
+      "label": "Trump, House GOP leaders, the bill's bipartisan sponsors and industry: build faster, pay less",
+      "framing": "Federal reviews and lawsuits take years and block everything from pipelines to transmission lines and solar farms. Deadlines, a short window to sue, protection for issued permits and a federal backstop for power lines will lower electricity costs and make data centers pay their own way. It is the bipartisan deal on offer, and it may not come again.",
+      "factualAccuracy": 70,
+      "reasoningHonesty": 52,
+      "score": 63,
+      "strongestPoint": "CEQ data show a median 2.2 years to finish an environmental impact statement, and Rhodium projects the bill would cut 2040 electricity prices by 3-5% while lowering, not raising, emissions.",
+      "weakestPoint": "The 'affordability' framing oversells a $50-78-a-year saving in 2040 while prices still rise, the 'bipartisan' label hides that most Senate Democrats voted no, and Trump endorses the bill while vowing not to approve wind, the kind of selective permitting its certainty section is meant to stop."
+    }
+  },
+  "facts": [
+    {
+      "claim": "The bill would lower household electricity bills.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "Rhodium Group: in 2040 the bill lowers inflation-adjusted prices by '0.5-1.0 cents per kilowatt-hour, a 3-5% reduction compared with prices without BAAJA,' with average household bills about $50-78 a year lower.",
+      "explanation": "The direction holds, but the effect is modest and long-term. Oil Change International, using the same model, notes prices still rise about 8% by 2040, versus 13% without the bill. Rhodium's work was funded by bill supporters and omits the permit-certainty section; it gives no probabilities.",
+      "source": "Rhodium Group",
+      "url": "https://rhg.com/research/baaja-us-energy-system-impacts/",
+      "corroboration": [
+        {
+          "source": "Heatmap News",
+          "url": "https://heatmap.news/energy/rhodium-group-modeling-permitting-bill"
+        },
+        {
+          "source": "Common Dreams (Oil Change International analysis)",
+          "url": "https://www.commondreams.org/news/baaja-oil-change-analysis"
+        },
+        {
+          "source": "CNBC",
+          "url": "https://www.cnbc.com/2026/11/20/baaja-bill-senate-passes-permitting-reform.html"
+        }
+      ]
+    },
+    {
+      "claim": "Federal environmental reviews routinely take years.",
+      "side": "right",
+      "verdict": "supported",
+      "confidence": "high",
+      "evidence": "CEQ (Jan. 13, 2025): for final environmental impact statements issued in 2024, 'the median time from notice of intent to final EIS was 2.2 years,' and about 41 percent were finished within two years.",
+      "explanation": "The figure comes from the Biden administration, which favored faster permitting but argued it had already sped reviews up; the 2021-2024 median was 2.4 years. Most projects get shorter environmental assessments, so EIS timelines describe the largest projects, not all of them.",
+      "source": "White House Council on Environmental Quality (archived)",
+      "url": "https://bidenwhitehouse.archives.gov/ceq/news-updates/2025/01/13/new-data-shows-biden-harris-administration-improved-speed-of-federal-permitting-and-environmental-reviews",
+      "corroboration": [
+        {
+          "source": "Reason",
+          "url": "https://reason.com/2026/11/10/senate-advances-bipartisan-permitting-bill-that-could-unleash-energy-development-with-major-caveats/"
+        }
+      ]
+    },
+    {
+      "claim": "The bill makes data centers pay the grid costs they create.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "Reason: the bill tasks FERC with ensuring data centers and crypto miners 'incur the full cost of the transmission service they require,' with financial assurances before utilities build. The Bipartisan Policy Center says Sec. 2107 applies to data centers of all sizes.",
+      "explanation": "The text supports the claim as written; how FERC applies it is untested. Critics' separate worry, about data centers on public lands, is not addressed: Sen. Wyden's amendment to bar them there was not adopted, per CNBC.",
+      "source": "Bipartisan Policy Center",
+      "url": "https://bipartisanpolicy.org/explainer/explaining-the-senate-permitting-bill-the-bipartisan-american-affordability-and-jobs-act/",
+      "corroboration": [
+        {
+          "source": "Reason",
+          "url": "https://reason.com/2026/11/10/senate-advances-bipartisan-permitting-bill-that-could-unleash-energy-development-with-major-caveats/"
+        },
+        {
+          "source": "CNBC",
+          "url": "https://www.cnbc.com/2026/11/20/baaja-bill-senate-passes-permitting-reform.html"
+        }
+      ]
+    },
+    {
+      "claim": "The bill has broad bipartisan support.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "Native News Online: the Senate passed it 62-33; 14 Democrats and independent Angus King voted yes, while 28 Democrats voted no. CNBC: 'more Democrats voted against the bill than for it.' Two Republicans and two Democrats wrote it.",
+      "explanation": "It is bipartisan in authorship and in passing the Senate, with Schumer voting yes. But most Democratic senators opposed it, and Jeffries says the House will not 'rubber-stamp' the Senate's version. The Senate's own roll call page returned a 403 error.",
+      "source": "Native News Online",
+      "url": "https://nativenewsonline.net/sovereignty/despite-strong-tribal-opposition-u-s-senate-approves-baaja-in-late-night-vote/",
+      "corroboration": [
+        {
+          "source": "CNBC",
+          "url": "https://www.cnbc.com/2026/11/20/baaja-bill-senate-passes-permitting-reform.html"
+        },
+        {
+          "source": "Rigzone (via Yahoo News)",
+          "url": "https://www.yahoo.com/news/politics/articles/baaja-permitting-bill-passes-senate-151535499.html"
+        }
+      ]
+    },
+    {
+      "claim": "The Senate rushed the bill through without hearings or committee review.",
+      "side": "left",
+      "verdict": "supported",
+      "confidence": "medium",
+      "evidence": "NPR (via Alaska Public Media): four senators introduced it Sept. 30; the Senate 'skipped committee markup,' so there were no hearings or committee reports, and only one amendment was added. The Sierra Club cited 'little debate and an insufficient amendment process.'",
+      "explanation": "The facts are not disputed; the House Rules Committee also rejected every amendment, including Republican Chip Roy's. The Bipartisan Policy Center's Xan Fishman argues it reflects a year of private negotiation, so 'rushed' is partly a judgment. No right-leaning outlet found disputes the process facts.",
+      "source": "Alaska Public Media (NPR)",
+      "url": "https://alaskapublic.org/news/politics/washington-d-c/2026-11-30/unpacking-baaja-the-permitting-reform-bill-that-both-sides-say-will-reshape-the-u-s",
+      "corroboration": [
+        {
+          "source": "Washington Examiner",
+          "url": "https://www.washingtonexaminer.com/policy/energy-and-environment/4818290/vote-denied-chip-roy-amendment-permitting-bill/"
+        },
+        {
+          "source": "Rigzone (via Yahoo News)",
+          "url": "https://www.yahoo.com/news/politics/articles/baaja-permitting-bill-passes-senate-151535499.html"
+        }
+      ]
+    },
+    {
+      "claim": "Under the bill, courts would not even be able to hear challenges to projects.",
+      "side": "left",
+      "verdict": "mostly-false",
+      "confidence": "medium",
+      "evidence": "Native American Rights Fund's Wesley Furlong (via NPR): courts 'wouldn't even be able to hear those cases.' Bipartisan Policy Center: NEPA suits must be filed within 150 days; remand without vacatur becomes 'the only remedy'; injunctions remain only for violations of other laws.",
+      "explanation": "Courts could still hear timely suits, so the quote overstates the text. But the limits are severe: the window falls from up to six years, plaintiffs must have commented, courts owe 'substantial deference,' and NEPA and historic-preservation violations could no longer stop construction.",
+      "source": "Bipartisan Policy Center",
+      "url": "https://bipartisanpolicy.org/explainer/explaining-the-senate-permitting-bill-the-bipartisan-american-affordability-and-jobs-act/",
+      "corroboration": [
+        {
+          "source": "Alaska Public Media (NPR)",
+          "url": "https://alaskapublic.org/news/politics/washington-d-c/2026-11-30/unpacking-baaja-the-permitting-reform-bill-that-both-sides-say-will-reshape-the-u-s"
+        },
+        {
+          "source": "Reason",
+          "url": "https://reason.com/2026/11/10/senate-advances-bipartisan-permitting-bill-that-could-unleash-energy-development-with-major-caveats/"
+        }
+      ]
+    },
+    {
+      "claim": "Permits would be locked in even if the government later concludes they were issued illegally.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "University of Arizona's Justin Pidot (via NPR): permits could not be changed 'even if the government believes subsequently that it was issued illegally.' Bipartisan Policy Center: Sec. 1401 exceptions include a court order, 'material breach or material violation of law,' fraud and urgent new harm.",
+      "explanation": "An agency could not simply reverse itself, but a court could, and fraud or a holder's violation would still allow action. Coverage applies to permits in effect on or after Nov. 6, 2026. The provision also blocks Trump's efforts to reopen offshore wind approvals, a point critics rarely mention.",
+      "source": "Bipartisan Policy Center",
+      "url": "https://bipartisanpolicy.org/explainer/explaining-the-senate-permitting-bill-the-bipartisan-american-affordability-and-jobs-act/",
+      "corroboration": [
+        {
+          "source": "Washington Examiner",
+          "url": "https://www.washingtonexaminer.com/daily-on-energy/4817936/daily-on-energy-presented-baaja-in-the-house/"
+        },
+        {
+          "source": "Foley Hoag",
+          "url": "https://foleyhoag.com/news-and-insights/blogs/energy-and-climate-counsel/2026/october/baaja-blast-a-second-wind-certainty-cables-and-cost-allocation-for-offshore-wind-under-the-senat/"
+        }
+      ]
+    },
+    {
+      "claim": "The bill would lock in fossil fuels and likely increase greenhouse gas emissions.",
+      "side": "left",
+      "verdict": "mostly-false",
+      "confidence": "low",
+      "evidence": "Rhodium Group: the bill would 'reduce economywide greenhouse gas (GHG) emissions by 5-148 million metric tons annually in 2040.' Heatmap: in the worst case emissions stay on their current path. The 160-scientist letter cites a Purdue researcher finding emissions likely rise.",
+      "explanation": "The only full model found shows flat-to-lower emissions, with LNG exports up 8-15%. But it excludes the permit-certainty and 'disparate treatment' sections that critics say entrench fossil projects, and Columbia's energy center calls the effects 'highly uncertain.' Hence low confidence.",
+      "source": "Rhodium Group",
+      "url": "https://rhg.com/research/baaja-us-energy-system-impacts/",
+      "corroboration": [
+        {
+          "source": "Heatmap News",
+          "url": "https://heatmap.news/energy/rhodium-group-modeling-permitting-bill"
+        },
+        {
+          "source": "Common Dreams (climate scientists' letter)",
+          "url": "https://www.commondreams.org/news/baaja-climate-scientists"
+        }
+      ]
+    }
+  ],
+  "powerLens": {
+    "thesis": "Would each side want the president barred from revoking issued permits if the other party held the White House? In 2021 Biden revoked the Keystone XL pipeline's permit; Republicans protested and Democrats cheered. Since 2025 Trump has halted and sought to reopen approved offshore wind projects, and the roles have reversed: Democrats demand protection for issued permits and some Republicans want presidential discretion preserved.",
+    "precedent": {
+      "case": "Biden's revocation of the Keystone XL permit (Jan. 20, 2021)",
+      "what": "On his first day in office Biden revoked the pipeline's cross-border permit; TC Energy ended the project in June 2021. Republicans called it job-killing executive overreach, and Democrats called it a climate victory.",
+      "mirror": "Then, a Democratic president used discretion to kill a permitted fossil project. Now a Republican administration is using similar discretion against permitted wind projects, and BAAJA's permit-certainty section would curb both.",
+      "source": "House Natural Resources Committee Democrats (June 9, 2021)",
+      "url": "https://democrats-naturalresources.house.gov/media/press-releases/grijalva-welcomes-news-of-keystone-pipeline-termination-thanks-native-american-and-environmental-activists-who-fought-dangerous-pipeline-for-years",
+      "corroboration": [
+        {
+          "source": "House Energy and Commerce Committee Republicans (Jan. 19, 2021)",
+          "url": "https://energycommerce.house.gov/posts/biden-keystone"
+        }
+      ]
+    },
+    "flips": [
+      {
+        "who": "Right (House Republicans, including Rep. Bruce Westerman)",
+        "then": "Jan. 19, 2021: Westerman, opposing Biden's planned revocation, said 'The Keystone XL pipeline will be an essential part of American infrastructure.'",
+        "now": "Dec. 2025: his SPEED Act was rewritten to 'exempt an agency decision made since Jan. 20 until the law's enactment to reopen permits,' giving the Trump administration more flexibility after offshore wind opponents objected.",
+        "source": "E&E News",
+        "url": "https://www.eenews.net/articles/how-republicans-saved-the-speed-act-from-oblivion/",
+        "corroboration": [
+          {
+            "source": "Reuters (via Yahoo News)",
+            "url": "https://www.yahoo.com/news/articles/us-house-passes-legislation-speed-195202730.html"
+          }
+        ]
+      },
+      {
+        "who": "Left (House Natural Resources Democrats)",
+        "then": "June 9, 2021: then-Chair Raúl Grijalva praised 'actions taken by the Biden-Harris administration to revoke the permit for Keystone XL.'",
+        "now": "2025-26: after Trump moved against approved offshore wind projects, Democrats backed language making issued permits harder to rescind; Huffman's BAAJA amendment would narrow that protection to final, public permits, not remove it.",
+        "source": "Washington Examiner",
+        "url": "https://www.washingtonexaminer.com/daily-on-energy/4817936/daily-on-energy-presented-baaja-in-the-house/",
+        "corroboration": [
+          {
+            "source": "E&E News",
+            "url": "https://www.eenews.net/articles/how-republicans-saved-the-speed-act-from-oblivion/"
+          }
+        ]
+      }
+    ],
+    "longRun": "Each party values presidential power over permits when its president can use it against the other side's energy, and values permit certainty when the other side holds that power. A durable rule would bind both, which is why BAAJA's certainty section draws fire from Chip Roy and from environmental groups alike. Once Democrats hold the White House, expect the parties to swap arguments again.",
+    "appliedToScore": "Both sides lose some reasoning credit: critics for treating permit certainty as a fossil giveaway when it was a Democratic demand against Trump's wind revocations, and supporters, Trump especially, for backing certainty while promising to block wind. The needle rests on present-tense facts about the text and the modeling."
+  },
+  "pattern": {
+    "thesis": "BAAJA is the latest move in a multi-year fight over whether presidents may unmake approved projects and how much courts may slow them down. Seen alone it looks like a single lame-duck vote; in sequence, both parties have used executive power against the other's projects while courts and Congress have steadily narrowed environmental review.",
+    "campaigns": [
+      {
+        "where": "Keystone XL, 2021",
+        "what": "Biden revoked the pipeline's permit on his first day; the developer abandoned the project five months later.",
+        "authorization": "Presidential permit revoked",
+        "source": "House Energy and Commerce Committee Republicans",
+        "url": "https://energycommerce.house.gov/posts/biden-keystone",
+        "corroboration": [
+          {
+            "source": "House Natural Resources Committee Democrats",
+            "url": "https://democrats-naturalresources.house.gov/media/press-releases/grijalva-welcomes-news-of-keystone-pipeline-termination-thanks-native-american-and-environmental-activists-who-fought-dangerous-pipeline-for-years"
+          }
+        ]
+      },
+      {
+        "where": "Seven County Infrastructure Coalition v. Eagle County, 2025",
+        "what": "The Supreme Court ruled 8-0 that courts owe agencies 'substantial deference' on NEPA reviews and narrowed the impacts reviews must cover; BAAJA writes that deference into law.",
+        "authorization": "Supreme Court ruling",
+        "source": "SCOTUSblog",
+        "url": "https://www.scotusblog.com/case-files/cases/seven-county-infrastructure-coalition-v-eagle-county-colorado",
+        "corroboration": [
+          {
+            "source": "Jones Day",
+            "url": "https://www.jonesday.com/zh-hant/insights/2025/06/us-supreme-court-instructs-courts-to-provide-substantial-deference-to-agencies-in-nepa-cases"
+          }
+        ]
+      },
+      {
+        "where": "Offshore wind, 2025-26",
+        "what": "Interior halted Revolution Wind in August 2025 and suspended five projects under construction in December 2025; courts let work resume, and the administration is now asking courts to send approvals back for reevaluation.",
+        "authorization": "Stop-work orders, enjoined by courts",
+        "source": "Foley Hoag",
+        "url": "https://foleyhoag.com/news-and-insights/blogs/energy-and-climate-counsel/2026/october/baaja-blast-a-second-wind-certainty-cables-and-cost-allocation-for-offshore-wind-under-the-senat/",
+        "corroboration": [
+          {
+            "source": "Washington Examiner",
+            "url": "https://www.washingtonexaminer.com/daily-on-energy/4817936/daily-on-energy-presented-baaja-in-the-house/"
+          }
+        ]
+      },
+      {
+        "where": "SPEED Act, House, December 2025",
+        "what": "The House passed Westerman's NEPA overhaul 221-196 with 11 Democrats, after late changes preserved the administration's ability to reopen wind permits, which cost it clean-energy support.",
+        "authorization": "Passed House; stalled in Senate",
+        "source": "Reuters (via Yahoo News)",
+        "url": "https://www.yahoo.com/news/articles/us-house-passes-legislation-speed-195202730.html",
+        "corroboration": [
+          {
+            "source": "E&E News",
+            "url": "https://www.eenews.net/articles/how-republicans-saved-the-speed-act-from-oblivion/"
+          }
+        ]
+      }
+    ],
+    "takeaway": "The recurring question is whether durable rules for building, and for unbuilding, can survive the next change of power, or whether each party keeps the discretion it can use against the other. The 'one-off' tell: commentary that treats BAAJA's permit lock as either a fossil giveaway or a wind rescue, without noting it would bind presidents of both parties."
+  },
+  "notAdjudicable": [
+    "How much environmental review and public comment to give up in exchange for faster building is a trade-off between competing goods, not a factual question.",
+    "Whether a president should be able to revoke a project already permitted by a predecessor is a question about executive power and reliance, not evidence.",
+    "Whether speeding fossil-fuel and clean-energy projects together is an acceptable bargain depends on how one weighs near-term emissions against faster clean-energy deployment.",
+    "Whether a lame-duck Congress should pass a major bill weeks before a new majority arrives is a judgment about democratic legitimacy.",
+    "How much weight tribal consultation and sacred-site protection should carry against national infrastructure goals is a question of sovereignty and values."
+  ],
+  "biasWatch": "The bias at work is affect-driven bundling: judging a 500-page bill by who stands beside it. Some critics reason that because Trump, oil companies and Big Tech back it, every provision must be a giveaway, and miss that its permit lock would hamper Trump's campaign against wind. Some supporters reason that because it says 'affordability' and passed with Democrats, the savings must be large and the process sound. The tell: anyone who describes the bill only through its allies or enemies, 'a gift to Big Oil' or 'the bipartisan deal,' without naming a specific section and what it does.",
+  "sources_consulted": [
+    "Alaska Public Media (NPR)",
+    "Bipartisan Policy Center",
+    "CNBC",
+    "Common Dreams",
+    "Council on Environmental Quality",
+    "E&E News",
+    "Foley Hoag",
+    "Heatmap News",
+    "House Energy and Commerce Committee",
+    "House Natural Resources Committee Democrats",
+    "Jones Day",
+    "Native News Online",
+    "NBC News",
+    "Oil Change International",
+    "Reason",
+    "Reuters (via Yahoo News)",
+    "Rhodium Group",
+    "Rigzone (via Yahoo News)",
+    "RTO Insider",
+    "SCOTUSblog",
+    "Washington Examiner",
+    "Wikipedia",
+    "WiseVoter"
+  ]
+}
