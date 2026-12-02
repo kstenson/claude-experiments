@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wander, Then Forget — Experiment 131</title>
+<meta name="description" content="Wilson's 1996 algorithm: grow a perfectly random spanning tree, a maze where every possible maze is equally likely, from random walks that erase their own loops before they join the tree." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    background: radial-gradient(1100px 700px at 75% -10%, rgba(255,124,195,0.07), transparent 70%), #05050a;
+    background-repeat: no-repeat;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head stage" "ctrl stage";
+    gap: 16px 22px;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .head { grid-area: head; }
+  .ctrl { grid-area: ctrl; align-self: start; }
+  .stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; margin-top: 12px; }
+
+  .story-btn {
+    margin-top: 16px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+
+  /* ---- Controls ---- */
+  .controls { display: grid; gap: 13px; }
+  .cap { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; }
+  .field > span { display: flex; justify-content: space-between; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; margin-bottom: 6px; }
+  .field > span b { color: #e9e9f0; font-weight: 600; letter-spacing: 0.02em; font-size: 0.8rem; text-transform: none; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; display: block; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg button {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #b9b9ca;
+    border-radius: 9px; padding: 7px 2px; font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: rgba(124,124,255,0.22); border-color: rgba(124,124,255,0.55); color: #fff; }
+  .seg button:hover { border-color: rgba(124,124,255,0.45); }
+  .btn {
+    background: rgba(124,124,255,0.14); border: 1px solid rgba(124,124,255,0.38); color: #d7d7ff;
+    border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .row3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+  .note { font-size: 0.78rem; line-height: 1.5; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  /* ---- Stage ---- */
+  .status { min-height: 84px; }
+  .status > b { display: block; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; color: #a9a9ff; }
+  .status span.msg { display: block; margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: #b9b9ca; }
+  .status span.msg b { color: #e9e9f0; font-weight: 600; }
+  .board { padding: 10px; }
+  .wrap { position: relative; width: 100%; height: calc(100vh - 360px); min-height: 380px; border-radius: 10px; overflow: hidden; background: #04040a; }
+  .wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { touch-action: none; cursor: crosshair; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 6px 2px; font-size: 0.76rem; color: #9a9ab0; }
+  .legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .legend i.w { background: #ff7cc3; }
+  .legend i.g { background: rgba(255,124,195,0.3); border: 1px dashed rgba(255,124,195,0.8); height: 6px; }
+  .legend i.t { background: linear-gradient(90deg, #7c7cff, #ff7cc3, #7c7cff); height: 6px; }
+  .legend i.r { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: transparent; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat .cap { display: block; }
+  .stat b { display: block; font-size: 1.3rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 0.74rem; color: #8d8da3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat.hi b { color: #ff9fd4; }
+  .stat.cur b { color: #a9a9ff; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7c7cff, #ff7cc3); border-radius: 3px; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chartbox .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .chartbox canvas { width: 100%; height: 150px; display: block; margin-top: 10px; }
+  .chartbox small { display: block; font-size: 0.76rem; color: #8d8da3; line-height: 1.5; margin-top: 8px; }
+  .chartbox small b { color: #c7c7d6; font-weight: 600; }
+  .key { font-size: 0.72rem; color: #9a9ab0; }
+  .key i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin: 0 5px 0 10px; }
+  .btn.small { padding: 6px 10px; font-size: 0.76rem; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  @media (max-width: 1000px) {
+    .duo { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 800px) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "ctrl"; padding: 16px; gap: 12px; min-height: 0; }
+    .story { padding: 14px; }
+    .story-card { padding: 26px 22px; }
+    .board { padding: 6px; }
+    .panel { padding: 14px 14px; }
+    .wrap { height: auto; aspect-ratio: 1 / 1.15; min-height: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story, .story-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel head">
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Wander, Then Forget</h1>
+      <p class="sub">Experiment № 131 · December 2, 2026</p>
+      <p class="lede">David Wilson, 1996. To grow a maze where <b>every possible maze is equally likely</b>, pick an empty cell and let a walker stumble about at random until it touches the tree. Each time it crosses its own trail, <b>erase the loop</b>. When it arrives, the loop-free trail it leaves becomes a new branch.</p>
+      <button class="story-btn" id="openStory">✎ the story behind this one</button>
+    </section>
+
+    <section class="panel ctrl">
+      <div class="controls">
+        <div>
+          <span class="cap">Algorithm</span>
+          <div class="seg two" id="algoSeg">
+            <button data-algo="wilson" aria-pressed="true">Wilson</button>
+            <button data-algo="ab" aria-pressed="false">Aldous–Broder</button>
+          </div>
+        </div>
+        <div>
+          <span class="cap">Grid</span>
+          <div class="seg" id="gridSeg">
+            <button data-grid="30" aria-pressed="false">Coarse</button>
+            <button data-grid="17" aria-pressed="true">Medium</button>
+            <button data-grid="10" aria-pressed="false">Fine</button>
+          </div>
+        </div>
+        <div>
+          <span class="cap">Draw the tree as</span>
+          <div class="seg two" id="viewSeg">
+            <button data-view="rivers" aria-pressed="true">Rivers</button>
+            <button data-view="maze" aria-pressed="false">Maze</button>
+          </div>
+        </div>
+        <label class="field"><span>Speed <b id="sOut">–</b></span>
+          <input type="range" id="sIn" min="0" max="8" step="1" value="4" />
+        </label>
+        <div class="row3">
+          <button class="btn main" id="play">❚❚ Pause</button>
+          <button class="btn" id="step">Step</button>
+          <button class="btn" id="finish">Finish</button>
+        </div>
+        <button class="btn" id="restart">New tree</button>
+        <div>
+          <span class="cap">A tap on the grid</span>
+          <div class="seg two" id="tapSeg">
+            <button data-tap="trace" aria-pressed="true">Traces it home</button>
+            <button data-tap="root" aria-pressed="false">Moves the root</button>
+          </div>
+        </div>
+        <div class="note">
+          <p><b>Wilson:</b> start with just the root in the tree. Take any cell not yet in it and walk randomly. If the walk steps onto its own trail, cut out that loop. When it reaches the tree, add the trail. Repeat until every cell is in.</p>
+          <p><b>Why it's fair:</b> picture every cell holding an endless pile of random arrows. Erasing a loop throws away the top arrow on each of its cells, and Wilson showed the order of those throw-aways never changes what's left. So the finished tree is exactly as likely as any other.</p>
+          <p><b>Aldous–Broder</b> is fair too, but it walks one walker forever and keeps only the first step into each new cell, so the last few cells can take a very long time to find.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel status">
+        <b id="stTitle">Starting</b>
+        <span class="msg" id="stMsg">Planting the root…</span>
+      </div>
+      <div class="panel board">
+        <div class="wrap" id="wrap">
+          <canvas id="tree" aria-hidden="true"></canvas>
+          <canvas id="fx" aria-label="A grid growing a random spanning tree. Tap a cell to trace its route to the root, or switch the tap mode to move the root."></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="w"></i>the walk in progress</span>
+          <span><i class="g"></i>a loop being erased</span>
+          <span><i class="t"></i>the tree, shaded by distance from the root</span>
+          <span><i class="r"></i>root</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="panel stat cur"><span class="cap">In the tree</span><b id="kIn">–</b><small id="kInS">cells</small><div class="bar"><i id="kBar"></i></div></div>
+        <div class="panel stat"><span class="cap">Steps walked</span><b id="kSteps">–</b><small>random moves so far</small></div>
+        <div class="panel stat hi"><span class="cap" id="kWasteCap">Erased in loops</span><b id="kWaste">–</b><small id="kWasteS">steps thrown away</small></div>
+        <div class="panel stat"><span class="cap">Steps per cell</span><b id="kPer">–</b><small>walked ÷ cells added</small></div>
+      </div>
+      <div class="duo">
+        <div class="panel chartbox">
+          <div class="top">
+            <span class="cap">How the tree fills</span>
+            <span class="key"><i style="background:#7c7cff"></i>Wilson<i style="background:#ff7cc3"></i>Aldous–Broder</span>
+          </div>
+          <canvas id="chart" aria-label="Cells in the tree against steps walked, for the current run and the last finished run of each algorithm."></canvas>
+          <small>Cells in the tree against steps walked. Wilson starts slowly, because the first walks have only a single cell to hit, then speeds up as the tree gets bigger. Aldous–Broder starts fast and crawls at the end, hunting for the last few cells. Finish one of each on the same grid to compare.</small>
+        </div>
+        <div class="panel chartbox">
+          <div class="top">
+            <span class="cap">Is it really fair?</span>
+            <button class="btn small" id="sample">Draw 30,000 more each</button>
+          </div>
+          <canvas id="fair" aria-label="How often each of the 192 spanning trees of a 3 by 3 grid was drawn by each algorithm."></canvas>
+          <small id="fairNote">A 3 × 3 grid has exactly <b>192</b> spanning trees. Each row shows how often each one was drawn, most common to least common. The dashed line is a perfectly even share.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-card">
+      <p class="kicker">Experiment № 131 · The story</p>
+      <h2>Wander, Then Forget</h2>
+
+      <h3>Why I picked it</h3>
+      <p>I've carved mazes on this site before, with a depth-first backtracker. It makes nice mazes, but they aren't fair ones: long winding corridors and few short dead ends, a family resemblance you start to spot after a while. I wanted to know how you'd pick a maze honestly, so that every one of the astronomically many possible mazes on a grid has exactly the same chance. You can't list them all and roll a die. David Wilson's 1996 answer is so short it looks like a mistake. Walk at random, erase any loop you make, and stop when you hit what you've built so far. That it comes out perfectly uniform is one of the nicer surprises in probability.</p>
+
+      <h3>What I enjoy about it</h3>
+      <p>Slow it right down at the start and watch the first walker. It has only one cell to find, so it scribbles all over the board, and every time it doubles back a whole tangle of its history blinks away in pink. It looks hopeless. Then it brushes the root, and a single clean, wobbly branch appears. After that, each walk has more to hit, the branches arrive faster, and the end comes in a rush. Aldous–Broder does the opposite, sprinting early and then stumbling around for ages looking for the last empty cell. Then switch to Rivers. The finished tree, shaded by how far each cell is from the root, looks like a drainage basin, because a uniform spanning tree really is a decent model of one.</p>
+
+      <h3>Something you might take away</h3>
+      <p>A path can be aimless and still leave a fair result, as long as you only keep the part that didn't go in circles. Wilson's walkers waste a lot of effort, but the waste is thrown away cleanly, and what's left carries no trace of how much wandering it took. I find that a comforting thought about any long, messy search, whether it's a career, a piece of writing or an argument. The loops you walked aren't what you end up keeping. What counts is the route from where you started to where you joined something solid. And look at the fairness panel too. On a 3 × 3 grid the random backtracker never produces some trees at all, however long you let it run. That's a good reminder that a process can feel random without being fair.</p>
+
+      <button class="close" id="closeStory">Back to it</button>
+    </div>
+  </div>
+
+<script>
+  // ---- Narrative overlay wiring ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') story.classList.remove('open'); });
+
+  // ---- Wilson's algorithm ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const wrap = $('wrap'), treeCv = $('tree'), fxCv = $('fx'), chartCv = $('chart'), fairCv = $('fair');
+    const tctx = treeCv.getContext('2d'), fctx = fxCv.getContext('2d');
+    const cctx = chartCv.getContext('2d'), qctx = fairCv.getContext('2d');
+
+    const SPEEDS = [1 / 12, 1 / 3, 1, 3, 10, 30, 120, 500, 2500];
+    const fmt = (n) => Math.round(n).toLocaleString('en-US');
+
+    // settings
+    let algo = 'wilson', cellTarget = 17, view = 'rivers', tapMode = 'trace';
+    let running = true, speedIdx = 4, acc = 0;
+    let rootFrac = { x: 0.5, y: 0.5 };
+
+    // geometry
+    let W = 0, H = 0, dpr = 1, cs = 10, cols = 0, rows = 0, ox = 0, oy = 0, N = 0;
+
+    // state
+    let inTree, parent, dist, pathIdx, order, orderIdx;
+    let path = [], walking = false, walkSteps = 0;
+    let abCur = 0, abTrail = [];
+    let root = 0, count = 0, steps = 0, waste = 0, loops = 0, done = false;
+    let ghosts = [], fresh = [], traced = null;
+    let curve = [], sampleEvery = 1, nextSample = 0;
+    const finished = { wilson: null, ab: null };
+    let finishedKey = '';
+
+    let stTitle = '', stMsg = '', stDirty = true, lastStatusAt = 0;
+    function say(title, msg, force) {
+      stTitle = title; stMsg = msg; stDirty = true;
+      if (force) lastStatusAt = 0;
+    }
+
+    const cx = (c) => ox + ((c % cols) + 0.5) * cs;
+    const cy = (c) => oy + (((c / cols) | 0) + 0.5) * cs;
+
+    function randNb(c) {
+      const x = c % cols, y = (c / cols) | 0;
+      for (;;) {
+        const d = (Math.random() * 4) | 0;
+        if (d === 0 && x > 0) return c - 1;
+        if (d === 1 && x < cols - 1) return c + 1;
+        if (d === 2 && y > 0) return c - cols;
+        if (d === 3 && y < rows - 1) return c + cols;
+      }
+    }
+
+    // ---------- colours ----------
+    function colorFor(d) {
+      if (view === 'maze') return '#35356e';
+      const P = Math.max(18, (cols + rows) * 0.7);
+      const t = d / P;
+      const s = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+      const k = 0.78 + 0.22 * Math.cos(t * Math.PI * 0.62);
+      const r = (124 + 131 * s) * k, g = 124 * k, b = (255 - 60 * s) * k;
+      return `rgb(${r | 0},${g | 0},${b | 0})`;
+    }
+
+    // ---------- geometry & reset ----------
+    function measure() {
+      const r = wrap.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height;
+      for (const cv of [treeCv, fxCv]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pad = 8;
+      const target = W < 500 ? cellTarget * 0.72 : cellTarget;
+      const nc = Math.max(8, Math.floor((W - pad * 2) / target));
+      const nr = Math.max(8, Math.floor((H - pad * 2) / target));
+      const ncs = Math.min((W - pad * 2) / nc, (H - pad * 2) / nr);
+      const changed = nc !== cols || nr !== rows;
+      cols = nc; rows = nr; cs = ncs; N = cols * rows;
+      ox = (W - cols * cs) / 2; oy = (H - rows * cs) / 2;
+      return changed;
+    }
+
+    function restart() {
+      inTree = new Uint8Array(N);
+      parent = new Int32Array(N).fill(-1);
+      dist = new Int32Array(N);
+      pathIdx = new Int32Array(N).fill(-1);
+      order = new Int32Array(N);
+      for (let i = 0; i < N; i++) order[i] = i;
+      for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
+      orderIdx = 0;
+      const rx = Math.min(cols - 1, Math.max(0, Math.floor(rootFrac.x * cols)));
+      const ry = Math.min(rows - 1, Math.max(0, Math.floor(rootFrac.y * rows)));
+      root = ry * cols + rx;
+      inTree[root] = 1; dist[root] = 0; count = 1;
+      steps = 0; waste = 0; loops = 0; done = false;
+      path = []; walking = false; walkSteps = 0;
+      abCur = root; abTrail = [root];
+      ghosts = []; fresh = []; traced = null;
+      curve = [[0, 1]]; sampleEvery = Math.max(1, Math.round(N / 200)); nextSample = sampleEvery;
+      const key = cols + 'x' + rows;
+      if (key !== finishedKey) { finished.wilson = null; finished.ab = null; finishedKey = key; }
+      acc = 0;
+      redrawTree();
+      if (algo === 'wilson') say('Just the root', 'The tree starts as one cell, the <b>root</b>. Every other cell will send out a random walker in turn.', true);
+      else say('Just the root', 'One walker starts at the root and never stops. The first time it enters a cell, the step that brought it there becomes a branch.', true);
+      updateStats();
+    }
+
+    // ---------- tree canvas ----------
+    function edgeStyle() {
+      if (view === 'maze') { tctx.lineWidth = cs * 0.72; tctx.lineCap = 'square'; }
+      else { tctx.lineWidth = Math.max(1.5, cs * 0.5); tctx.lineCap = 'round'; }
+    }
+    function drawEdge(c) {
+      const p = parent[c];
+      tctx.strokeStyle = colorFor(dist[c]);
+      tctx.beginPath();
+      tctx.moveTo(cx(c), cy(c));
+      tctx.lineTo(cx(p), cy(p));
+      tctx.stroke();
+    }
+    function redrawTree() {
+      tctx.clearRect(0, 0, W, H);
+      tctx.fillStyle = 'rgba(255,255,255,0.13)';
+      const dr = Math.max(0.8, cs * 0.07);
+      for (let c = 0; c < N; c++) {
+        if (inTree[c]) continue;
+        tctx.beginPath(); tctx.arc(cx(c), cy(c), dr, 0, Math.PI * 2); tctx.fill();
+      }
+      edgeStyle();
+      // draw far-to-near so nearer branches sit on top
+      const cells = [];
+      for (let c = 0; c < N; c++) if (inTree[c] && parent[c] >= 0) cells.push(c);
+      cells.sort((a, b) => dist[b] - dist[a]);
+      for (const c of cells) drawEdge(c);
+      if (count === 1) {
+        tctx.fillStyle = colorFor(0);
+        const s = view === 'maze' ? cs * 0.72 : Math.max(1.5, cs * 0.5);
+        if (view === 'maze') tctx.fillRect(cx(root) - s / 2, cy(root) - s / 2, s, s);
+        else { tctx.beginPath(); tctx.arc(cx(root), cy(root), s / 2, 0, Math.PI * 2); tctx.fill(); }
+      }
+    }
+    function addCell(c, p) {
+      inTree[c] = 1; parent[c] = p; dist[c] = dist[p] + 1; count++;
+      // cover the faint dot, then draw the branch
+      edgeStyle();
+      drawEdge(c);
+    }
+
+    // ---------- one random step ----------
+    function sample() {
+      if (steps >= nextSample || done) {
+        curve.push([steps, count]);
+        nextSample = steps + sampleEvery;
+        if (curve.length > 1400) {
+          curve = curve.filter((_, i) => i % 2 === 0 || i === curve.length - 1);
+          sampleEvery *= 2;
+        }
+      }
+    }
+
+    function finishRun() {
+      done = true;
+      sample();
+      finished[algo] = curve.slice();
+      frame.chartAgain = true;
+      document.getElementById('play').textContent = '↻ Again';
+      say('Every cell is in',
+        `A uniform spanning tree of <b>${fmt(N)}</b> cells: <b>${fmt(steps)}</b> steps walked, ` +
+        (algo === 'wilson' ? `<b>${fmt(waste)}</b> of them erased in <b>${fmt(loops)}</b> loops.` : `<b>${fmt(waste)}</b> of them over ground already in the tree.`) +
+        ` There's exactly one route from any cell to the root. Tap one to trace it.`, true);
+    }
+
+    function stepWilson() {
+      if (!walking) {
+        while (orderIdx < N && inTree[order[orderIdx]]) orderIdx++;
+        if (orderIdx >= N) { finishRun(); return; }
+        const s = order[orderIdx];
+        path = [s]; pathIdx[s] = 0; walking = true; walkSteps = 0;
+        say('A walker sets out', `From an empty cell, a walker wanders at random until it touches the tree. It has no idea where the tree is${count === 1 ? ', and right now the tree is a single cell' : ''}.`);
+        return;
+      }
+      const cur = path[path.length - 1];
+      const nx = randNb(cur);
+      steps++; walkSteps++;
+      if (inTree[nx]) {
+        path.push(nx);
+        const k = path.length - 1;
+        const added = [];
+        for (let i = k - 1; i >= 0; i--) {
+          const c = path[i];
+          pathIdx[c] = -1;
+          addCell(c, path[i + 1]);
+          added.push(c);
+        }
+        fresh.push({ cells: path.slice(), a: 1 });
+        if (fresh.length > 24) fresh.shift();
+        say('Joined the tree', `After <b>${fmt(walkSteps)}</b> steps the walker touched the tree. Its loop-free trail, <b>${added.length}</b> cell${added.length === 1 ? '' : 's'} long, becomes a new branch.`);
+        path = []; walking = false;
+        if (count === N) finishRun();
+      } else if (pathIdx[nx] >= 0) {
+        const k = pathIdx[nx];
+        const loop = path.slice(k); loop.push(nx);
+        for (let i = k + 1; i < path.length; i++) pathIdx[path[i]] = -1;
+        const L = path.length - k;
+        path.length = k + 1;
+        waste += L; loops++;
+        ghosts.push({ cells: loop, a: 1 });
+        if (ghosts.length > 40) ghosts.shift();
+        say('Loop erased', `The walker stepped back onto its own trail, so that <b>${L}</b>-step loop is wiped out, as if it never happened. Only the route without circles is kept.`);
+      } else {
+        pathIdx[nx] = path.length; path.push(nx);
+      }
+    }
+
+    function stepAB() {
+      const nx = randNb(abCur);
+      steps++;
+      if (!inTree[nx]) {
+        addCell(nx, abCur);
+        fresh.push({ cells: [abCur, nx], a: 1 });
+        if (fresh.length > 24) fresh.shift();
+        say('A new cell', `The walker entered a cell for the first time, so the step that brought it there becomes a branch. <b>${fmt(N - count)}</b> cells still unvisited.`);
+      } else {
+        waste++;
+        if (count > N * 0.97) say('Hunting for the last cells', `Only <b>${fmt(N - count)}</b> cell${N - count === 1 ? '' : 's'} left, and the walker has no idea where. Every step over old ground is wasted.`);
+      }
+      abCur = nx;
+      abTrail.push(nx);
+      if (abTrail.length > 60) abTrail.shift();
+      if (count === N) finishRun();
+    }
+
+    function stepOnce() {
+      if (done) return;
+      if (algo === 'wilson') stepWilson(); else stepAB();
+      sample();
+    }
+
+    // ---------- overlay drawing ----------
+    function poly(cells) {
+      fctx.beginPath();
+      fctx.moveTo(cx(cells[0]), cy(cells[0]));
+      for (let i = 1; i < cells.length; i++) fctx.lineTo(cx(cells[i]), cy(cells[i]));
+      fctx.stroke();
+    }
+    function drawFx() {
+      fctx.clearRect(0, 0, W, H);
+      fctx.lineJoin = 'round'; fctx.lineCap = 'round';
+      const lw = Math.max(1.2, cs * 0.26);
+
+      // erased loops: fading dashed pink
+      fctx.setLineDash([Math.max(2, cs * 0.35), Math.max(2, cs * 0.3)]);
+      for (const g of ghosts) {
+        fctx.strokeStyle = `rgba(255,124,195,${0.85 * g.a})`;
+        fctx.lineWidth = lw;
+        poly(g.cells);
+      }
+      fctx.setLineDash([]);
+
+      // fresh branches: white flash
+      for (const f of fresh) {
+        if (f.cells.length < 2) continue;
+        fctx.strokeStyle = `rgba(255,255,255,${0.75 * f.a})`;
+        fctx.lineWidth = lw * 0.9;
+        poly(f.cells);
+      }
+
+      // the walk in progress
+      if (!done) {
+        if (algo === 'wilson' && walking) {
+          if (path.length > 1) {
+            fctx.strokeStyle = 'rgba(255,124,195,0.95)';
+            fctx.lineWidth = lw;
+            fctx.shadowColor = 'rgba(255,124,195,0.7)'; fctx.shadowBlur = 8;
+            poly(path);
+            fctx.shadowBlur = 0;
+          }
+          const s = path[0], h = path[path.length - 1];
+          fctx.fillStyle = 'rgba(255,124,195,0.9)';
+          fctx.beginPath(); fctx.arc(cx(s), cy(s), Math.max(2, cs * 0.22), 0, Math.PI * 2); fctx.fill();
+          fctx.fillStyle = '#fff';
+          fctx.beginPath(); fctx.arc(cx(h), cy(h), Math.max(2.5, cs * 0.28), 0, Math.PI * 2); fctx.fill();
+        } else if (algo === 'ab') {
+          for (let i = 1; i < abTrail.length; i++) {
+            const a = i / abTrail.length;
+            fctx.strokeStyle = `rgba(255,124,195,${0.9 * a})`;
+            fctx.lineWidth = lw;
+            fctx.beginPath();
+            fctx.moveTo(cx(abTrail[i - 1]), cy(abTrail[i - 1]));
+            fctx.lineTo(cx(abTrail[i]), cy(abTrail[i]));
+            fctx.stroke();
+          }
+          fctx.fillStyle = '#fff';
+          fctx.beginPath(); fctx.arc(cx(abCur), cy(abCur), Math.max(2.5, cs * 0.28), 0, Math.PI * 2); fctx.fill();
+        }
+      }
+
+      // traced route home
+      if (traced && traced.length) {
+        fctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        fctx.lineWidth = Math.max(1.6, cs * 0.2);
+        fctx.shadowColor = 'rgba(255,255,255,0.8)'; fctx.shadowBlur = 10;
+        if (traced.length > 1) poly(traced);
+        fctx.shadowBlur = 0;
+        const t = traced[0];
+        fctx.strokeStyle = '#fff'; fctx.lineWidth = 2;
+        fctx.beginPath(); fctx.arc(cx(t), cy(t), Math.max(4, cs * 0.42), 0, Math.PI * 2); fctx.stroke();
+      }
+
+      // root ring
+      fctx.strokeStyle = '#fff'; fctx.lineWidth = 2;
+      fctx.beginPath(); fctx.arc(cx(root), cy(root), Math.max(5, cs * 0.55), 0, Math.PI * 2); fctx.stroke();
+    }
+
+    // ---------- stats & charts ----------
+    function updateStats() {
+      $('kIn').textContent = fmt(count);
+      $('kInS').textContent = `of ${fmt(N)} cells (${cols} × ${rows})`;
+      $('kBar').style.width = (100 * count / N).toFixed(1) + '%';
+      $('kSteps').textContent = fmt(steps);
+      $('kWaste').textContent = fmt(waste);
+      $('kPer').textContent = count > 1 ? (steps / (count - 1)).toFixed(1) : '–';
+      if (algo === 'wilson') {
+        $('kWasteCap').textContent = 'Erased in loops';
+        $('kWasteS').textContent = `steps, in ${fmt(loops)} loop${loops === 1 ? '' : 's'}`;
+      } else {
+        $('kWasteCap').textContent = 'Over old ground';
+        $('kWasteS').textContent = 'steps that added nothing';
+      }
+    }
+
+    function sizeCanvas(cv, ctx) {
+      const r = cv.getBoundingClientRect();
+      const w = Math.max(10, r.width), h = Math.max(10, r.height);
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
+        cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      return [w, h];
+    }
+
+    function drawChart() {
+      const [w, h] = sizeCanvas(chartCv, cctx);
+      cctx.clearRect(0, 0, w, h);
+      const L = 6, R = w - 6, T = 6, B = h - 16;
+      const series = [];
+      if (finished.wilson && !(algo === 'wilson' && !done)) series.push({ pts: finished.wilson, c: '124,124,255', live: false });
+      if (finished.ab && !(algo === 'ab' && !done)) series.push({ pts: finished.ab, c: '255,124,195', live: false });
+      if (!done) series.push({ pts: curve.concat([[steps, count]]), c: algo === 'wilson' ? '124,124,255' : '255,124,195', live: true });
+      let maxX = 1;
+      for (const s of series) maxX = Math.max(maxX, s.pts[s.pts.length - 1][0]);
+      cctx.strokeStyle = 'rgba(255,255,255,0.1)'; cctx.lineWidth = 1;
+      cctx.beginPath();
+      for (let i = 0; i <= 4; i++) { const y = B - (B - T) * i / 4; cctx.moveTo(L, y); cctx.lineTo(R, y); }
+      cctx.stroke();
+      for (const s of series) {
+        cctx.strokeStyle = `rgba(${s.c},${s.live ? 1 : 0.75})`;
+        cctx.lineWidth = s.live ? 2.2 : 1.6;
+        cctx.beginPath();
+        s.pts.forEach(([x, y], i) => {
+          const px = L + (R - L) * x / maxX, py = B - (B - T) * y / N;
+          if (i) cctx.lineTo(px, py); else cctx.moveTo(px, py);
+        });
+        cctx.stroke();
+      }
+      cctx.fillStyle = '#8d8da3'; cctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+      cctx.textAlign = 'left'; cctx.fillText('0', L, h - 3);
+      cctx.textAlign = 'right'; cctx.fillText(fmt(maxX) + ' steps', R, h - 3);
+      cctx.fillText('all cells', R, T + 10);
+    }
+
+    // ---------- fairness check on a 3 × 3 grid ----------
+    const fair = (() => {
+      const S = 3, n = 9, edges = [], eid = new Map(), adj = [];
+      for (let c = 0; c < n; c++) adj.push([]);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const c = y * S + x;
+        if (x < S - 1) { eid.set(c * n + c + 1, edges.length); edges.push([c, c + 1]); }
+        if (y < S - 1) { eid.set(c * n + c + S, edges.length); edges.push([c, c + S]); }
+        if (x > 0) adj[c].push(c - 1);
+        if (x < S - 1) adj[c].push(c + 1);
+        if (y > 0) adj[c].push(c - S);
+        if (y < S - 1) adj[c].push(c + S);
+      }
+      const bit = (a, b) => 1 << eid.get(Math.min(a, b) * n + Math.max(a, b));
+      // enumerate every spanning tree: 8 edges, no cycle
+      const index = new Map();
+      for (let m = 0; m < (1 << edges.length); m++) {
+        let pc = 0; for (let t = m; t; t &= t - 1) pc++;
+        if (pc !== n - 1) continue;
+        const uf = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        const find = (a) => { while (uf[a] !== a) { uf[a] = uf[uf[a]]; a = uf[a]; } return a; };
+        let ok = true;
+        for (let e = 0; e < edges.length && ok; e++) {
+          if (!(m >> e & 1)) continue;
+          const a = find(edges[e][0]), b = find(edges[e][1]);
+          if (a === b) ok = false; else uf[a] = b;
+        }
+        if (ok) index.set(m, index.size);
+      }
+      const rnb = (c) => adj[c][(Math.random() * adj[c].length) | 0];
+      function wilson() {
+        const inT = new Uint8Array(n), next = new Int8Array(n);
+        inT[(Math.random() * n) | 0] = 1;
+        let mask = 0;
+        for (let s = 0; s < n; s++) {
+          let u = s;
+          while (!inT[u]) { next[u] = rnb(u); u = next[u]; }
+          u = s;
+          while (!inT[u]) { inT[u] = 1; mask |= bit(u, next[u]); u = next[u]; }
+        }
+        return mask;
+      }
+      function ab() {
+        const vis = new Uint8Array(n);
+        let cur = (Math.random() * n) | 0, left = n - 1, mask = 0;
+        vis[cur] = 1;
+        while (left) { const nx = rnb(cur); if (!vis[nx]) { vis[nx] = 1; left--; mask |= bit(cur, nx); } cur = nx; }
+        return mask;
+      }
+      function dfs() {
+        const vis = new Uint8Array(n), st = [(Math.random() * n) | 0];
+        vis[st[0]] = 1;
+        let mask = 0;
+        while (st.length) {
+          const c = st[st.length - 1];
+          const opts = adj[c].filter((d) => !vis[d]);
+          if (!opts.length) { st.pop(); continue; }
+          const d = opts[(Math.random() * opts.length) | 0];
+          vis[d] = 1; mask |= bit(c, d); st.push(d);
+        }
+        return mask;
+      }
+      const rowsDef = [
+        { name: 'Wilson', fn: wilson, c: '124,124,255', counts: new Float64Array(index.size), total: 0 },
+        { name: 'Aldous–Broder', fn: ab, c: '255,124,195', counts: new Float64Array(index.size), total: 0 },
+        { name: 'Backtracker', fn: dfs, c: '154,154,176', counts: new Float64Array(index.size), total: 0 },
+      ];
+      function run(k) {
+        for (const r of rowsDef) {
+          for (let i = 0; i < k; i++) r.counts[index.get(r.fn())]++;
+          r.total += k;
+        }
+      }
+      return { trees: index.size, rows: rowsDef, run };
+    })();
+
+    function drawFair() {
+      const [w, h] = sizeCanvas(fairCv, qctx);
+      qctx.clearRect(0, 0, w, h);
+      const rh = h / fair.rows.length;
+      qctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+      const notes = [];
+      fair.rows.forEach((r, ri) => {
+        const sorted = Array.from(r.counts).sort((a, b) => b - a);
+        const exp = r.total / fair.trees;
+        const top = ri * rh + 14, bot = (ri + 1) * rh - 4;
+        const scale = (bot - top) / (exp * 3.2);
+        const bw = w / sorted.length;
+        qctx.fillStyle = `rgba(${r.c},0.8)`;
+        for (let i = 0; i < sorted.length; i++) {
+          const bh = Math.min(bot - top, sorted[i] * scale);
+          qctx.fillRect(i * bw, bot - bh, Math.max(0.6, bw - 0.4), bh);
+        }
+        qctx.strokeStyle = 'rgba(255,255,255,0.55)'; qctx.setLineDash([3, 3]); qctx.lineWidth = 1;
+        qctx.beginPath(); qctx.moveTo(0, bot - exp * scale); qctx.lineTo(w, bot - exp * scale); qctx.stroke();
+        qctx.setLineDash([]);
+        const mx = sorted[0], mn = sorted[sorted.length - 1];
+        const ratio = mn > 0 ? 'max ÷ min: ' + (mx / mn).toFixed(1) + '×' : 'some trees never drawn';
+        qctx.fillStyle = '#c7c7d6'; qctx.textAlign = 'left';
+        qctx.fillText(r.name, 0, top - 3);
+        qctx.fillStyle = '#8d8da3'; qctx.textAlign = 'right';
+        qctx.fillText(ratio, w, top - 3);
+        notes.push([r.name, mn > 0 ? mx / mn : Infinity]);
+      });
+      const total = fair.rows[0].total;
+      const wil = notes[0][1], dfs = notes[2][1];
+      $('fairNote').innerHTML = `A 3 × 3 grid has exactly <b>${fair.trees}</b> spanning trees. Each row shows how often each one came up in <b>${fmt(total)}</b> draws, most common to least common, against the dashed even share. ` +
+        `Wilson's spread (${isFinite(wil) ? wil.toFixed(1) + '×' : 'still filling in'}) is only sampling noise and shrinks as you draw more. ` +
+        (isFinite(dfs) ? `The backtracker's (${dfs.toFixed(1)}×) is built in.` : `The backtracker's is built in: some trees never come up at all.`);
+    }
+
+    // ---------- loop ----------
+    function frame() {
+      if (running && !done) {
+        acc += SPEEDS[speedIdx];
+        let k = Math.floor(acc);
+        acc -= k;
+        const t0 = performance.now();
+        while (k-- > 0 && !done) {
+          stepOnce();
+          if ((k & 255) === 0 && performance.now() - t0 > 12) break;
+        }
+      }
+      for (const g of ghosts) g.a -= SPEEDS[speedIdx] > 50 ? 0.08 : 0.025;
+      ghosts = ghosts.filter((g) => g.a > 0);
+      for (const f of fresh) f.a -= SPEEDS[speedIdx] > 50 ? 0.07 : 0.03;
+      fresh = fresh.filter((f) => f.a > 0);
+      drawFx();
+      updateStats();
+      if (!done || frame.chartAgain) { drawChart(); frame.chartAgain = false; }
+      const now = performance.now();
+      if (stDirty && (now - lastStatusAt > 350 || speedIdx <= 3)) {
+        $('stTitle').textContent = stTitle;
+        $('stMsg').innerHTML = stMsg;
+        stDirty = false; lastStatusAt = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- controls ----------
+    function segWire(id, attr, fn) {
+      const seg = $(id);
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        for (const x of seg.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        fn(b.dataset[attr]);
+      });
+    }
+    segWire('algoSeg', 'algo', (v) => { algo = v; restart(); frame.chartAgain = true; });
+    segWire('gridSeg', 'grid', (v) => { cellTarget = +v; measure(); restart(); frame.chartAgain = true; });
+    segWire('viewSeg', 'view', (v) => { view = v; redrawTree(); });
+    segWire('tapSeg', 'tap', (v) => { tapMode = v; });
+
+    function setSpeed() {
+      const v = SPEEDS[speedIdx];
+      $('sOut').textContent = v < 1 ? `${Math.round(v * 60)} steps / s` : `${fmt(v)} step${v === 1 ? '' : 's'} / frame`;
+    }
+    $('sIn').addEventListener('input', (e) => { speedIdx = +e.target.value; setSpeed(); });
+    function setPlay(on) { running = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Play'; }
+    $('play').addEventListener('click', () => {
+      if (done) { restart(); frame.chartAgain = true; setPlay(true); return; }
+      setPlay(!running);
+    });
+    $('step').addEventListener('click', () => {
+      setPlay(false);
+      stepOnce();
+      // a Wilson "step" that only picks a new start has no move; take one more so something visibly happens
+      if (algo === 'wilson' && walking && path.length === 1 && !done) stepOnce();
+      lastStatusAt = 0;
+    });
+    $('finish').addEventListener('click', () => {
+      let guard = 0;
+      while (!done && guard++ < 2e7) stepOnce();
+      ghosts = []; fresh = []; frame.chartAgain = true;
+    });
+    $('restart').addEventListener('click', () => { restart(); frame.chartAgain = true; setPlay(true); });
+
+    fxCv.addEventListener('pointerdown', (e) => {
+      const r = fxCv.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left - ox) / cs), y = Math.floor((e.clientY - r.top - oy) / cs);
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+      const c = y * cols + x;
+      if (tapMode === 'root') {
+        rootFrac = { x: (x + 0.5) / cols, y: (y + 0.5) / rows };
+        restart(); frame.chartAgain = true; setPlay(true);
+        return;
+      }
+      if (!inTree[c]) {
+        traced = [c];
+        say('Not in the tree yet', 'That cell hasn\'t joined the tree, so it has no route home yet. Try a coloured one.', true);
+        return;
+      }
+      const route = [c];
+      let u = c;
+      while (parent[u] >= 0) { u = parent[u]; route.push(u); }
+      traced = route;
+      const dx = Math.abs((c % cols) - (root % cols)) + Math.abs(((c / cols) | 0) - ((root / cols) | 0));
+      say('The only way home', `In a spanning tree there is exactly one route between any two cells. This one is <b>${route.length - 1}</b> steps to the root, against a straight-line grid distance of <b>${dx}</b>.`, true);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === ' ' && !story.classList.contains('open') && e.target === document.body) { e.preventDefault(); $('play').click(); }
+    });
+
+    let rT = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rT);
+      rT = setTimeout(() => {
+        if (measure()) restart(); else redrawTree();
+        frame.chartAgain = true; drawFair();
+      }, 120);
+    });
+
+    $('sample').addEventListener('click', () => { fair.run(30000); drawFair(); });
+
+    // ---------- go ----------
+    setSpeed();
+    measure();
+    restart();
+    fair.run(30000);
+    drawFair();
+    frame.chartAgain = true;
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
