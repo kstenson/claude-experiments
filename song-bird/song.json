@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "Past the Lights Tonight",
+  "title": "The Calm Is Thin",
   "mood": {
     "label": "Uneasy calm",
-    "score": -0.16,
-    "summary": "Uneasy calm (42): Iran promises new moves against the US blockade, a Houthi drone hits Saudi Arabia, 370,000 displaced in Yemen, Estonia shuts its Russian border. Against it, the first troops cleared for a Gaza stabilisation force, and London cabbies touring sick children past the Christmas lights.",
+    "score": -0.18,
+    "summary": "Uneasy calm (41): mines near Hormuz and no deal on offer, Iran's currency at a record low, daylight missiles on Kyiv, over 100 lost off Mauritania, 1.5 million displaced in Haiti. Small lights: first Ebola vaccine doses in DR Congo and promised pardons in Venezuela.",
     "palette": {
-      "bg": "#121619",
-      "bg2": "#1e252b",
-      "accent": "#e0a458",
-      "accent2": "#6fa3a8",
-      "text": "#e8ecee"
+      "bg": "#14151c",
+      "bg2": "#22232f",
+      "accent": "#c98b6b",
+      "accent2": "#8a9bc4",
+      "text": "#e9e7ef"
     }
   },
   "style": {
-    "genre": "motorik — balafon, harmonica, 8-inch organ, Korg Minipops",
-    "key": "E",
-    "scale": "dorian",
-    "bpm": 108,
+    "genre": "dark electronic — xylophone, harmonica, Sequential Tom",
+    "key": "B",
+    "scale": "phrygian",
+    "bpm": 100,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL hard balafon, vibrato harmonica, 8-inch organ, tambourine; Korg Minipops drum machine), sawtooth bass"
+    "Strudel default library (VCSL soft xylophone, Hohner Super 64 harmonica, bowed vibraphone, slit drum; Sequential Circuits Tom drum machine), sawtooth bass and sine sub"
   ],
-  "pattern": "stack(s(\"bd*4\").bank(\"KorgMinipops\").gain(0.45), s(\"~ sd ~ sd\").bank(\"KorgMinipops\").gain(0.3).room(0.25), s(\"hh*8\").bank(\"KorgMinipops\").gain(\"0.14 0.08 0.12 0.08\").hpf(3000).pan(0.6), s(\"~ ~ ~ ~ ~ ~ oh ~\").bank(\"KorgMinipops\").gain(0.1).mask(\"<0 1>\"), s(\"~ tambourine ~ tambourine\").gain(0.07).hpf(2000).pan(0.3), note(\"<[e2 e2 e3 e2 e2 e2 b2 e2] [a1 a1 a2 a1 a1 a1 e2 a1] [e2 e2 e3 e2 e2 e2 b2 e2] [d2 d2 d3 d2 g1 g1 g2 a1]>\").s(\"sawtooth\").decay(0.12).sustain(0.35).release(0.08).lpf(sine.range(450,1000).slow(16)).gain(0.3), note(\"<[e4 b4 g4 b4]*2 [e4 a4 cs5 a4]*2 [e4 b4 g4 b4]*2 [d4 a4 fs4 a4 g4 d5 b4 d5]>\").s(\"balafon_hard\").gain(0.2).room(0.3).delay(0.25).delaytime(0.417).delayfeedback(0.3).jux(rev), note(\"<[e3,g3,b3,d4] [a3,cs4,e4] [e3,g3,b3,d4] [d3,fs3,a3]>\").s(\"organ_8inch\").attack(0.4).release(1.2).gain(0.12).lpf(sine.range(900,1800).slow(12)).room(0.5), note(\"<[b4 ~ ~ d5 ~ e5 ~ ~] [cs5 ~ ~ ~ b4 ~ a4 ~] [g4 ~ b4 ~ ~ d5 ~ ~] [fs4 ~ ~ e4 ~ ~ ~ ~]>\").s(\"harmonica_vib\").mask(\"<0 0 1 1 1 1 0 1>\").gain(0.14).room(0.45).pan(0.4))",
+  "pattern": "stack(s(\"bd ~ ~ bd ~ ~ bd ~, ~ ~ sd ~\").bank(\"SequentialCircuitsTom\").gain(0.45).room(0.2), s(\"hh*8\").bank(\"SequentialCircuitsTom\").gain(\"0.12 0.07 0.1 0.07\").hpf(4000).pan(0.65), s(\"~ ~ ~ ~ ~ ~ ~ oh\").bank(\"SequentialCircuitsTom\").gain(0.08).mask(\"<0 1>\"), s(\"slitdrum(3,8,2)\").n(\"<0 3 1 4>\").gain(0.18).room(0.3).pan(0.35), note(\"<[b1 ~ b1 b2 ~ b1 ~ fs2] [c2 ~ c2 c3 ~ c2 ~ g2] [a1 ~ a1 a2 ~ a1 ~ e2] [c2 ~ c2 c3 ~ b1 ~ c2]>\").s(\"sawtooth\").decay(0.15).sustain(0.3).release(0.1).lpf(sine.range(350,900).slow(16)).gain(0.26), note(\"<b1 c2 a1 c2>\").s(\"sine\").gain(0.22), note(\"<[b2,d3,fs3] [c3,e3,g3] [a2,c3,e3] [c3,e3,g3]>\").s(\"vibraphone_bowed\").attack(0.5).release(2).gain(0.16).lpf(2400).room(0.6), note(\"<[b4 fs4 d5 fs4]*2 [c5 g4 e5 g4]*2 [a4 e4 c5 e4]*2 [c5 g4 e5 g4 b4 fs4 d5 fs4]>\").s(\"xylophone_soft_ff\").gain(0.15).room(0.3).delay(0.3).delaytime(0.45).delayfeedback(0.3).jux(rev), note(\"<[fs4 ~ ~ g4 ~ fs4 ~ ~] [e4 ~ ~ ~ c5 ~ b4 ~] [a4 ~ ~ c5 ~ b4 ~ a4] [g4 ~ ~ fs4 ~ ~ ~ ~]>\").s(\"super64_vib\").mask(\"<0 0 1 1 1 1 0 1>\").gain(0.13).room(0.45).pan(0.45))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "A navy says it's moving soon,",
-        "a drone finds a petrol queue,",
-        "three hundred seventy thousand go",
-        "down roads they didn't choose."
+        "Mines in the water where the tankers go,",
+        "a market in Tehran counts its money low,",
+        "missiles come by daylight, Kyiv counts five,",
+        "and no one's reaching for a deal tonight."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Estonia brings its barrier down,",
-        "soldiers walk through Bolivia's towns,",
-        "in Gaza the first boots are cleared —",
-        "a fragile kind of near."
+        "A boat goes under off Mauritania's shore,",
+        "Haiti's roads hold a million and more,",
+        "rain floods the canyons, heat burns the plains,",
+        "half the world on fire and half in rain."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Keep the engine turning, keep the wheels in line,",
-        "the cabbies drive the sick kids past the lights tonight.",
-        "Nothing's fixed and nothing's broken yet,",
-        "just the long road humming, steady as it gets."
+        "Hold still, hold still, the calm is thin,",
+        "a first dose given, a pardon written in,",
+        "nobody's winning and nobody's gone —",
+        "uneasy calm, and the night goes on."
       ]
     }
   ]
