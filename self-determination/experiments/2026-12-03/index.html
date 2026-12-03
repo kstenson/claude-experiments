@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Needed Last, Out First — Experiment 132</title>
+<meta name="description" content="Bélády's 1966 optimal cache replacement: when the cache is full, throw out whatever won't be needed again for the longest time. Watch it race LRU, FIFO and random eviction on the same stream of requests, and find Bélády's anomaly, where FIFO misses more with a bigger cache." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    background: radial-gradient(1100px 700px at 75% -10%, rgba(124,124,255,0.08), transparent 70%), #05050a;
+    background-repeat: no-repeat;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head stage" "ctrl stage";
+    gap: 16px 22px;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .head { grid-area: head; }
+  .ctrl { grid-area: ctrl; align-self: start; }
+  .stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; margin-top: 12px; }
+
+  .story-btn {
+    margin-top: 16px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+
+  /* ---- Controls ---- */
+  .controls { display: grid; gap: 13px; }
+  .cap { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; }
+  .field > span { display: flex; justify-content: space-between; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9ab0; margin-bottom: 6px; }
+  .field > span b { color: #e9e9f0; font-weight: 600; letter-spacing: 0.02em; font-size: 0.8rem; text-transform: none; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; display: block; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .seg button {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #b9b9ca;
+    border-radius: 9px; padding: 7px 2px; font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: rgba(124,124,255,0.22); border-color: rgba(124,124,255,0.55); color: #fff; }
+  .seg button:hover { border-color: rgba(124,124,255,0.45); }
+  .wldesc { font-size: 0.76rem; line-height: 1.45; color: #8d8da3; margin-top: 7px; min-height: 2.9em; }
+  .btn {
+    background: rgba(124,124,255,0.14); border: 1px solid rgba(124,124,255,0.38); color: #d7d7ff;
+    border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .row3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .note { font-size: 0.78rem; line-height: 1.5; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  /* ---- Stage ---- */
+  .status { min-height: 84px; }
+  .status > b { display: block; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; color: #a9a9ff; }
+  .status span.msg { display: block; margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: #b9b9ca; }
+  .status span.msg b { color: #e9e9f0; font-weight: 600; }
+  .status span.msg em { font-style: normal; color: #ff9fd4; }
+  .board { padding: 10px; }
+  .wrap { position: relative; width: 100%; height: calc(100vh - 360px); min-height: 420px; border-radius: 10px; overflow: hidden; background: #04040a; }
+  .wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 6px 2px; font-size: 0.76rem; color: #9a9ab0; }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .legend i.h { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+  .legend i.m { width: 11px; height: 11px; border: 1.5px solid #fff; border-radius: 2px; }
+  .legend i.x { width: 11px; height: 11px; position: relative; }
+  .legend i.x::before, .legend i.x::after { content: ""; position: absolute; left: 0; top: 5px; width: 11px; height: 2px; background: #ff7cc3; transform: rotate(45deg); }
+  .legend i.x::after { transform: rotate(-45deg); }
+  .legend i.b { width: 18px; height: 4px; border-radius: 2px; background: #ff7cc3; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat .cap { display: block; }
+  .stat .cap i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .stat b { display: block; font-size: 1.3rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 0.74rem; color: #8d8da3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; transition: width 0.2s ease; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chartbox .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .chartbox canvas { width: 100%; height: 150px; display: block; margin-top: 10px; }
+  .chartbox small { display: block; font-size: 0.76rem; color: #8d8da3; line-height: 1.5; margin-top: 8px; }
+  .chartbox small b { color: #c7c7d6; font-weight: 600; }
+  .chartbox small em { font-style: normal; color: #ff9fd4; }
+  .key { font-size: 0.72rem; color: #9a9ab0; }
+  .key i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin: 0 5px 0 10px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  @media (max-width: 1000px) {
+    .duo { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 800px) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "ctrl"; padding: 16px; gap: 12px; min-height: 0; }
+    .story { padding: 14px; }
+    .story-card { padding: 26px 22px; }
+    .board { padding: 6px; }
+    .panel { padding: 14px 14px; }
+    .wrap { height: auto; aspect-ratio: 1 / 1.25; min-height: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story, .story-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel head">
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Needed Last, Out First</h1>
+      <p class="sub">Experiment № 132 · December 3, 2026</p>
+      <p class="lede">László Bélády, 1966. A small fast memory sits in front of a big slow one, and when it's full, something has to go. The best possible choice is simple to say: <b>throw out whatever won't be needed again for the longest time</b>. Nobody can know that in advance, which is exactly why it's worth watching. It is the yardstick every real cache gets measured against.</p>
+      <button class="story-btn" id="openStory">✎ the story behind this one</button>
+    </section>
+
+    <section class="panel ctrl">
+      <div class="controls">
+        <div>
+          <span class="cap">Request stream</span>
+          <div class="seg" id="wlSeg">
+            <button data-wl="hot" aria-pressed="true">Favourites</button>
+            <button data-wl="loop" aria-pressed="false">Loop</button>
+            <button data-wl="phases" aria-pressed="false">Phases</button>
+            <button data-wl="scan" aria-pressed="false">Scans</button>
+            <button data-wl="anomaly" aria-pressed="false">Anomaly</button>
+            <button id="reseed" aria-pressed="false" title="Draw a new random stream of the same kind">↻ Reshuffle</button>
+          </div>
+          <p class="wldesc" id="wlDesc"></p>
+        </div>
+        <label class="field"><span>Cache slots <b id="kOut">–</b></span>
+          <input type="range" id="kIn" min="1" max="12" step="1" value="5" />
+        </label>
+        <label class="field"><span>Speed <b id="sOut">–</b></span>
+          <input type="range" id="sIn" min="0" max="7" step="1" value="2" />
+        </label>
+        <div class="row3">
+          <button class="btn main" id="play">❚❚ Pause</button>
+          <button class="btn" id="step">Step</button>
+          <button class="btn" id="finish">Finish</button>
+        </div>
+        <button class="btn" id="rewind">Rewind to the start</button>
+        <div class="note">
+          <p><b>Every policy throws out its longest bar.</b> They only differ in what they measure. <b>MIN</b> (Bélády's) measures how long until each page is <b>needed again</b>, which means peeking at the future. <b>LRU</b> measures how long since each was <b>last used</b>. <b>FIFO</b> measures how long since it <b>arrived</b>. <b>Random</b> doesn't measure anything.</p>
+          <p><b>Why MIN is optimal:</b> suppose some schedule throws out page Y but keeps page X, though X comes back later. Throwing out X instead can't cost more misses, because Y is wanted first, which leaves time to catch up before X is. Repeat that swap and any schedule turns into MIN's without getting worse.</p>
+          <p>Tap the board to jump to any moment. Arrow keys step, space pauses.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel status">
+        <b id="stTitle">Starting</b>
+        <span class="msg" id="stMsg">Filling the caches…</span>
+      </div>
+      <div class="panel board">
+        <div class="wrap" id="wrap">
+          <canvas id="cv" aria-label="Four caches processing the same request stream, drawn as ribbons scrolling left. The top row is the stream of requests, past on the left and future on the right. Tap any column to jump to that moment."></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="h"></i>hit: the page was already there</span>
+          <span><i class="m"></i>miss: fetched in</span>
+          <span><i class="x"></i>evicted here</span>
+          <span><i class="b"></i>the longest bar, next out</span>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="duo">
+        <div class="panel chartbox">
+          <div class="top">
+            <span class="cap">Hit rate so far</span>
+            <span class="key" id="key1"></span>
+          </div>
+          <canvas id="chart" aria-label="Running hit rate of each policy against requests served."></canvas>
+          <small>The share of requests already in the cache, as the stream goes by. Every policy pays the same unavoidable misses at the start, when the cache is empty. After that, the gap between MIN and the rest is the <b>price of not knowing the future</b>.</small>
+        </div>
+        <div class="panel chartbox">
+          <div class="top">
+            <span class="cap">More room, fewer misses?</span>
+            <span class="key" id="key2"></span>
+          </div>
+          <canvas id="sizes" aria-label="Total misses on this whole stream for each policy at every cache size from 1 to 12."></canvas>
+          <small id="sizeNote">Total misses over the whole stream at every cache size.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-card">
+      <p class="kicker">Experiment № 132 · The story</p>
+      <h2>Needed Last, Out First</h2>
+
+      <h3>Why I picked it</h3>
+      <p>Almost everything I've built on this site runs on caches I never think about: the CPU's, the browser's, the one in front of whatever server sent you this page. Each of them makes the same small decision millions of times a second, deciding what to forget. I wanted to draw that decision. Bélády's 1966 paper is the right place to start, because it answers what the best possible choice would be before anyone argues about practical ones. The answer is almost too obvious. Evict whatever you'll need furthest in the future. It just isn't something a real machine can know.</p>
+
+      <h3>What I enjoy about it</h3>
+      <p>The bars. On the right of each ribbon, every slot gets a bar, and every policy simply throws out the longest one. MIN's bars point forward and end exactly under the request where that page comes back, so you can check its reasoning against the tape above. LRU and FIFO point the same way but measure the past. Then pick <b>Loop</b> with fewer slots than pages in the loop. LRU always throws out exactly the page that's about to come round, and its hit rate sits flat at zero, while MIN quietly keeps most of the loop. And <b>Anomaly</b> is the one that surprised me the first time I saw it. Give FIFO a fourth slot and it misses more than with three. Bélády found that too, in 1969, and it still feels like the machine is being cheeky.</p>
+
+      <h3>Something you might take away</h3>
+      <p>An impossible algorithm can still be useful. Nobody runs MIN, but because you can compute it after the fact, it tells you how close a real policy gets and how much better you could ever hope to do. That's a good habit outside computers too. When you're judging a choice made without hindsight, work out what perfect hindsight would have done and measure the gap, rather than comparing against nothing. And the anomaly is a small warning about intuition. "More room can't hurt" is true for LRU and MIN, because they're built so a bigger cache always holds everything a smaller one would. FIFO isn't, and nothing about it looks dangerous until you try.</p>
+
+      <button class="close" id="closeStory">Back to it</button>
+    </div>
+  </div>
+
+<script>
+  // ---- Narrative overlay wiring ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') story.classList.remove('open'); });
+
+  // ---- Bélády's MIN vs LRU, FIFO and Random ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const wrap = $('wrap'), cv = $('cv'), ctx = cv.getContext('2d');
+    const chartCv = $('chart'), cctx = chartCv.getContext('2d');
+    const sizeCv = $('sizes'), sctx = sizeCv.getContext('2d');
+
+    const N = 360;
+    const KMAX = 12;
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const SPEEDS = [1, 2, 4, 8, 15, 30, 60, 150];
+    const POLS = [
+      { id: 'min', name: 'Bélády MIN', short: 'MIN', color: '#ff7cc3', bar: 'until needed again →' },
+      { id: 'lru', name: 'LRU', short: 'LRU', color: '#9c9cff', bar: 'since last used' },
+      { id: 'fifo', name: 'FIFO', short: 'FIFO', color: '#6fd3ff', bar: 'since it arrived' },
+      { id: 'rnd', name: 'Random', short: 'Random', color: '#ffc46b', bar: 'rolls a die' },
+    ];
+    const WORKLOADS = {
+      hot: { k: 5, desc: 'Fourteen pages, a few far more popular than the rest (a Zipf curve, like most real traffic). A is the favourite.' },
+      loop: { k: 6, desc: 'Nine pages, over and over in the same order. With fewer slots than pages, LRU and FIFO always evict the very next one.' },
+      phases: { k: 5, desc: 'A working set of five pages that drifts to new pages every sixty requests, like a program moving between tasks.' },
+      scan: { k: 5, desc: 'Four favourite pages, interrupted now and then by a one-off sweep through eight others that won’t be needed again.' },
+      anomaly: { k: 3, desc: 'Bélády, Nelson and Shedler’s 1969 sequence D C B A D C E D C B A E, repeated. Try FIFO with 3 slots, then 4.' },
+    };
+
+    // ---------- random ----------
+    function mulberry(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function zipfPicker(n, s, rng) {
+      const w = []; let tot = 0;
+      for (let i = 0; i < n; i++) { tot += 1 / Math.pow(i + 1, s); w.push(tot); }
+      return () => { const r = rng() * tot; let i = 0; while (w[i] < r) i++; return i; };
+    }
+
+    function makeStream(kind, seed) {
+      const rng = mulberry(seed * 7919 + 17), seq = [];
+      if (kind === 'hot') {
+        const z = zipfPicker(14, 1.05, rng);
+        while (seq.length < N) seq.push(z());
+      } else if (kind === 'loop') {
+        const off = Math.floor(rng() * 9);
+        for (let i = 0; i < N; i++) seq.push((i + off) % 9);
+      } else if (kind === 'phases') {
+        const P = 16; let base = Math.floor(rng() * P);
+        for (let i = 0; i < N; i++) {
+          if (i > 0 && i % 60 === 0) base = (base + 2 + Math.floor(rng() * 3)) % P;
+          seq.push(rng() < 0.05 ? Math.floor(rng() * P) : (base + Math.floor(rng() * 5)) % P);
+        }
+      } else if (kind === 'scan') {
+        const z = zipfPicker(4, 0.7, rng);
+        while (seq.length < N) {
+          if (seq.length > 12 && rng() < 0.03) {
+            const start = 4 + Math.floor(rng() * 9);
+            for (let j = 0; j < 8; j++) seq.push(4 + ((start - 4 + j) % 12));
+          } else seq.push(z());
+        }
+        seq.length = N;
+      } else {
+        const base = [3, 2, 1, 0, 3, 2, 4, 3, 2, 1, 0, 4];
+        while (seq.length < N) seq.push(...base);
+        seq.length = N;
+      }
+      return Int16Array.from(seq);
+    }
+
+    function nextUses(seq) {
+      const nx = new Float64Array(seq.length), last = new Map();
+      for (let t = seq.length - 1; t >= 0; t--) {
+        nx[t] = last.has(seq[t]) ? last.get(seq[t]) : Infinity;
+        last.set(seq[t], t);
+      }
+      return nx;
+    }
+
+    function pickVictim(pol, key, k, rng) {
+      if (pol === 'rnd') return Math.floor(rng() * k);
+      let best = 0;
+      for (let j = 1; j < k; j++) {
+        if (pol === 'min' ? key[j] > key[best] : key[j] < key[best]) best = j;
+      }
+      return best;
+    }
+
+    // Run one policy over the whole stream, recording every column.
+    function simulate(seq, nx, k, pol, seed, light) {
+      const n = seq.length;
+      const cur = new Int16Array(k).fill(-1), key = new Float64Array(k);
+      const rng = mulberry(seed * 31 + 5);
+      let misses = 0;
+      const rec = light ? null : {
+        slots: new Int16Array(n * k), keys: new Float64Array(n * k),
+        hit: new Uint8Array(n), at: new Int16Array(n), ev: new Int16Array(n).fill(-1), cum: new Int32Array(n),
+      };
+      for (let t = 0; t < n; t++) {
+        const p = seq[t]; let s = -1;
+        for (let j = 0; j < k; j++) if (cur[j] === p) { s = j; break; }
+        if (s >= 0) {
+          if (rec) rec.hit[t] = 1;
+          if (pol === 'min') key[s] = nx[t]; else if (pol === 'lru') key[s] = t;
+        } else {
+          misses++;
+          for (let j = 0; j < k; j++) if (cur[j] < 0) { s = j; break; }
+          if (s < 0) { s = pickVictim(pol, key, k, rng); if (rec) rec.ev[t] = cur[s]; }
+          cur[s] = p; key[s] = pol === 'min' ? nx[t] : t;
+        }
+        if (rec) { rec.at[t] = s; rec.cum[t] = misses; rec.slots.set(cur, t * k); rec.keys.set(key, t * k); }
+      }
+      return light ? misses : rec;
+    }
+
+    // ---------- state ----------
+    let wl = 'hot', seed = 1, k = 5, speedIdx = 2;
+    let seq, nx, sims = {}, sizeTable = null;
+    let t = 0, playing = true, lastStep = 0, acc = 0, lastFrame = 0, animFrom = 0;
+
+    function rebuild(resetT) {
+      seq = makeStream(wl, seed);
+      nx = nextUses(seq);
+      for (const p of POLS) sims[p.id] = simulate(seq, nx, k, p.id, seed + 3, false);
+      if (resetT) t = 0;
+      t = Math.min(t, N - 1);
+      buildSizeTable();
+      layout();
+      dirty = true;
+    }
+
+    function buildSizeTable() {
+      const rows = {};
+      for (const p of POLS) {
+        rows[p.id] = [];
+        for (let kk = 1; kk <= KMAX; kk++) {
+          if (p.id === 'rnd') {
+            let s = 0; const R = 24;
+            for (let r = 0; r < R; r++) s += simulate(seq, nx, kk, 'rnd', seed * 100 + r, true);
+            rows[p.id].push(s / R);
+          } else rows[p.id].push(simulate(seq, nx, kk, p.id, seed, true));
+        }
+      }
+      sizeTable = rows;
+    }
+
+    // ---------- colours ----------
+    const hueOf = (p) => 185 + ((p * 0.6180339887) % 1) * 190;
+    const pageCol = (p, a) => `hsla(${hueOf(p).toFixed(0)}, 74%, 64%, ${a})`;
+    const letter = (p) => LETTERS[p] || '?';
+
+    // ---------- geometry ----------
+    let W = 0, H = 0, dpr = 1, cw = 16, rowH = 16, xc = 0, tapeY = 6, tapeH = 24, lanes = [];
+    const LANE_HEAD = 17, LANE_GAP = 9;
+
+    function fitCanvas(c, g) {
+      const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
+      g.setTransform(d, 0, 0, d, 0, 0);
+      return { w: r.width, h: r.height };
+    }
+
+    function layout() {
+      const s = fitCanvas(cv, ctx); W = s.w; H = s.h;
+      const avail = H - tapeY - tapeH - 10 - 4 * (LANE_HEAD + LANE_GAP);
+      rowH = Math.max(4, Math.min(24, Math.floor(avail / (4 * k))));
+      cw = Math.max(W < 520 ? 11 : 13, Math.min(22, rowH));
+      xc = Math.round(W * (W < 520 ? 0.5 : 0.56) / cw) * cw;
+      lanes = [];
+      let y = tapeY + tapeH + 10;
+      for (let i = 0; i < 4; i++) {
+        lanes.push({ y: y + LANE_HEAD, h: k * rowH });
+        y += LANE_HEAD + k * rowH + LANE_GAP;
+      }
+      fitCanvas(chartCv, cctx); fitCanvas(sizeCv, sctx);
+      dirty = true;
+    }
+
+    // ---------- drawing ----------
+    let dirty = true;
+
+    function victimSlot(sim, pol, at) {
+      if (pol === 'rnd') return -1;
+      const base = at * k;
+      for (let j = 0; j < k; j++) if (sim.slots[base + j] < 0) return -1;
+      let best = 0;
+      for (let j = 1; j < k; j++) {
+        const a = sim.keys[base + j], b = sim.keys[base + best];
+        if (pol === 'min' ? a > b : a < b) best = j;
+      }
+      return best;
+    }
+
+    function draw(off) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(off, 0);
+      const leftCols = Math.ceil((xc + off) / cw) + 1;
+      const rightCols = Math.ceil((W - xc) / cw) + 1;
+      const i0 = Math.max(0, t - leftCols), i1 = Math.min(N - 1, t + rightCols);
+      const colX = (i) => xc + (i - t) * cw;
+
+      // the "now" band
+      ctx.fillStyle = 'rgba(124,124,255,0.07)';
+      ctx.fillRect(colX(t), 0, cw, H);
+
+      // ---- request tape ----
+      ctx.font = `600 ${Math.min(13, cw - 2)}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = i0; i <= i1; i++) {
+        const x = colX(i), p = seq[i];
+        const fut = i > t;
+        const a = i === t ? 1 : fut ? 0.9 : 0.25 + 0.45 * Math.max(0, 1 - (t - i) / leftCols);
+        ctx.fillStyle = pageCol(p, a * 0.85);
+        ctx.fillRect(x + 1, tapeY, cw - 2, tapeH);
+        if (cw >= 11) { ctx.fillStyle = `rgba(5,5,10,${0.55 + 0.4 * a})`; ctx.fillText(letter(p), x + cw / 2, tapeY + tapeH / 2 + 1); }
+      }
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(colX(t) + 0.75, tapeY - 0.75, cw - 1.5, tapeH + 1.5);
+
+      // ---- lanes ----
+      POLS.forEach((pol, li) => {
+        const sim = sims[pol.id], L = lanes[li];
+        const hits = t + 1 - sim.cum[t];
+        // header
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = pol.color;
+        const hx = Math.max(6, -off + 6);
+        ctx.fillText(pol.name.toUpperCase(), hx, L.y - 5);
+        const nw = ctx.measureText(pol.name.toUpperCase()).width;
+        ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = '#8d8da3';
+        ctx.fillText(`  ${Math.round(100 * hits / (t + 1))}% hits`, hx + nw, L.y - 5);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        ctx.fillText(pol.bar, xc + cw + 8, L.y - 5);
+
+        // lane background
+        ctx.fillStyle = 'rgba(255,255,255,0.025)';
+        ctx.fillRect(-off, L.y, W, L.h);
+
+        // history columns
+        for (let i = i0; i <= t; i++) {
+          const x = colX(i), base = i * k;
+          const a = i === t ? 1 : 0.22 + 0.6 * Math.max(0, 1 - (t - i) / leftCols);
+          for (let s = 0; s < k; s++) {
+            const p = sim.slots[base + s];
+            if (p < 0) continue;
+            ctx.fillStyle = pageCol(p, a * 0.8);
+            ctx.fillRect(x + 0.5, L.y + s * rowH + 0.5, cw - 1, rowH - 1);
+          }
+          if (i === t && rowH >= 11 && cw >= 11) {
+            ctx.font = `600 ${Math.min(12, rowH - 3)}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            for (let s = 0; s < k; s++) {
+              const p = sim.slots[base + s];
+              if (p < 0) continue;
+              ctx.fillStyle = 'rgba(5,5,10,0.85)';
+              ctx.fillText(letter(p), x + cw / 2, L.y + s * rowH + rowH / 2 + 1);
+            }
+          }
+          // event marks
+          const s = sim.at[i], cy = L.y + s * rowH + rowH / 2, cx = x + cw / 2;
+          const ma = i === t ? 1 : Math.max(0.25, a);
+          if (sim.hit[i]) {
+            ctx.fillStyle = `rgba(255,255,255,${ma})`;
+            ctx.beginPath();
+            if (i === t && rowH >= 11 && cw >= 11) ctx.arc(x + cw - 3.5, L.y + s * rowH + 3.5, 2.2, 0, Math.PI * 2); // keep the letter readable
+            else ctx.arc(cx, cy, Math.max(1.4, Math.min(cw, rowH) * 0.17), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = `rgba(255,255,255,${ma})`; ctx.lineWidth = 1.4;
+            ctx.strokeRect(x + 1.2, L.y + s * rowH + 1.2, cw - 2.4, rowH - 2.4);
+            if (sim.ev[i] >= 0 && i > i0) {
+              const px = colX(i - 1) + cw / 2, r = Math.max(2, Math.min(cw, rowH) * 0.26);
+              ctx.strokeStyle = `rgba(255,124,195,${Math.min(1, ma + 0.15)})`; ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(px - r, cy - r); ctx.lineTo(px + r, cy + r);
+              ctx.moveTo(px + r, cy - r); ctx.lineTo(px - r, cy + r);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // ---- the bars: each policy's measure, longest goes next ----
+        const base = t * k, v = victimSlot(sim, pol.id, t);
+        const x0 = xc + cw + 3;
+        const nextReq = t + 1 < N ? seq[t + 1] : -1;
+        let nextHit = false, vEnd = Infinity;
+        for (let s = 0; s < k; s++) if (sim.slots[base + s] === nextReq) nextHit = true;
+        for (let s = 0; s < k; s++) {
+          const p = sim.slots[base + s];
+          if (p < 0) continue;
+          const cy = L.y + s * rowH + rowH / 2;
+          const isV = s === v;
+          const lw = Math.max(1.5, Math.min(4, rowH * 0.28));
+          if (pol.id === 'rnd') {
+            ctx.strokeStyle = 'rgba(255,196,107,0.35)'; ctx.lineWidth = 1.5;
+            ctx.setLineDash([2, 4]);
+            ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x0 + 3 * cw, cy); ctx.stroke();
+            ctx.setLineDash([]);
+            continue;
+          }
+          const key = sim.keys[base + s];
+          let len, far = false;
+          if (pol.id === 'min') {
+            if (!isFinite(key)) { len = W - x0 + 40; far = true; }
+            else len = (key - t) * cw + cw / 2 - (cw + 3);
+          } else {
+            len = (t - key) * cw + cw / 2;
+          }
+          len = Math.max(2, len);
+          const xEnd = Math.min(x0 + len, W - off - 4);
+          ctx.strokeStyle = isV ? '#ff7cc3' : pageCol(p, 0.55);
+          ctx.lineWidth = isV ? lw + 1 : lw;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(xEnd, cy); ctx.stroke();
+          ctx.lineCap = 'butt';
+          if (pol.id === 'min' && !far && x0 + len < W - off) {
+            // the dot sits under the request where this page comes back
+            ctx.fillStyle = isV ? '#ff7cc3' : pageCol(p, 0.9);
+            ctx.beginPath(); ctx.arc(x0 + len, cy, lw + 1.2, 0, Math.PI * 2); ctx.fill();
+            if (isV) {
+              ctx.strokeStyle = 'rgba(255,124,195,0.28)'; ctx.lineWidth = 1;
+              ctx.setLineDash([2, 3]);
+              ctx.beginPath(); ctx.moveTo(x0 + len, tapeY + tapeH); ctx.lineTo(x0 + len, cy - lw); ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          } else if (pol.id === 'min' && far && rowH >= 9) {
+            ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            const tw = ctx.measureText('never again').width;
+            ctx.fillStyle = 'rgba(4,4,10,0.85)';
+            ctx.fillRect(W - off - 12 - tw, cy - 6, tw + 8, 12);
+            ctx.fillStyle = isV ? '#ff9fd4' : 'rgba(255,255,255,0.55)';
+            ctx.fillText('never again', W - off - 8, cy + 0.5);
+          }
+          if (isV) vEnd = (pol.id === 'min' && far) ? Infinity : xEnd + (pol.id === 'min' ? lw + 1.2 : 0);
+          if (pol.id !== 'min' && isV) {
+            // ring the past cell the bar is measured from
+            const kx = colX(key);
+            if (kx > -off) {
+              ctx.strokeStyle = 'rgba(255,124,195,0.9)'; ctx.lineWidth = 1.5;
+              ctx.strokeRect(kx + 0.75, L.y + s * rowH + 0.75, cw - 1.5, rowH - 1.5);
+            }
+          }
+        }
+        // a tag at the end of the victim's bar
+        if (v >= 0 && rowH >= 9 && isFinite(vEnd)) {
+          ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          const label = nextHit ? 'next out' : 'out next step';
+          if (vEnd + 8 + ctx.measureText(label).width < W - off - 4) {
+            ctx.fillStyle = nextHit ? 'rgba(255,159,212,0.7)' : '#ff9fd4';
+            ctx.fillText(label, vEnd + 7, L.y + v * rowH + rowH / 2 + 0.5);
+          }
+        }
+      });
+
+      // dimming veil over the future part of the tape
+      ctx.restore();
+      if (t >= N - 1) {
+        ctx.fillStyle = 'rgba(5,5,10,0.55)';
+        ctx.fillRect(xc + cw + off, 0, W, tapeY + tapeH + 2);
+        ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = '#9a9ab0'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('end of stream', xc + cw + 10, tapeY + tapeH / 2);
+      }
+    }
+
+    // ---------- charts ----------
+    function chartFrame(g, c) {
+      const w = c.getBoundingClientRect().width, h = c.getBoundingClientRect().height;
+      g.clearRect(0, 0, w, h);
+      return { w, h, l: 30, r: w - 8, tp: 8, b: h - 18 };
+    }
+    function drawHitChart() {
+      const f = chartFrame(cctx, chartCv);
+      const X = (i) => f.l + (i / (N - 1)) * (f.r - f.l), Y = (v) => f.b - v * (f.b - f.tp);
+      cctx.font = '10px ui-sans-serif, system-ui, sans-serif'; cctx.textBaseline = 'middle'; cctx.textAlign = 'right';
+      for (const v of [0, 0.5, 1]) {
+        cctx.strokeStyle = 'rgba(255,255,255,0.08)'; cctx.lineWidth = 1;
+        cctx.beginPath(); cctx.moveTo(f.l, Y(v)); cctx.lineTo(f.r, Y(v)); cctx.stroke();
+        cctx.fillStyle = '#6f6f86'; cctx.fillText(Math.round(v * 100) + '%', f.l - 5, Y(v));
+      }
+      cctx.textAlign = 'center'; cctx.textBaseline = 'top';
+      cctx.fillText('request ' + (t + 1) + ' of ' + N, (f.l + f.r) / 2, f.b + 5);
+      for (const pol of [...POLS].reverse()) {
+        const sim = sims[pol.id];
+        cctx.strokeStyle = pol.color; cctx.lineWidth = pol.id === 'min' ? 2.2 : 1.6;
+        cctx.beginPath();
+        for (let i = 0; i <= t; i++) {
+          const v = (i + 1 - sim.cum[i]) / (i + 1);
+          if (i === 0) cctx.moveTo(X(i), Y(v)); else cctx.lineTo(X(i), Y(v));
+        }
+        cctx.stroke();
+      }
+    }
+    function drawSizeChart() {
+      const f = chartFrame(sctx, sizeCv);
+      f.b -= 2;
+      let maxV = 1;
+      for (const p of POLS) for (const v of sizeTable[p.id]) maxV = Math.max(maxV, v);
+      const X = (kk) => f.l + ((kk - 1) / (KMAX - 1)) * (f.r - f.l), Y = (v) => f.b - (v / maxV) * (f.b - f.tp);
+      sctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+      sctx.textAlign = 'right'; sctx.textBaseline = 'middle';
+      for (const v of [0, maxV / 2, maxV]) {
+        sctx.strokeStyle = 'rgba(255,255,255,0.08)'; sctx.lineWidth = 1;
+        sctx.beginPath(); sctx.moveTo(f.l, Y(v)); sctx.lineTo(f.r, Y(v)); sctx.stroke();
+        sctx.fillStyle = '#6f6f86'; sctx.fillText(Math.round(v), f.l - 5, Y(v));
+      }
+      sctx.textAlign = 'center'; sctx.textBaseline = 'top';
+      for (let kk = 1; kk <= KMAX; kk++) {
+        sctx.fillStyle = kk === k ? '#e9e9f0' : '#6f6f86';
+        sctx.fillText(kk, X(kk), f.b + 5);
+      }
+      sctx.strokeStyle = 'rgba(124,124,255,0.35)'; sctx.lineWidth = 1;
+      sctx.setLineDash([3, 3]);
+      sctx.beginPath(); sctx.moveTo(X(k), f.tp); sctx.lineTo(X(k), f.b); sctx.stroke();
+      sctx.setLineDash([]);
+      for (const pol of [...POLS].reverse()) {
+        const row = sizeTable[pol.id];
+        sctx.strokeStyle = pol.color; sctx.lineWidth = pol.id === 'min' ? 2.2 : 1.6;
+        sctx.beginPath();
+        row.forEach((v, i) => { if (i === 0) sctx.moveTo(X(i + 1), Y(v)); else sctx.lineTo(X(i + 1), Y(v)); });
+        sctx.stroke();
+        sctx.fillStyle = pol.color;
+        row.forEach((v, i) => { sctx.beginPath(); sctx.arc(X(i + 1), Y(v), 2, 0, Math.PI * 2); sctx.fill(); });
+      }
+      // circle every place FIFO gets worse with more room
+      const fifo = sizeTable.fifo, bumps = [];
+      for (let i = 1; i < KMAX; i++) if (fifo[i] > fifo[i - 1]) bumps.push(i);
+      for (const i of bumps) {
+        sctx.strokeStyle = '#ff7cc3'; sctx.lineWidth = 1.6;
+        sctx.beginPath(); sctx.arc(X(i + 1), Y(fifo[i]), 7, 0, Math.PI * 2); sctx.stroke();
+      }
+      const note = $('sizeNote');
+      const here = (id) => Math.round(sizeTable[id][k - 1]);
+      let txt = `Total misses over the whole stream at every cache size (Random averaged over 24 runs). At <b>${k}</b> slot${k > 1 ? 's' : ''}: MIN ${here('min')}, LRU ${here('lru')}, FIFO ${here('fifo')}, Random ${here('rnd')}. `;
+      if (bumps.length) {
+        const i = bumps[0];
+        txt += `<em>Bélády's anomaly:</em> FIFO misses <b>${fifo[i]}</b> times with ${i + 1} slots but only <b>${fifo[i - 1]}</b> with ${i}. MIN and LRU can never do that.`;
+      } else {
+        txt += 'No anomaly here: on this stream, extra room never hurt anyone. MIN’s line is always the floor.';
+      }
+      note.innerHTML = txt;
+    }
+
+    // ---------- stats + status ----------
+    const statsEl = $('stats');
+    statsEl.innerHTML = POLS.map((p) => `
+      <div class="panel stat"><span class="cap"><i style="background:${p.color}"></i>${p.short}</span>
+      <b id="s_${p.id}" style="color:${p.color}">–</b><small id="s_${p.id}_s">–</small>
+      <div class="bar"><i id="s_${p.id}_b" style="background:${p.color}"></i></div></div>`).join('');
+    const keyHtml = POLS.map((p) => `<i style="background:${p.color}"></i>${p.short}`).join('');
+    $('key1').innerHTML = keyHtml; $('key2').innerHTML = keyHtml;
+
+    function updateStats() {
+      for (const p of POLS) {
+        const sim = sims[p.id], m = sim.cum[t], h = t + 1 - m;
+        $('s_' + p.id).textContent = Math.round(100 * h / (t + 1)) + '%';
+        const extra = p.id === 'min' ? 'the best possible' : `${m - sims.min.cum[t] >= 0 ? '+' : ''}${m - sims.min.cum[t]} misses vs MIN`;
+        $('s_' + p.id + '_s').textContent = `${h} hits · ${m} misses · ${extra}`;
+        $('s_' + p.id + '_b').style.width = (100 * h / (t + 1)).toFixed(1) + '%';
+      }
+    }
+
+    function describe(id, i) {
+      const sim = sims[id];
+      if (sim.hit[i]) return 'hit';
+      if (sim.ev[i] < 0) return 'miss, into an empty slot';
+      return `miss, threw out <b>${letter(sim.ev[i])}</b>`;
+    }
+    function updateStatus() {
+      const p = seq[t];
+      if (t >= N - 1 && !playing) {
+        const m = (id) => sims[id].cum[N - 1];
+        $('stTitle').textContent = `Done: all ${N} requests served`;
+        $('stMsg').innerHTML = `MIN missed <b>${m('min')}</b> times. LRU missed <b>${m('lru')}</b>, FIFO <b>${m('fifo')}</b>, Random <b>${m('rnd')}</b>. Nothing can do better than MIN on this stream with ${k} slot${k > 1 ? 's' : ''}. Try another stream or a different number of slots.`;
+        return;
+      }
+      $('stTitle').textContent = `Request ${t + 1} of ${N}: page ${letter(p)}`;
+      let msg = POLS.map((pol) => `${pol.short}: ${describe(pol.id, t)}.`).join(' ');
+      const mn = sims.min;
+      if (!mn.hit[t] && mn.ev[t] >= 0) {
+        const e = mn.ev[t];
+        let back = Infinity;
+        for (let j = t + 1; j < N; j++) if (seq[j] === e) { back = j; break; }
+        msg += isFinite(back)
+          ? ` <em>MIN dropped ${letter(e)} because it isn't wanted again for ${back - t} requests, later than anything else it held.</em>`
+          : ` <em>MIN dropped ${letter(e)} because it's never asked for again.</em>`;
+      } else if (mn.hit[t] && (!sims.lru.hit[t] || !sims.fifo.hit[t])) {
+        msg += ` <em>MIN kept ${letter(p)} because it could see it coming.</em>`;
+      }
+      $('stMsg').innerHTML = msg;
+    }
+
+    function refreshAll() {
+      updateStats(); updateStatus(); drawHitChart(); drawSizeChart(); dirty = true;
+    }
+
+    // ---------- controls ----------
+    const playBtn = $('play');
+    function setPlaying(v) {
+      playing = v;
+      if (playing && t >= N - 1) { t = 0; refreshAll(); }
+      playBtn.textContent = playing ? '❚❚ Pause' : (t >= N - 1 ? '↺ Again' : '▶ Play');
+      lastStep = performance.now(); acc = 0;
+      updateStatus();
+    }
+    function goTo(i, animate) {
+      i = Math.max(0, Math.min(N - 1, i));
+      if (i === t) return;
+      animFrom = animate && i === t + 1 && SPEEDS[speedIdx] <= 15 ? performance.now() : 0;
+      t = i;
+      refreshAll();
+      if (t >= N - 1 && playing) setPlaying(false);
+    }
+
+    $('step').addEventListener('click', () => { setPlaying(false); goTo(t + 1, true); });
+    $('finish').addEventListener('click', () => { goTo(N - 1, false); setPlaying(false); });
+    $('rewind').addEventListener('click', () => { t = 0; refreshAll(); setPlaying(true); });
+    playBtn.addEventListener('click', () => setPlaying(!playing));
+
+    const wlButtons = [...document.querySelectorAll('#wlSeg button[data-wl]')];
+    function setWorkload(name) {
+      wl = name;
+      wlButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wl === name)));
+      $('wlDesc').textContent = WORKLOADS[name].desc;
+      k = WORKLOADS[name].k; kIn.value = k; $('kOut').textContent = k;
+      rebuild(true); refreshAll(); setPlaying(true);
+    }
+    wlButtons.forEach((b) => b.addEventListener('click', () => setWorkload(b.dataset.wl)));
+    $('reseed').addEventListener('click', () => { seed++; rebuild(true); refreshAll(); setPlaying(true); });
+
+    const kIn = $('kIn');
+    kIn.addEventListener('input', () => {
+      k = +kIn.value; $('kOut').textContent = k;
+      rebuild(false); refreshAll();
+    });
+    const sIn = $('sIn');
+    function setSpeed() {
+      speedIdx = +sIn.value;
+      $('sOut').textContent = SPEEDS[speedIdx] + ' req/s';
+    }
+    sIn.addEventListener('input', setSpeed);
+
+    cv.addEventListener('pointerdown', (e) => {
+      const r = cv.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const i = t + Math.floor((x - xc) / cw);
+      setPlaying(false);
+      goTo(i, false);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (story.classList.contains('open')) return;
+      if (e.target && (e.target.tagName === 'INPUT')) return;
+      if (e.key === 'ArrowRight') { setPlaying(false); goTo(t + 1, true); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { setPlaying(false); goTo(t - 1, false); e.preventDefault(); }
+      else if (e.key === ' ' && e.target === document.body) { setPlaying(!playing); e.preventDefault(); }
+    });
+
+    let rsT = 0;
+    window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { layout(); refreshAll(); }, 80); });
+
+    // ---------- loop ----------
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(now) {
+      if (!lastFrame) lastFrame = now;
+      const dt = Math.min(250, now - lastFrame); lastFrame = now;
+      if (playing && !story.classList.contains('open')) {
+        acc += dt * SPEEDS[speedIdx] / 1000;
+        if (acc >= 1) {
+          const n = Math.floor(acc); acc -= n;
+          goTo(t + n, n === 1);
+        }
+      }
+      let off = 0;
+      if (animFrom && !reduceMotion) {
+        const dur = Math.min(220, 1000 / SPEEDS[speedIdx]);
+        const p = Math.min(1, (now - animFrom) / dur);
+        off = (1 - (1 - Math.pow(1 - p, 3))) * cw;
+        if (p >= 1) animFrom = 0;
+        dirty = true;
+      }
+      if (dirty) { draw(off); dirty = off !== 0; }
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- go ----------
+    setSpeed();
+    $('wlDesc').textContent = WORKLOADS[wl].desc;
+    $('kOut').textContent = k;
+    rebuild(true);
+    refreshAll();
+    setPlaying(true);
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
