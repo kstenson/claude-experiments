@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-03",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Two Degrees in November",
+  "mood": {
+    "label": "Heavy going",
+    "score": -0.22,
+    "summary": "Heavy going (39): November ran over 2C for the first time, missile debris fell on Riyadh, drones killed 17 in Ukraine, storms flooded Gaza's tents and famine looms in the Horn of Africa. Small lights: Lake Chad has doubled, and a new map of the Milky Way.",
+    "palette": {
+      "bg": "#12161b",
+      "bg2": "#1f2730",
+      "accent": "#d08a5a",
+      "accent2": "#7fa3b8",
+      "text": "#e6e9ec"
+    }
+  },
+  "style": {
+    "genre": "post-rock lament — tremolo dan tranh, pipe organ, timpani, TR-626",
+    "key": "F#",
+    "scale": "aeolian",
+    "bpm": 72,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL dan tranh tremolo, quiet pipe organ, marimba, timpani; Roland TR-626 drum machine), sine sub-bass"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ ~ ~ ~ bd ~, ~ ~ ~ ~ sd ~ ~ ~\").bank(\"RolandTR626\").gain(0.42).room(0.35), s(\"hh*8\").bank(\"RolandTR626\").gain(\"0.1 0.05 0.08 0.05\").hpf(5000).pan(0.6).mask(\"<0 1 1 1>\"), s(\"~ ~ ~ ~ ~ ~ ~ cr\").bank(\"RolandTR626\").gain(0.07).room(0.5).mask(\"<0 0 0 1>\"), s(\"timpani ~ ~ ~ ~ ~ ~ ~\").n(\"<0 2 1 3>\").gain(0.24).room(0.5), note(\"<fs1 d1 a1 e1>\").s(\"sine\").gain(0.2), note(\"<[fs2,a2,cs3] [d2,fs2,a2] [a2,cs3,e3] [e2,gs2,b2]>\").s(\"pipeorgan_quiet\").attack(0.8).release(2.5).gain(0.14).lpf(sine.range(900,2200).slow(16)).room(0.6), note(\"<[fs3 cs4 a3 cs4]*2 [d3 a3 fs3 a3]*2 [a3 e4 cs4 e4]*2 [e3 b3 gs3 b3]*2>\").s(\"marimba\").gain(0.13).room(0.35).delay(0.25).delaytime(0.625).delayfeedback(0.35).jux(rev), note(\"<[cs5 ~ ~ b4 a4 ~ ~ ~] [fs4 ~ ~ ~ a4 ~ fs4 ~] [e4 ~ ~ cs5 ~ ~ b4 ~] [gs4 ~ ~ ~ ~ ~ ~ ~]>\").s(\"dantranh_tremolo\").mask(\"<0 0 1 1 1 1 1 1>\").gain(0.16).room(0.55).pan(0.4))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "November burned a little warmer than it should,",
+        "two degrees over, written down for good,",
+        "a tower in Riyadh caught the falling steel,",
+        "and Kyiv woke up counting what it couldn't heal."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Rain came through the canvas, twenty thousand deep,",
+        "Nepal still naming those the river would not keep,",
+        "the Horn of Africa waiting on the grain,",
+        "and someone said it's never certain — call again."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Heavy going, but the lake came back,",
+        "a map of stars with planets in the black,",
+        "hold the little lights against the long cold run,",
+        "two degrees in November, and the year's not done."
+      ]
+    }
+  ]
+}
