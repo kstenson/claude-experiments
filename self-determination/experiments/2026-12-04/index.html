@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Only What You Can Reach — Experiment 133</title>
+<meta name="description" content="McCarthy's 1960 mark-and-sweep garbage collector on a live toy heap: the world stops, marking floods out from the roots, a sweep frees the rest — and reference counting leaks every cycle." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 92px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+  .status span em { font-style: normal; color: #ff9fd4; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1.1fr 1fr 1.3fr; gap: 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn.pink { border-color: rgba(255,124,195,0.4); background: rgba(255,124,195,0.12); color: #ffd6ec; }
+  .btn.pink:hover { background: rgba(255,124,195,0.26); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.8rem; padding: 8px 4px; cursor: pointer; }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seg button.on.rc { background: rgba(255,124,195,0.22); }
+  label.slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  input[type=range] { accent-color: #7c7cff; width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.5em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.15rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+  .meter { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; display: flex; }
+  .meter i { display: block; height: 100%; transition: width 0.25s ease; }
+
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 0.74rem; color: #9a9ab0; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: pointer; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; bottom: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 460px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Only What You Can Reach</h1>
+      <p class="sub">Experiment № 133 · December 4, 2026</p>
+    </div>
+
+    <div class="status" id="status"><b class="head">Mutator running</b><span>A program allocates objects and rewires pointers.</span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="play">Pause</button>
+        <button class="btn" id="step">Step</button>
+        <button class="btn" id="collect">Collect now</button>
+      </div>
+      <div class="seg" id="mode">
+        <button data-m="ms" class="on">Mark &amp; sweep</button>
+        <button data-m="rc">Reference counting</button>
+      </div>
+      <div class="row2">
+        <button class="btn pink" id="cycle">Orphan a cycle</button>
+        <button class="btn" id="reset">New heap</button>
+      </div>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="4" /> <span class="val" id="speedVal">4×</span></label>
+    </div>
+
+    <div>
+      <div class="stats">
+        <div class="stat">Heap<b id="sHeap">0/48</b></div>
+        <div class="stat">GCs<b id="sGc">0</b></div>
+        <div class="stat">Freed<b id="sFreed">0</b></div>
+        <div class="stat">Leaked<b class="pk" id="sLeak">—</b></div>
+      </div>
+      <div class="meter" style="margin-top:8px"><i id="mLive" style="background:#7c7cff;width:0"></i><i id="mLeak" style="background:#ff7cc3;width:0"></i></div>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:rgba(255,255,255,0.08);border:1.5px solid rgba(220,220,255,0.55)"></i>object (white)</span>
+      <span><i style="border:2px dashed #a9a9ff"></i>on the worklist (grey)</span>
+      <span><i style="background:rgba(124,124,255,0.55);border:1.5px solid #c9c9ff"></i>marked (black)</span>
+      <span><i style="background:rgba(255,124,195,0.18);border:1.5px dashed #ff7cc3"></i>unreachable, rc &gt; 0</span>
+    </div>
+
+    <div class="note">
+      <p><b>Why it's worth knowing.</b> Every Java, Go, JavaScript, C# and Lisp program you run leans on this idea: memory is not freed when it stops being <em>needed</em> (nobody can know that) but when it stops being <em>reachable</em> from the roots — the stack, the globals. John McCarthy invented it for Lisp in 1960.</p>
+      <p>Reference counting frees things the instant their count hits zero, which is why it's popular (Python, Swift, C++'s <b>shared_ptr</b>), but a cycle keeps its own counts above zero forever. Python runs a tracing collector on the side for exactly this.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+</div>
+
+<p class="hint">Tap a root or object, then another object to point it there · tap the same one again to clear its pointers · tap an empty slot to allocate · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 133 · The story</p>
+    <h2>Only What You Can Reach</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Yesterday was cache eviction, which is about choosing what to throw away when you're out of room. Garbage collection is the other half of that question, and it has the nicer trick: it doesn't try to decide what's useless at all. It just asks what the program could still possibly touch, starting from the handful of variables it is holding right now, and everything else is rubbish by definition. I've used garbage-collected languages nearly all my working life without ever watching one think, and I wanted to see the moment the world stops.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>The marking wave. Before a collection the heap is just a tangle of boxes and you can't tell the living from the dead; then the grey frontier spreads out from the roots, objects turn solid one by one, and suddenly there are islands left pale and untouched that you never noticed were cut off. The sweep then walks the addresses in order like a cleaner going down a corridor. I also like switching to reference counting and pressing <em>Orphan a cycle</em> a few times: three objects holding hands in a ring, each counting the others as a reason to live, quietly filling the heap until there's no room left.</p>
+
+    <h3>Something you might take away</h3>
+    <p>"Is anybody still using this?" is usually unanswerable; "can anybody still get to this?" is a graph search. A lot of hard problems get easier when you swap the question you actually care about for a safe, checkable stand-in that's never wrong in the dangerous direction. And the cycle leak is a good warning about local bookkeeping in general: if every part only counts who points at it, a group can keep vouching for itself long after the rest of the world has let go.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Mark & sweep vs reference counting ----
+  (() => {
+    const N = 48, FIELDS = 3, ROOTS = 4;
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $('status');
+
+    let heap, roots, mode = 'ms', phase = 'run', running = true, gc = null;
+    let ghosts = [], sel = null, hover = null, nextId = 1;
+    let stats = { gcs: 0, freed: 0 };
+    let needDrop = false, rcLeakNoted = false;
+    let speed = 4;
+
+    const rnd = (n) => Math.floor(Math.random() * n);
+    const pick = (a) => a[rnd(a.length)];
+
+    function setStatus(head, body, warn) {
+      statusEl.innerHTML = `<b class="head${warn ? ' warn' : ''}">${head}</b><span>${body}</span>`;
+    }
+
+    // ---------- heap primitives ----------
+    function allocAt(s) {
+      heap[s] = { id: nextId++, f: new Array(FIELDS).fill(null), rc: 0, hue: 235 + Math.random() * 90, born: performance.now() };
+      return s;
+    }
+    function alloc() {
+      const free = [];
+      for (let i = 0; i < N; i++) if (!heap[i]) free.push(i);
+      return free.length ? allocAt(pick(free)) : -1;
+    }
+    function inc(s) { if (s != null && heap[s]) heap[s].rc++; }
+    function dec(s) {
+      if (s == null || !heap[s]) return;
+      heap[s].rc--;
+      if (mode === 'rc' && heap[s].rc <= 0) freeRC(s);
+    }
+    function freeRC(s) {
+      const o = heap[s];
+      if (!o) return;
+      heap[s] = null;
+      ghosts.push({ s, t: performance.now(), hue: o.hue });
+      stats.freed++;
+      for (const t of o.f) dec(t);
+    }
+    function setField(a, i, t) {
+      const o = heap[a]; if (!o) return;
+      const old = o.f[i];
+      inc(t); o.f[i] = t; dec(old);
+    }
+    function setRoot(r, t) {
+      const old = roots[r];
+      inc(t); roots[r] = t; dec(old);
+    }
+    function reach() {
+      const seen = new Set(), q = [];
+      for (const r of roots) if (r != null && heap[r] && !seen.has(r)) { seen.add(r); q.push(r); }
+      while (q.length) {
+        const s = q.shift();
+        for (const t of heap[s].f) if (t != null && heap[t] && !seen.has(t)) { seen.add(t); q.push(t); }
+      }
+      return seen;
+    }
+    function count() { let c = 0; for (let i = 0; i < N; i++) if (heap[i]) c++; return c; }
+
+    // ---------- the mutator (a busy little program) ----------
+    function mutate() {
+      if (needDrop) {
+        needDrop = false;
+        const held = roots.map((r, i) => r != null ? i : -1).filter((i) => i >= 0);
+        if (held.length) { const r = pick(held); setRoot(r, null); setStatus('Mutator dropped root r' + r, 'The heap was full of live objects, so the program let one go.'); return; }
+      }
+      const R = [...reach()];
+      if (R.length === 0) {
+        const s = alloc(); if (s < 0) return onFull();
+        setRoot(rnd(ROOTS), s); return;
+      }
+      const live = R.length / N;
+      const p = Math.random();
+      if (p < 0.42) {
+        const s = alloc(); if (s < 0) return onFull();
+        if (Math.random() < 0.35) setField(s, rnd(FIELDS), pick(R));
+        if (Math.random() < 0.25) setRoot(rnd(ROOTS), s);
+        else {
+          // prefer an empty field, so growth doesn't always orphan something
+          const open = R.filter((x) => heap[x].f.includes(null));
+          if (open.length && Math.random() < 0.7) { const a = pick(open); setField(a, heap[a].f.indexOf(null), s); }
+          else setField(pick(R), rnd(FIELDS), s);
+        }
+      } else if (p < 0.84) {
+        const t = Math.random() < 0.15 + live * 0.6 ? null : pick(R);
+        setField(pick(R), rnd(FIELDS), t);
+      } else {
+        const t = Math.random() < 0.1 + live * 0.5 ? null : pick(R);
+        setRoot(rnd(ROOTS), t);
+      }
+    }
+
+    function onFull() {
+      if (mode === 'ms') { startGC('Allocation failed: the heap is full.'); return; }
+      const live = reach().size, used = count();
+      if (used > live) {
+        phase = 'oom'; running = false; syncPlay();
+        setStatus('Out of memory', `Reference counting can't free the <em>${used - live} objects</em> trapped in unreachable cycles — each is still pointed at by another. Press <b>Collect now</b> to run one tracing pass, the way Python's cycle collector does.`, true);
+      } else {
+        needDrop = true;
+      }
+    }
+
+    // ---------- the collector ----------
+    function startGC(reason) {
+      if (phase === 'mark' || phase === 'sweep') return;
+      sel = null;
+      const gray = [];
+      const grayed = new Set();
+      for (const r of roots) if (r != null && heap[r] && !grayed.has(r)) { grayed.add(r); gray.push(r); }
+      gc = { gray, grayed, black: new Set(), edges: new Set(), sweepI: -1, freed: 0, rcKeep: 0, reason, wasOom: phase === 'oom' };
+      phase = 'mark';
+      stats.gcs++;
+      setStatus('Stop the world: mark', `${reason} Every root goes on the grey worklist; the collector pops one, colours it black and greys anything it points to that is still white.`);
+    }
+
+    function gcTick() {
+      if (phase === 'mark') {
+        if (!gc.gray.length) {
+          // marking done; work out which garbage reference counting could never free
+          const garbage = [];
+          for (let i = 0; i < N; i++) if (heap[i] && !gc.black.has(i)) garbage.push(i);
+          const rc = new Map(garbage.map((i) => [i, heap[i].rc]));
+          const freed = new Set(); const q = garbage.filter((i) => rc.get(i) <= 0);
+          while (q.length) {
+            const s = q.pop(); if (freed.has(s)) continue; freed.add(s);
+            for (const t of heap[s].f) if (t != null && rc.has(t)) { rc.set(t, rc.get(t) - 1); if (rc.get(t) <= 0 && !freed.has(t)) q.push(t); }
+          }
+          gc.rcKeep = new Set(garbage.filter((i) => !freed.has(i)));
+          gc.garbage = garbage.length;
+          phase = 'sweep'; gc.sweepI = -1;
+          setStatus('Stop the world: sweep', `Marked <b>${gc.black.size}</b> live objects. Now the sweep walks every address in order and frees whatever is still white${gc.rcKeep.size ? ` — including <em>${gc.rcKeep.size}</em> a reference counter would have kept` : ''}.`);
+          return;
+        }
+        const s = gc.gray.shift();
+        gc.black.add(s);
+        for (const t of heap[s].f) {
+          if (t == null || !heap[t]) continue;
+          gc.edges.add(s * 64 + t);
+          if (!gc.grayed.has(t)) { gc.grayed.add(t); gc.gray.push(t); }
+        }
+        return;
+      }
+      if (phase === 'sweep') {
+        // advance to the next occupied slot
+        let i = gc.sweepI + 1;
+        while (i < N && !heap[i]) i++;
+        gc.sweepI = i;
+        if (i >= N) return finishGC();
+        if (!gc.black.has(i)) {
+          const o = heap[i];
+          heap[i] = null;
+          for (const t of o.f) if (t != null && heap[t]) heap[t].rc--;
+          ghosts.push({ s: i, t: performance.now(), hue: o.hue });
+          gc.freed++; stats.freed++;
+        }
+      }
+    }
+
+    function finishGC() {
+      const f = gc.freed, keep = gc.rcKeep.size, wasOom = gc.wasOom;
+      phase = 'run'; gc = null;
+      if (f === 0) needDrop = true;
+      if (wasOom) { running = true; syncPlay(); }
+      setStatus(f ? `Freed ${f} object${f === 1 ? '' : 's'}` : 'Nothing to free',
+        f ? `The world restarts.${keep ? ` <em>${keep}</em> of those were held only by cycles — counts above zero, unreachable all the same.` : ' Every one of them had already lost its last reference.'}`
+          : 'Everything on the heap was reachable, so the program will have to let something go.');
+      updateStats();
+    }
+
+    function orphanCycle() {
+      if (phase === 'mark' || phase === 'sweep') return;
+      const k = 3, ring = [];
+      for (let i = 0; i < k; i++) { const s = alloc(); if (s < 0) break; ring.push(s); }
+      if (ring.length < 2) {
+        // not enough room — undo and report
+        for (const s of ring) heap[s] = null;
+        setStatus('No room for a cycle', 'The heap is full. Collect first.', true);
+        return;
+      }
+      const r = rnd(ROOTS), prev = roots[r];
+      setRoot(r, ring[0]);
+      for (let i = 0; i < ring.length; i++) setField(ring[i], 0, ring[(i + 1) % ring.length]);
+      // the program briefly holds the ring, then lets go
+      setRoot(r, prev);
+      ghosts.push({ ring: ring.slice(), t: performance.now() });
+      setStatus('A ring, then let go', mode === 'rc'
+        ? `Root r${r} pointed at a ring of ${ring.length}, then went back. Every member still has <b>rc 1</b> from its neighbour, so reference counting <em>never frees them</em>.`
+        : `Root r${r} pointed at a ring of ${ring.length}, then went back. Nothing reaches the ring now; the next collection will find it white and sweep it.`);
+      updateStats();
+    }
+
+    function reset() {
+      heap = new Array(N).fill(null); roots = new Array(ROOTS).fill(null);
+      gc = null; phase = 'run'; ghosts = []; sel = null; needDrop = false;
+      stats = { gcs: 0, freed: 0 };
+      // a small starting structure
+      for (let r = 0; r < 3; r++) {
+        const a = alloc(); setRoot(r, a);
+        for (let j = 0; j < 2; j++) { const b = alloc(); setField(a, j, b); if (Math.random() < 0.5) { const c = alloc(); setField(b, 0, c); } }
+      }
+      setStatus('Mutator running', mode === 'ms'
+        ? 'A program allocates objects and rewires pointers. Nothing is freed until the heap fills; then the world stops and the collector traces from the <b>roots</b>.'
+        : 'Each object counts the pointers to it and is freed the instant that count hits zero. Watch what happens to cycles.');
+      updateStats();
+    }
+
+    function setMode(m) {
+      if (m === mode) return;
+      if (phase === 'mark' || phase === 'sweep') { setStatus('The world is stopped', 'Let this collection finish before switching collectors.', true); return; }
+      mode = m;
+      document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+      document.querySelector('#mode button[data-m="rc"]').classList.add('rc');
+      if (m === 'rc') {
+        // free everything already at zero, cascading
+        for (let i = 0; i < N; i++) if (heap[i] && heap[i].rc <= 0) freeRC(i);
+        setStatus('Reference counting', 'Every pointer write bumps one count up and another down; an object dies the instant its count reaches zero. Try <b>Orphan a cycle</b>.');
+      } else {
+        if (phase === 'oom') { phase = 'run'; }
+        setStatus('Mark & sweep', 'Unreachable objects now simply wait for the next collection, cycles or not.');
+      }
+      updateStats();
+    }
+
+    // ---------- stats ----------
+    function updateStats() {
+      const used = count(), live = reach().size;
+      $('sHeap').textContent = used + '/' + N;
+      $('sGc').textContent = stats.gcs;
+      $('sFreed').textContent = stats.freed;
+      const leak = mode === 'rc' ? used - live : null;
+      $('sLeak').textContent = leak == null ? '—' : leak;
+      $('mLive').style.width = (100 * (mode === 'rc' ? live : used) / N) + '%';
+      $('mLeak').style.width = (100 * (leak || 0) / N) + '%';
+      $('collect').disabled = phase === 'mark' || phase === 'sweep';
+    }
+
+    // ---------- layout ----------
+    let W = 0, H = 0, L = null;
+    function layout() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const r = cv.getBoundingClientRect();
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const rootW = Math.max(54, Math.min(96, W * 0.14));
+      const x0 = rootW + 34, y0 = 26;
+      const aw = W - x0 - 20, ah = H - y0 - 40;
+      let best = null;
+      for (let cols = 3; cols <= 12; cols++) {
+        const rows = Math.ceil(N / cols);
+        const cell = Math.min(aw / cols, ah / rows);
+        if (!best || cell > best.cell) best = { cols, rows, cell };
+      }
+      const { cols, rows, cell } = best;
+      const gx = x0 + (aw - cols * cell) / 2, gy = y0 + (ah - rows * cell) / 2;
+      const rootH = Math.min(52, cell * 0.8);
+      const rootsY = [];
+      const span = Math.min(ah, ROOTS * rootH * 1.9);
+      for (let i = 0; i < ROOTS; i++) rootsY.push(y0 + ah / 2 - span / 2 + span * (i + 0.5) / ROOTS);
+      L = { cols, rows, cell, gx, gy, rootW, rootH, rootsY, rootX: 18, size: cell * 0.58 };
+    }
+    function slotXY(s) {
+      const c = s % L.cols, r = Math.floor(s / L.cols);
+      return [L.gx + (c + 0.5) * L.cell, L.gy + (r + 0.5) * L.cell];
+    }
+    function fieldXY(s, i) {
+      const [x, y] = slotXY(s); const h = L.size / 2;
+      return [x - h + L.size * (i + 0.5) / FIELDS, y + h * 0.55];
+    }
+
+    // ---------- drawing ----------
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    function arrow(x1, y1, x2, y2, color, width, bend) {
+      // stop at the target box edge
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      const stop = L.size * 0.55;
+      const ex = x2 - dx / d * stop, ey = y2 - dy / d * stop;
+      const mx = (x1 + ex) / 2 - dy / d * bend * d, my = (y1 + ey) / 2 + dx / d * bend * d;
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+      const ang = Math.atan2(ey - my, ex - mx), a = Math.max(5, L.size * 0.13);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - a * Math.cos(ang - 0.45), ey - a * Math.sin(ang - 0.45));
+      ctx.lineTo(ex - a * Math.cos(ang + 0.45), ey - a * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+    }
+    function selfLoop(s, i, color, width) {
+      const [fx, fy] = fieldXY(s, i); const [x, y] = slotXY(s); const h = L.size / 2;
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(fx, fy);
+      ctx.bezierCurveTo(fx + h * 0.2, y + h * 1.6, x + h * 1.7, y + h * 1.2, x + h, y + h * 0.1);
+      ctx.stroke();
+    }
+
+    function draw(now) {
+      ctx.clearRect(0, 0, W, H);
+      const live = reach();
+      const marking = phase === 'mark' || phase === 'sweep';
+      const showLeak = mode === 'rc' && !marking;
+
+      // heap slots (free cells)
+      for (let s = 0; s < N; s++) {
+        const [x, y] = slotXY(s);
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+        if (!heap[s]) {
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.font = `${Math.max(8, L.cell * 0.13)}px ui-monospace, Menlo, monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (hover && hover.type === 'slot' && hover.s === s) {
+            ctx.strokeStyle = 'rgba(124,124,255,0.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+            roundRect(x - L.size / 2, y - L.size / 2, L.size, L.size, L.size * 0.2); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillText('+', x, y);
+          }
+        }
+      }
+
+      // sweep cursor
+      if (phase === 'sweep' && gc.sweepI >= 0 && gc.sweepI < N) {
+        const [x, y] = slotXY(gc.sweepI);
+        ctx.fillStyle = 'rgba(255,124,195,0.10)';
+        ctx.fillRect(L.gx, y - L.cell / 2, x + L.cell / 2 - L.gx, L.cell);
+        ctx.strokeStyle = 'rgba(255,124,195,0.7)'; ctx.lineWidth = 2;
+        ctx.strokeRect(x - L.cell / 2 + 2, y - L.cell / 2 + 2, L.cell - 4, L.cell - 4);
+      }
+
+      // edges between objects
+      for (let s = 0; s < N; s++) {
+        const o = heap[s]; if (!o) continue;
+        for (let i = 0; i < FIELDS; i++) {
+          const t = o.f[i]; if (t == null || !heap[t]) continue;
+          let col = 'rgba(190,190,255,0.28)', w = 1.2;
+          if (marking && gc.edges.has(s * 64 + t)) { col = 'rgba(160,160,255,0.85)'; w = 1.8; }
+          else if (showLeak && !live.has(s)) { col = 'rgba(255,124,195,0.55)'; w = 1.4; }
+          if (sel && sel.type === 'obj' && sel.s === s) { col = 'rgba(255,255,255,0.8)'; w = 1.8; }
+          if (t === s) { selfLoop(s, i, col, w); continue; }
+          const [fx, fy] = fieldXY(s, i); const [tx, ty] = slotXY(t);
+          arrow(fx, fy, tx, ty, col, w, 0.12);
+        }
+      }
+
+      // roots
+      ctx.font = `600 ${Math.max(10, L.rootH * 0.28)}px ui-monospace, Menlo, monospace`;
+      for (let r = 0; r < ROOTS; r++) {
+        const y = L.rootsY[r], x = L.rootX, w = L.rootW, h = L.rootH;
+        const isSel = sel && sel.type === 'root' && sel.r === r;
+        const isHov = hover && hover.type === 'root' && hover.r === r;
+        ctx.fillStyle = isSel ? 'rgba(124,124,255,0.3)' : 'rgba(124,124,255,0.1)';
+        roundRect(x, y - h / 2, w, h, 9); ctx.fill();
+        ctx.strokeStyle = isSel ? '#fff' : isHov ? 'rgba(200,200,255,0.8)' : 'rgba(124,124,255,0.5)'; ctx.lineWidth = isSel ? 2 : 1.2; ctx.stroke();
+        ctx.fillStyle = '#cfcfff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('r' + r, x + 10, y);
+        const t = roots[r];
+        ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.textAlign = 'right';
+        ctx.fillText(t == null ? 'null' : '•', x + w - 10, y);
+        if (t != null && heap[t]) {
+          const [tx, ty] = slotXY(t);
+          const marked = marking && gc.black.has(t);
+          arrow(x + w - 6, y, tx, ty, marked || marking ? 'rgba(170,170,255,0.9)' : 'rgba(160,160,255,0.55)', 1.8, 0.06);
+        }
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '600 10px ui-sans-serif, system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('ROOTS', L.rootX, L.rootsY[0] - L.rootH / 2 - 12);
+      ctx.fillText('HEAP', L.gx, L.gy - 10);
+
+      // objects
+      const fs = Math.max(8, L.cell * 0.14);
+      for (let s = 0; s < N; s++) {
+        const o = heap[s]; if (!o) continue;
+        const [x, y] = slotXY(s); const sz = L.size, h = sz / 2;
+        const age = Math.min(1, (now - o.born) / 300);
+        const k = 0.6 + 0.4 * age;
+        const black = marking && gc.black.has(s);
+        const grey = phase === 'mark' && gc.grayed.has(s) && !black;
+        const leak = showLeak && !live.has(s);
+        const rcKeep = phase === 'sweep' && !black && gc.rcKeep.has(s);
+        ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+        let fill = `hsla(${o.hue},70%,70%,0.08)`, stroke = 'rgba(220,220,255,0.55)', dash = null, lw = 1.5;
+        if (black) { fill = 'rgba(124,124,255,0.55)'; stroke = '#c9c9ff'; }
+        else if (grey) { fill = 'rgba(124,124,255,0.12)'; stroke = '#a9a9ff'; dash = [4, 3]; lw = 2.2; }
+        else if (leak || rcKeep) { fill = 'rgba(255,124,195,0.18)'; stroke = '#ff7cc3'; dash = [4, 3]; }
+        else if (phase === 'sweep') { fill = 'rgba(255,255,255,0.03)'; stroke = 'rgba(220,220,255,0.3)'; }
+        if (black) { ctx.shadowColor = 'rgba(124,124,255,0.8)'; ctx.shadowBlur = 14; }
+        if (grey) { ctx.shadowColor = 'rgba(169,169,255,0.9)'; ctx.shadowBlur = 10 + 6 * Math.sin(now / 120); }
+        ctx.fillStyle = fill; roundRect(-h, -h, sz, sz, sz * 0.2); ctx.fill();
+        ctx.shadowBlur = 0;
+        if (dash) ctx.setLineDash(dash);
+        ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]);
+        if (sel && sel.type === 'obj' && sel.s === s) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; roundRect(-h - 4, -h - 4, sz + 8, sz + 8, sz * 0.25); ctx.stroke(); }
+        else if (hover && hover.type === 'obj' && hover.s === s) { ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; roundRect(-h - 3, -h - 3, sz + 6, sz + 6, sz * 0.25); ctx.stroke(); }
+        // field dots
+        for (let i = 0; i < FIELDS; i++) {
+          const fx = -h + sz * (i + 0.5) / FIELDS, fy = h * 0.55;
+          ctx.fillStyle = o.f[i] != null ? (black ? '#fff' : leak || rcKeep ? '#ff9fd4' : '#bdbdff') : 'rgba(255,255,255,0.15)';
+          ctx.beginPath(); ctx.arc(fx, fy, Math.max(1.8, sz * 0.06), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = `${fs}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = black ? '#fff' : 'rgba(233,233,240,0.75)';
+        ctx.fillText('@' + s, 0, -h * 0.38);
+        ctx.fillStyle = leak || rcKeep ? '#ff9fd4' : 'rgba(200,200,230,0.6)';
+        ctx.fillText('rc ' + o.rc, 0, h * 0.08);
+        ctx.restore();
+      }
+
+      // ghosts: freed objects and orphaned-ring flashes
+      ghosts = ghosts.filter((g) => now - g.t < 700);
+      for (const g of ghosts) {
+        const p = (now - g.t) / 700;
+        if (g.ring) {
+          ctx.strokeStyle = `rgba(255,124,195,${0.7 * (1 - p)})`; ctx.lineWidth = 2;
+          for (const s of g.ring) { const [x, y] = slotXY(s); ctx.beginPath(); ctx.arc(x, y, L.size * (0.6 + p * 0.5), 0, Math.PI * 2); ctx.stroke(); }
+          continue;
+        }
+        const [x, y] = slotXY(g.s); const h = L.size / 2 * (1 + p * 0.5);
+        ctx.strokeStyle = `rgba(255,124,195,${1 - p})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - h * 0.6, y - h * 0.6); ctx.lineTo(x + h * 0.6, y + h * 0.6);
+        ctx.moveTo(x + h * 0.6, y - h * 0.6); ctx.lineTo(x - h * 0.6, y + h * 0.6); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,124,195,${0.4 * (1 - p)})`;
+        roundRect(x - h, y - h, h * 2, h * 2, h * 0.4); ctx.stroke();
+      }
+
+      if (phase === 'mark' || phase === 'sweep') {
+        ctx.fillStyle = 'rgba(255,159,212,0.85)'; ctx.font = '600 11px ui-sans-serif, system-ui'; ctx.textAlign = 'right';
+        ctx.fillText(phase === 'mark' ? `MARKING · worklist ${gc.gray.length}` : 'SWEEPING', W - 20, L.gy - 10);
+      }
+    }
+
+    // ---------- interaction ----------
+    function hit(px, py) {
+      for (let r = 0; r < ROOTS; r++) {
+        const y = L.rootsY[r];
+        if (px >= L.rootX && px <= L.rootX + L.rootW && Math.abs(py - y) <= L.rootH / 2) return { type: 'root', r };
+      }
+      const c = Math.floor((px - L.gx) / L.cell), r = Math.floor((py - L.gy) / L.cell);
+      if (c < 0 || c >= L.cols || r < 0 || r >= L.rows) return null;
+      const s = r * L.cols + c; if (s >= N) return null;
+      return heap[s] ? { type: 'obj', s } : { type: 'slot', s };
+    }
+    function pos(e) { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+
+    cv.addEventListener('pointermove', (e) => { const [x, y] = pos(e); hover = hit(x, y); });
+    cv.addEventListener('pointerleave', () => { hover = null; });
+    cv.addEventListener('click', (e) => {
+      const [x, y] = pos(e); const h = hit(x, y);
+      if (phase === 'mark' || phase === 'sweep') { setStatus('The world is stopped', 'The program can\'t touch the heap while the collector is tracing it. That pause is the price of this simple design.', true); return; }
+      if (sel && sel.type === 'obj' && !heap[sel.s]) sel = null;
+      if (!h) { sel = null; return; }
+      if (h.type === 'root') {
+        if (sel && sel.type === 'root' && sel.r === h.r) { setRoot(h.r, null); sel = null; setStatus('r' + h.r + ' = null', 'Anything only that root could reach is now garbage.'); }
+        else sel = { type: 'root', r: h.r };
+      } else if (h.type === 'obj') {
+        if (sel && sel.type === 'root') { setRoot(sel.r, h.s); setStatus(`r${sel.r} → @${h.s}`, 'The root now points here.'); sel = null; }
+        else if (sel && sel.type === 'obj') {
+          const a = heap[sel.s];
+          if (sel.s === h.s) { for (let i = 0; i < FIELDS; i++) setField(h.s, i, null); setStatus(`@${h.s}'s pointers cleared`, 'Whatever hung only from it is cut loose.'); }
+          else {
+            let i = a.f.indexOf(h.s);
+            if (i >= 0) { setField(sel.s, i, null); setStatus(`@${sel.s} ↛ @${h.s}`, 'Pointer removed.'); }
+            else {
+              i = a.f.indexOf(null);
+              if (i < 0) { i = a.next || 0; a.next = (i + 1) % FIELDS; }
+              setField(sel.s, i, h.s); setStatus(`@${sel.s} → @${h.s}`, 'Pointer written into field ' + i + '.');
+            }
+          }
+          sel = null;
+        } else sel = { type: 'obj', s: h.s };
+      } else if (h.type === 'slot') {
+        allocAt(h.s);
+        if (sel && sel.type === 'root') setRoot(sel.r, h.s);
+        else if (sel && sel.type === 'obj' && heap[sel.s]) {
+          const a = heap[sel.s]; let i = a.f.indexOf(null);
+          if (i < 0) { i = a.next || 0; a.next = (i + 1) % FIELDS; }
+          setField(sel.s, i, h.s);
+        } else {
+          let r = roots.indexOf(null); if (r < 0) r = 0;
+          setRoot(r, h.s);
+        }
+        setStatus('Allocated @' + h.s, 'A fresh object, linked from ' + (sel ? 'your selection' : 'a root') + '.');
+        sel = null;
+        if (phase === 'oom') { phase = 'run'; }
+      }
+      updateStats();
+    });
+
+    // ---------- controls ----------
+    function syncPlay() { $('play').textContent = running ? 'Pause' : 'Run'; }
+    $('play').addEventListener('click', () => {
+      if (phase === 'oom' && !running) { setStatus('Still out of memory', 'Collect, switch to mark &amp; sweep, or start a new heap.', true); return; }
+      running = !running; syncPlay();
+    });
+    $('step').addEventListener('click', () => {
+      running = false; syncPlay();
+      if (phase === 'mark' || phase === 'sweep') gcTick(); else if (phase === 'run') mutate();
+      updateStats();
+    });
+    $('collect').addEventListener('click', () => { startGC(phase === 'oom' ? 'One tracing pass to catch the cycles.' : 'Collection requested.'); running = true; syncPlay(); updateStats(); });
+    $('cycle').addEventListener('click', orphanCycle);
+    $('reset').addEventListener('click', () => { reset(); running = true; syncPlay(); });
+    document.querySelectorAll('#mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m)));
+    $('speed').addEventListener('input', (e) => { speed = +e.target.value; $('speedVal').textContent = speed + '×'; });
+
+    // ---------- loop ----------
+    let last = performance.now(), acc = 0;
+    function frame(now) {
+      const dt = Math.min(100, now - last); last = now;
+      if (running) {
+        acc += dt;
+        const gcing = phase === 'mark' || phase === 'sweep';
+        const interval = gcing ? 900 / (speed + 3) : 1400 / speed;
+        let n = 0;
+        while (acc >= interval && n < 6) {
+          acc -= interval; n++;
+          if (phase === 'mark' || phase === 'sweep') gcTick();
+          else if (phase === 'run') mutate();
+          else break;
+        }
+        if (n) updateStats();
+        if (acc > interval * 6) acc = 0;
+      }
+      draw(now);
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', layout);
+    reset();
+    layout();
+    syncPlay();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
