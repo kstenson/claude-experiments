@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "Keep Grinding On",
+  "title": "The Pilot Came Home",
   "mood": {
     "label": "Grinding on",
     "score": -0.2,
-    "summary": "Grinding on (40): the Gulf war held its pace, Kyiv's opera house was hit, the strongest El Niño on record broke new heat, and aid workers were struck in Sudan. Small lights: Edmundo Gonzalez came home, Pacific islands got restoration money, and a solar rule was broken.",
+    "summary": "Grinding on (40): a US F-16 went down near Hormuz as the Gulf war ground on, Kyiv was struck again, a Chinese tunnel fire killed 26 and a migrant boat sank off Tunisia. Small lights: the pilot was rescued, a Nansen award, cheaper fuel cells.",
     "palette": {
-      "bg": "#14171c",
-      "bg2": "#252b33",
-      "accent": "#c9a25e",
-      "accent2": "#8aa0b4",
-      "text": "#e4e7ea"
+      "bg": "#16131c",
+      "bg2": "#29233a",
+      "accent": "#b8a0d8",
+      "accent2": "#d6a77a",
+      "text": "#e8e4ee"
     }
   },
   "style": {
-    "genre": "half-time drum-and-bass — bowed vibraphone, glockenspiel, slit drum, SR-16",
-    "key": "C#",
-    "scale": "harmonic minor",
-    "bpm": 122,
+    "genre": "chamber nocturne — harp, wineglass, saxello, timpani, LinnDrum",
+    "key": "Ab",
+    "scale": "aeolian",
+    "bpm": 74,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL bowed vibraphone, glockenspiel, slit drum; Alesis SR-16 drum machine), sawtooth sub-bass"
+    "Strudel default library (VCSL harp, slow wineglass, vibrato saxello, timpani; LinnDrum drum machine), sine sub-bass, filtered sawtooth pad"
   ],
-  "pattern": "stack(s(\"bd ~ ~ ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~, ~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ [~ sd]\").bank(\"AlesisSR16\").gain(0.5).room(0.2), s(\"hh*16\").bank(\"AlesisSR16\").gain(\"0.12 0.05 0.09 0.05\").hpf(6000).pan(sine.range(0.3,0.7).slow(4)).mask(\"<0 1 1 1>\"), s(\"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ cr\").bank(\"AlesisSR16\").gain(0.08).room(0.5).mask(\"<0 0 0 1>\"), s(\"slitdrum(5,16)\").n(\"<0 3 1 4>\").gain(0.18).room(0.3).pan(0.35), note(\"<[cs2 ~ ~ cs2 ~ ~ ~ ~] [a1 ~ ~ a1 ~ ~ ~ ~] [fs1 ~ ~ fs1 ~ ~ ~ ~] [gs1 ~ ~ gs1 ~ ~ c2 ~]>\").s(\"sawtooth\").lpf(sine.range(180,420).slow(8)).gain(0.3), note(\"<[cs3,e3,gs3] [a2,cs3,e3] [fs2,a2,cs3] [gs2,c3,ds3]>\").s(\"vibraphone_bowed\").attack(0.4).release(2).gain(0.2).lpf(sine.range(1200,3000).slow(16)).room(0.6), note(\"<[gs5 ~ e5 ~ ~ ds5 cs5 ~] [e5 ~ ~ cs5 ~ ~ ~ ~] [a5 ~ gs5 ~ fs5 ~ ~ ~] [c5 ~ ds5 ~ gs4 ~ ~ ~]>\").s(\"glockenspiel\").gain(0.15).delay(0.3).delaytime(0.369).delayfeedback(0.35).room(0.4).jux(rev).mask(\"<0 0 1 1 1 1 1 1>\"))",
+  "pattern": "stack(note(\"<[af2,ef3] [e2,b2] [b2,gf3] [gf2,df3]>\").s(\"sawtooth\").attack(1.2).release(2.5).lpf(700).gain(0.07).room(0.5), s(\"bd ~ ~ ~ ~ ~ ~ ~, ~ ~ ~ ~ sd ~ ~ ~\").bank(\"LinnDrum\").gain(0.34).room(0.4).mask(\"<0 0 1 1 1 1 1 1>/4\"), s(\"hh*8\").bank(\"LinnDrum\").gain(\"0.08 0.04 0.06 0.04\").hpf(5000).pan(0.6).mask(\"<0 0 0 0 1 1 1 1>/4\"), s(\"timpani ~ ~ ~ ~ ~ ~ ~\").n(\"<0 2 1 3>\").gain(0.22).room(0.55), note(\"<af1 e1 b1 gf1>\").s(\"sine\").attack(0.1).release(1).gain(0.24), note(\"<[af2,b2,ef3] [e2,af2,b2] [b2,ef3,gf3] [gf2,bf2,df3]>\").s(\"wineglass_slow\").attack(0.6).release(2.5).gain(0.18).lpf(sine.range(1000,2600).slow(16)).room(0.6), note(\"<[af3 ef4 b4 ef4]*2 [e3 b3 af4 b3]*2 [b3 gf4 ef5 gf4]*2 [gf3 df4 bf4 df4]*2>\").s(\"harp\").gain(0.18).room(0.4).delay(0.25).delaytime(0.608).delayfeedback(0.3).jux(rev), note(\"<[ef5 ~ ~ df5 b4 ~ ~ ~] [~ ~ af4 ~ b4 ~ ~ ~] [ef5 ~ ~ gf5 ~ ef5 df5 ~] [bf4 ~ ~ ~ df5 ~ ~ ~]>\").s(\"saxello_vib\").mask(\"<0 0 0 0 1 1 1 1>/4\").gain(0.14).room(0.5).delay(0.2).delaytime(0.608).delayfeedback(0.25).pan(0.42))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "A second missile caught above Riyadh,",
-        "mines in the strait where the tankers ride,",
-        "the opera house in Kyiv took the blow,",
-        "and the heat set records nobody wants to know."
+        "A jet came down where the tankers wait,",
+        "they pulled the pilot from the water late,",
+        "a third night's fire over Riyadh's sky,",
+        "and Kyiv counting two more goodbyes."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "A guesthouse hit where the aid workers slept,",
-        "a flooded tent, a child the water kept,",
-        "the markets slide, the money loses nerve,",
-        "a whole economy leaning on the curve."
+        "A tunnel burning, twenty-six inside,",
+        "a small boat lost on the Tunis tide,",
+        "the floodwater carries the fever on,",
+        "and Gaza's clinics wait for dawn."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Grinding on, grinding on,",
-        "a man flies home from years of being gone,",
-        "the islands get their forests back in time,",
-        "the sun breaks one more rule — keep grinding on."
+        "Still the pilot came home,",
+        "still a name was read aloud,",
+        "someone found a cheaper spark,",
+        "and the orchards fed the crowd."
       ]
     }
   ]
