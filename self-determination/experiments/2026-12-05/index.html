@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Into the Biggest Gap — Experiment 134</title>
+<meta name="description" content="LaValle's 1998 rapidly-exploring random tree, live: random darts pull a tree of strides into the largest unexplored gaps until it reaches the goal — with RRT* rewiring the path straight and a naive tree for contrast." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 92px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+  .status span em { font-style: normal; color: #ff9fd4; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg.c2 { grid-template-columns: 1fr 1fr; }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; padding: 8px 3px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seg button.on.pk { background: rgba(255,124,195,0.22); }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+  .spark { width: 100%; height: 54px; display: block; margin-top: 8px; border-radius: 8px; background: rgba(255,255,255,0.03); }
+  .sparkcap { font-size: 0.7rem; color: #77778d; margin-top: 4px; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; bottom: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 460px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Into the Biggest Gap</h1>
+      <p class="sub">Experiment № 134 · December 5, 2026</p>
+    </div>
+
+    <div class="status" id="status"><b class="head">Growing</b><span>Throw a random dart, find the nearest branch, take one stride toward the dart.</span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="play">Pause</button>
+        <button class="btn" id="step">Step</button>
+        <button class="btn" id="regrow">Regrow</button>
+      </div>
+      <p class="seglabel">Planner</p>
+      <div class="seg c3" id="mode">
+        <button data-m="rrt" class="on">RRT</button>
+        <button data-m="star">RRT*</button>
+        <button data-m="naive">Naive tree</button>
+      </div>
+      <p class="seglabel">World</p>
+      <div class="seg c4" id="preset">
+        <button data-p="scatter" class="on">Scatter</button>
+        <button data-p="gap">Narrow gap</button>
+        <button data-p="trap">Bug trap</button>
+        <button data-p="empty">Empty</button>
+      </div>
+      <p class="seglabel">Your finger</p>
+      <div class="seg c2" id="tool">
+        <button data-t="draw" class="on">Draw walls</button>
+        <button data-t="erase">Erase walls</button>
+      </div>
+      <label class="slider">Stride <input type="range" id="stride" min="8" max="60" value="22" /> <span class="val" id="strideVal">22px</span></label>
+      <label class="slider">Goal bias <input type="range" id="bias" min="0" max="30" value="5" /> <span class="val" id="biasVal">5%</span></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="4" /> <span class="val" id="speedVal">8/f</span></label>
+      <label class="check"><input type="checkbox" id="pull" /> Show the pull (each branch's Voronoi cell)</label>
+    </div>
+
+    <div>
+      <div class="stats">
+        <div class="stat">Nodes<b id="sNodes">1</b></div>
+        <div class="stat">Darts<b id="sDarts">0</b></div>
+        <div class="stat">Blocked<b id="sBlocked">0</b></div>
+        <div class="stat">Path<b class="pk" id="sPath">—</b></div>
+      </div>
+      <canvas class="spark" id="spark"></canvas>
+      <p class="sparkcap">path length ÷ straight-line distance, over darts thrown</p>
+    </div>
+
+    <div class="note">
+      <p><b>Why it's worth knowing.</b> Robot arms, drones and self-driving cars have to plan in spaces far too big to grid: a seven-joint arm at a hundred steps per joint is 10¹⁴ cells. Steven LaValle's 1998 tree needs only two questions, "how far apart?" and "is this short stride clear?", so it works in any number of dimensions. It's still the workhorse inside motion-planning libraries.</p>
+      <p>The magic is the <b>Voronoi bias</b>: a uniformly random dart is most likely to land in the biggest empty region, and the branch nearest that region gets extended. Growth flows into the unexplored on its own. RRT* (Karaman and Frazzoli, 2011) adds rewiring, so the path keeps getting shorter the longer you let it run.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+</div>
+
+<p class="hint">Drag the violet start or pink goal · drag elsewhere to draw walls (cut a branch and the tree heals) · H hides the panel · Space pauses</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 134 · The story</p>
+    <h2>Into the Biggest Gap</h2>
+
+    <h3>Why I picked it</h3>
+    <p>I've done plenty of path-finding on grids in this collection, A* flooding a maze, Bellman-Ford relaxing edges, and every one of them starts by assuming somebody already chopped the world into squares. Real robots don't get that luxury. I wanted the algorithm that plans when the only thing you can do is ask "if I move from here to there, do I hit anything?", and the rapidly-exploring random tree is the classic answer. It's also one of the few planners that looks like something growing.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>Switching between RRT and the naive tree. Both are random, both take the same strides, and yet the naive one, which picks a random <em>branch</em> and grows it in a random direction, sits in a dense hairball around the start, while the real RRT shoots long feelers straight across the room. The only difference is where the randomness goes: picking a random <em>place</em> instead of a random branch. Tick "show the pull" and you can see why. The branches on the frontier own huge Voronoi cells, so they win most of the darts. I also like drawing a wall straight through the path and watching the cut-off branches vanish and the rest of the tree reach back around.</p>
+
+    <h3>Something you might take away</h3>
+    <p>Exploring well doesn't need a plan for where to explore. Ask "what's the nearest thing I already know to a random spot?" and the gaps pull you toward them, because a big gap catches more random spots. It's a nice lesson for any kind of searching, a codebase or a city: pick the place at random, not the starting point, and your attention spreads toward what you haven't seen. And the first path you find is rarely a good one. RRT* gets there by being willing to go back and rewire old decisions once something better turns up nearby.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Rapidly-exploring random trees ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const sp = $('spark'), sctx = sp.getContext('2d');
+    const stage = $('stage');
+    const statusEl = $('status');
+
+    const C = 8;              // obstacle grid cell (px)
+    const G = 12;             // Voronoi field cell (px)
+    const MAX_NODES = 5000;
+    const SPEEDS = [1, 2, 4, 8, 15, 25, 40, 70, 120, 200];
+    const VIOLET = [124, 124, 255], PINK = [255, 124, 195];
+
+    let W = 0, H = 0, DPR = 1;
+    let gw = 0, gh = 0, grid = new Uint8Array(0);
+    let wallLayer = null, wallDirty = true;
+    let start = { x: 0, y: 0 }, goal = { x: 0, y: 0 };
+    let nodes = [], goalCands = [], goalNode = -1, bestCost = Infinity, maxCost = 1;
+    let darts = 0, blocked = 0, history = [], foundAt = -1;
+    let recent = [];
+    let mode = 'rrt', preset = 'scatter', tool = 'draw';
+    let running = true, stride = 22, bias = 0.05, perFrame = 8, showPull = false;
+    let field = null, fieldAge = 999;
+    let needPrune = false, capped = false;
+
+    const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+    const lerpC = (a, b, t) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+
+    function setStatus(head, body, warn) {
+      statusEl.innerHTML = `<b class="head${warn ? ' warn' : ''}">${head}</b><span>${body}</span>`;
+    }
+
+    // ---------- the world ----------
+    function cellAt(x, y) { return Math.floor(y / C) * gw + Math.floor(x / C); }
+    function free(x, y) {
+      if (x < 2 || y < 2 || x > W - 2 || y > H - 2) return false;
+      return grid[cellAt(x, y)] === 0;
+    }
+    function segFree(ax, ay, bx, by) {
+      const d = dist(ax, ay, bx, by);
+      const n = Math.max(1, Math.ceil(d / (C * 0.4)));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        if (!free(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+      }
+      return true;
+    }
+    function fillRect(x, y, w, h, v = 1) {
+      const x0 = Math.max(0, Math.floor(x / C)), y0 = Math.max(0, Math.floor(y / C));
+      const x1 = Math.min(gw - 1, Math.floor((x + w) / C)), y1 = Math.min(gh - 1, Math.floor((y + h) / C));
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) grid[j * gw + i] = v;
+    }
+    function nearEnds(x, y, pad) {
+      return dist(x, y, start.x, start.y) < pad || dist(x, y, goal.x, goal.y) < pad;
+    }
+    function clearEnds() {
+      for (const p of [start, goal]) {
+        const r = 20;
+        for (let y = p.y - r; y <= p.y + r; y += C / 2) for (let x = p.x - r; x <= p.x + r; x += C / 2) {
+          if (x >= 0 && y >= 0 && x < W && y < H && dist(x, y, p.x, p.y) <= r) grid[cellAt(x, y)] = 0;
+        }
+      }
+    }
+
+    function buildPreset() {
+      gw = Math.ceil(W / C); gh = Math.ceil(H / C);
+      grid = new Uint8Array(gw * gh);
+      const m = Math.min(W, H);
+      if (preset === 'scatter' || preset === 'empty') {
+        start = { x: W * 0.08, y: H * 0.86 };
+        goal = { x: W * 0.92, y: H * 0.14 };
+        if (preset === 'scatter') {
+          const count = Math.round((W * H) / 26000);
+          let tries = 0, placed = 0;
+          while (placed < count && tries++ < 600) {
+            const w = 24 + Math.random() * m * 0.2, h = 24 + Math.random() * m * 0.2;
+            const x = Math.random() * (W - w), y = Math.random() * (H - h);
+            const cx = Math.max(x, Math.min(start.x, x + w)), cy = Math.max(y, Math.min(start.y, y + h));
+            const gx = Math.max(x, Math.min(goal.x, x + w)), gy = Math.max(y, Math.min(goal.y, y + h));
+            if (dist(cx, cy, start.x, start.y) < 50 || dist(gx, gy, goal.x, goal.y) < 50) continue;
+            fillRect(x, y, w, h); placed++;
+          }
+        }
+      } else if (preset === 'gap') {
+        start = { x: W * 0.12, y: H * 0.5 };
+        goal = { x: W * 0.88, y: H * 0.5 };
+        const t = Math.max(16, W * 0.025), gapH = 26;
+        const gy = H * (0.18 + Math.random() * 0.64);
+        fillRect(W / 2 - t / 2, 0, t, gy - gapH / 2);
+        fillRect(W / 2 - t / 2, gy + gapH / 2, t, H);
+      } else if (preset === 'trap') {
+        start = { x: W * 0.32, y: H * 0.5 };
+        goal = { x: W * 0.88, y: H * 0.5 };
+        const r = Math.min(m * 0.3, 190), t = 16, mouth = 30;
+        const x0 = start.x - r, y0 = start.y - r, s = r * 2;
+        fillRect(x0, y0, s, t);                           // top
+        fillRect(x0, y0 + s - t, s, t);                   // bottom
+        fillRect(x0 + s - t, y0, t, s);                   // right (facing the goal)
+        fillRect(x0, y0, t, r - mouth / 2);               // left, upper
+        fillRect(x0, y0 + r + mouth / 2, t, r - mouth / 2); // left, lower: the mouth faces away
+      }
+      clearEnds();
+      wallDirty = true;
+      resetTree();
+      if (preset === 'trap') setStatus('Bug trap', 'The famous hard case. The only way out faces <em>away</em> from the goal, and few darts ever land near the narrow mouth. Watch it fill the box before it squeezes out (turn the speed up).');
+      if (preset === 'gap') setStatus('Narrow gap', 'One slit in a wall. A dart has to land on the far side <b>and</b> the nearest branch has to be lined up with the slit, so expect a wait at the wall.');
+    }
+
+    // ---------- the tree ----------
+    function resetTree() {
+      nodes = [{ x: start.x, y: start.y, p: -1, c: 0, ch: [], t: performance.now() }];
+      goalCands = []; goalNode = -1; bestCost = Infinity; maxCost = 1;
+      darts = 0; blocked = 0; history = []; foundAt = -1; recent = []; capped = false;
+      fieldAge = 999;
+      running = true; syncPlay();
+      setStatus(...growingMsg());
+      updateStats();
+    }
+
+    function growingMsg() {
+      if (mode === 'naive') return ['Growing the naive way', 'Pick a random <b>branch</b>, grow it a stride in a random direction. Fair-sounding, but most branches live near the start, so the tree mostly thickens where it already is.'];
+      if (mode === 'star') return ['Growing with RRT*', 'Same darts as RRT, but each new node picks the <b>cheapest</b> nearby parent, then offers itself as a shortcut to its neighbours. Old branches get <b>rewired</b>.'];
+      return ['Growing', 'Throw a random dart, find the <b>nearest</b> node, take one stride toward the dart. If the stride is clear, it becomes a new branch.'];
+    }
+
+    function nearest(x, y) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i], d = (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      return bi;
+    }
+
+    function reparent(i, p, newC) {
+      const n = nodes[i], old = nodes[n.p];
+      const k = old.ch.indexOf(i); if (k >= 0) old.ch.splice(k, 1);
+      nodes[p].ch.push(i); n.p = p;
+      const delta = newC - n.c;
+      const stack = [i];
+      while (stack.length) {
+        const j = stack.pop();
+        nodes[j].c += delta;
+        for (const c of nodes[j].ch) stack.push(c);
+      }
+      n.rw = performance.now();
+    }
+
+    function starRadius() {
+      const n = nodes.length + 1;
+      const r = 2.4 * Math.sqrt((W * H) * Math.log(n) / (Math.PI * n));
+      return Math.max(stride * 1.2, Math.min(stride * 3, r));
+    }
+
+    function stepOnce() {
+      if (nodes.length >= MAX_NODES) {
+        if (!capped) { capped = true; running = false; syncPlay(); setStatus('Node limit reached', `The tree has <b>${MAX_NODES}</b> nodes. ${goalNode < 0 ? 'No path yet. Try a longer stride, or erase a wall.' : 'Press <b>Regrow</b> to start again.'}`, goalNode < 0); }
+        return;
+      }
+      darts++;
+      let qx, qy, near, nx, ny;
+      if (mode === 'naive') {
+        near = Math.floor(Math.random() * nodes.length);
+        const a = Math.random() * Math.PI * 2;
+        const n = nodes[near];
+        qx = n.x + Math.cos(a) * stride; qy = n.y + Math.sin(a) * stride;
+        nx = qx; ny = qy;
+      } else {
+        if (Math.random() < bias) { qx = goal.x; qy = goal.y; }
+        else { qx = Math.random() * W; qy = Math.random() * H; }
+        near = nearest(qx, qy);
+        const n = nodes[near], d = dist(n.x, n.y, qx, qy);
+        if (d < 0.5) return;
+        const s = Math.min(stride, d);
+        nx = n.x + (qx - n.x) / d * s; ny = n.y + (qy - n.y) / d * s;
+      }
+      const from = nodes[near];
+      const ok = free(nx, ny) && segFree(from.x, from.y, nx, ny);
+      recent.push({ x: qx, y: qy, fx: from.x, fy: from.y, ok, t: performance.now() });
+      if (recent.length > 40) recent.shift();
+      if (!ok) { blocked++; return; }
+
+      let parent = near, cost = from.c + dist(from.x, from.y, nx, ny), nbrs = null;
+      if (mode === 'star') {
+        const r = starRadius(), r2 = r * r;
+        nbrs = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const m = nodes[i], dx = m.x - nx, dy = m.y - ny;
+          if (dx * dx + dy * dy <= r2 && (i === near || segFree(m.x, m.y, nx, ny))) nbrs.push(i);
+        }
+        for (const i of nbrs) {
+          const m = nodes[i], c = m.c + dist(m.x, m.y, nx, ny);
+          if (c < cost - 1e-9) { cost = c; parent = i; }
+        }
+      }
+      const idx = nodes.length;
+      nodes.push({ x: nx, y: ny, p: parent, c: cost, ch: [], t: performance.now() });
+      nodes[parent].ch.push(idx);
+      if (cost > maxCost) maxCost = cost;
+      if (nbrs) {
+        for (const i of nbrs) {
+          if (i === parent) continue;
+          const m = nodes[i], c = cost + dist(m.x, m.y, nx, ny);
+          if (c < m.c - 1e-9 && !isAncestor(i, idx)) reparent(i, idx, c);
+        }
+      }
+      if (dist(nx, ny, goal.x, goal.y) <= stride && segFree(nx, ny, goal.x, goal.y)) {
+        goalCands.push(idx);
+      }
+      updateGoal();
+    }
+
+    function isAncestor(a, b) { // is a an ancestor of b?
+      let j = b;
+      while (j >= 0) { if (j === a) return true; j = nodes[j].p; }
+      return false;
+    }
+
+    function updateGoal() {
+      if (!goalCands.length) {
+        if (goalNode >= 0) { goalNode = -1; bestCost = Infinity; }
+        return;
+      }
+      const wasFound = goalNode >= 0;
+      let best = -1, bc = Infinity;
+      if (mode === 'star') {
+        for (const i of goalCands) {
+          const n = nodes[i], c = n.c + dist(n.x, n.y, goal.x, goal.y);
+          if (c < bc) { bc = c; best = i; }
+        }
+      } else {
+        // plain RRT keeps whichever branch reached the goal first
+        best = goalNode >= 0 && goalCands.includes(goalNode) ? goalNode : goalCands[0];
+        const n = nodes[best]; bc = n.c + dist(n.x, n.y, goal.x, goal.y);
+      }
+      goalNode = best;
+      const straight = dist(start.x, start.y, goal.x, goal.y);
+      const ratio = bc / straight;
+      const changed = Math.abs(bc - bestCost) > 0.01;
+      if (changed) history.push({ d: darts, v: ratio });
+      bestCost = bc;
+      if (!changed && wasFound) return;
+      if (!wasFound) {
+        foundAt = darts;
+        if (mode !== 'star') {
+          running = false; syncPlay();
+          setStatus('Path found', `After <b>${darts}</b> darts and <b>${nodes.length}</b> nodes: <em>${ratio.toFixed(2)}×</em> the straight-line distance. ${mode === 'naive' ? 'The naive tree got there by sheer volume.' : 'RRT stops at the first path; it is never short, just <b>there</b>. Switch to RRT* to keep straightening it.'} Drag the goal: the tree already knows the way to everywhere it has been.`);
+        }
+      }
+      if (mode === 'star') {
+        setStatus('Rewiring', `First path after <b>${foundAt}</b> darts. Now <em>${ratio.toFixed(3)}×</em> the straight line and still falling: every new node offers itself as a shortcut to its neighbours.`);
+      }
+    }
+
+    function recomputeGoalCands(hadPath = goalNode >= 0) {
+      goalCands = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (dist(n.x, n.y, goal.x, goal.y) <= stride && segFree(n.x, n.y, goal.x, goal.y)) goalCands.push(i);
+      }
+      if (mode !== 'star' && goalNode >= 0 && !goalCands.includes(goalNode)) goalNode = -1;
+      if (!goalCands.length) {
+        goalNode = -1; bestCost = Infinity;
+        if (hadPath && !capped) { running = true; syncPlay(); setStatus(...growingMsg()); }
+        return;
+      }
+      updateGoal();
+    }
+
+    // Cut every branch whose stride now passes through a wall; keep the rest.
+    function prune() {
+      const keep = [], remap = new Map();
+      const q = [0];
+      remap.set(0, 0); keep.push(nodes[0]);
+      while (q.length) {
+        const i = q.shift(), n = nodes[i];
+        for (const c of n.ch) {
+          const m = nodes[c];
+          if (free(m.x, m.y) && segFree(n.x, n.y, m.x, m.y)) {
+            remap.set(c, keep.length); keep.push(m); q.push(c);
+          }
+        }
+      }
+      const hadPath = goalNode >= 0;
+      if (keep.length === nodes.length) { recomputeGoalCands(hadPath); return; }
+      for (const n of keep) {
+        n.p = n.p >= 0 ? remap.get(n.p) : -1;
+        n.ch = n.ch.filter((c) => remap.has(c)).map((c) => remap.get(c));
+      }
+      nodes = keep;
+      maxCost = 1; for (const n of nodes) if (n.c > maxCost) maxCost = n.c;
+      capped = false;
+      goalNode = goalNode >= 0 && remap.has(goalNode) ? remap.get(goalNode) : -1;
+      recomputeGoalCands(hadPath);
+      fieldAge = 999;
+    }
+
+    // ---------- the pull: approximate Voronoi labels on a coarse grid ----------
+    function computeField() {
+      const fw = Math.ceil(W / G), fh = Math.ceil(H / G);
+      const lab = new Int32Array(fw * fh).fill(-1);
+      const dd = new Float32Array(fw * fh).fill(Infinity);
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const cx = Math.min(fw - 1, Math.floor(n.x / G)), cy = Math.min(fh - 1, Math.floor(n.y / G));
+        const k = cy * fw + cx, d = dist(n.x, n.y, (cx + 0.5) * G, (cy + 0.5) * G);
+        if (d < dd[k]) { dd[k] = d; lab[k] = i; }
+      }
+      const tryN = (k, x, y, nk) => {
+        const l = lab[nk]; if (l < 0) return;
+        const n = nodes[l], d = dist(n.x, n.y, (x + 0.5) * G, (y + 0.5) * G);
+        if (d < dd[k]) { dd[k] = d; lab[k] = l; }
+      };
+      for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+          const k = y * fw + x;
+          if (x > 0) tryN(k, x, y, k - 1);
+          if (y > 0) { tryN(k, x, y, k - fw); if (x > 0) tryN(k, x, y, k - fw - 1); if (x < fw - 1) tryN(k, x, y, k - fw + 1); }
+        }
+        for (let y = fh - 1; y >= 0; y--) for (let x = fw - 1; x >= 0; x--) {
+          const k = y * fw + x;
+          if (x < fw - 1) tryN(k, x, y, k + 1);
+          if (y < fh - 1) { tryN(k, x, y, k + fw); if (x < fw - 1) tryN(k, x, y, k + fw + 1); if (x > 0) tryN(k, x, y, k + fw - 1); }
+        }
+      }
+      let maxD = 1; for (let k = 0; k < dd.length; k++) if (dd[k] > maxD && dd[k] < Infinity) maxD = dd[k];
+      field = { fw, fh, lab, dd, maxD };
+    }
+
+    // ---------- drawing ----------
+    function renderWalls() {
+      if (!wallLayer) wallLayer = document.createElement('canvas');
+      wallLayer.width = Math.round(W * DPR); wallLayer.height = Math.round(H * DPR);
+      const w = wallLayer.getContext('2d');
+      w.setTransform(DPR, 0, 0, DPR, 0, 0);
+      w.clearRect(0, 0, W, H);
+      w.fillStyle = 'rgba(150,150,215,0.16)';
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (grid[j * gw + i]) w.fillRect(i * C, j * C, C, C);
+      w.strokeStyle = 'rgba(190,190,255,0.5)'; w.lineWidth = 1;
+      w.beginPath();
+      const occ = (i, j) => i >= 0 && j >= 0 && i < gw && j < gh && grid[j * gw + i] === 1;
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+        if (!grid[j * gw + i]) continue;
+        const x = i * C, y = j * C;
+        if (!occ(i, j - 1)) { w.moveTo(x, y + 0.5); w.lineTo(x + C, y + 0.5); }
+        if (!occ(i, j + 1)) { w.moveTo(x, y + C - 0.5); w.lineTo(x + C, y + C - 0.5); }
+        if (!occ(i - 1, j)) { w.moveTo(x + 0.5, y); w.lineTo(x + 0.5, y + C); }
+        if (!occ(i + 1, j)) { w.moveTo(x + C - 0.5, y); w.lineTo(x + C - 0.5, y + C); }
+      }
+      w.stroke();
+      wallDirty = false;
+    }
+
+    function draw(now) {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.fillStyle = '#05050a';
+      ctx.fillRect(0, 0, W, H);
+
+      // the pull
+      if (showPull && field) {
+        const { fw, fh, lab, dd, maxD } = field;
+        for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+          const k = y * fw + x, a = Math.pow(dd[k] / maxD, 1.1);
+          ctx.fillStyle = `rgba(124,124,255,${(0.02 + a * 0.32).toFixed(3)})`;
+          ctx.fillRect(x * G, y * G, G, G);
+        }
+        ctx.strokeStyle = 'rgba(255,124,195,0.28)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+          const k = y * fw + x;
+          if (x < fw - 1 && lab[k] !== lab[k + 1]) { ctx.moveTo((x + 1) * G, y * G); ctx.lineTo((x + 1) * G, (y + 1) * G); }
+          if (y < fh - 1 && lab[k] !== lab[k + fw]) { ctx.moveTo(x * G, (y + 1) * G); ctx.lineTo((x + 1) * G, (y + 1) * G); }
+        }
+        ctx.stroke();
+      }
+
+      if (wallDirty) renderWalls();
+      ctx.drawImage(wallLayer, 0, 0, W, H);
+
+      // tree edges, bucketed by cost from the start
+      const B = 8;
+      const paths = Array.from({ length: B }, () => new Path2D());
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i], p = nodes[n.p];
+        const b = Math.min(B - 1, Math.floor((n.c / maxCost) * B));
+        paths[b].moveTo(p.x, p.y); paths[b].lineTo(n.x, n.y);
+      }
+      ctx.lineWidth = 1.15; ctx.lineCap = 'round';
+      for (let b = 0; b < B; b++) {
+        ctx.strokeStyle = lerpC(VIOLET, PINK, b / (B - 1));
+        ctx.globalAlpha = 0.75;
+        ctx.stroke(paths[b]);
+      }
+      ctx.globalAlpha = 1;
+
+      // fresh nodes and rewired nodes glow briefly
+      for (let i = Math.max(1, nodes.length - 400); i < nodes.length; i++) {
+        const n = nodes[i], age = now - n.t;
+        if (age < 500) {
+          ctx.fillStyle = `rgba(255,255,255,${(1 - age / 500) * 0.9})`;
+          ctx.beginPath(); ctx.arc(n.x, n.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (mode === 'star') {
+        ctx.strokeStyle = '#ffffff';
+        for (const n of nodes) {
+          if (n.rw && now - n.rw < 400) {
+            const p = nodes[n.p];
+            ctx.globalAlpha = 1 - (now - n.rw) / 400;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // recent darts
+      for (const r of recent) {
+        const age = now - r.t; if (age > 700) continue;
+        const a = 1 - age / 700;
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = r.ok ? `rgba(255,124,195,${a * 0.5})` : `rgba(255,120,120,${a * 0.45})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(r.fx, r.fy); ctx.lineTo(r.x, r.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = r.ok ? `rgba(255,170,220,${a})` : `rgba(255,120,120,${a})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r.x - 4, r.y - 4); ctx.lineTo(r.x + 4, r.y + 4);
+        ctx.moveTo(r.x + 4, r.y - 4); ctx.lineTo(r.x - 4, r.y + 4);
+        ctx.stroke();
+      }
+
+      // the path
+      if (goalNode >= 0) {
+        ctx.save();
+        ctx.shadowColor = '#ff7cc3'; ctx.shadowBlur = 12;
+        ctx.strokeStyle = '#ffc2e4'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(goal.x, goal.y);
+        let j = goalNode, guard = 0;
+        while (j >= 0 && guard++ < MAX_NODES) { ctx.lineTo(nodes[j].x, nodes[j].y); j = nodes[j].p; }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // start and goal
+      const pulse = 0.5 + 0.5 * Math.sin(now / 380);
+      ctx.fillStyle = '#7c7cff';
+      ctx.beginPath(); ctx.arc(start.x, start.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(169,169,255,0.6)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(start.x, start.y, 11 + pulse * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff7cc3';
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.setLineDash([2, 5]); ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(255,124,195,${0.25 + pulse * 0.2})`;
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, stride, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawSpark() {
+      const w = sp.clientWidth, h = sp.clientHeight, d = window.devicePixelRatio || 1;
+      if (sp.width !== Math.round(w * d)) { sp.width = Math.round(w * d); sp.height = Math.round(h * d); }
+      sctx.setTransform(d, 0, 0, d, 0, 0);
+      sctx.clearRect(0, 0, w, h);
+      if (!history.length) {
+        sctx.fillStyle = 'rgba(255,255,255,0.25)'; sctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+        sctx.fillText('no path yet', 10, h / 2 + 4);
+        return;
+      }
+      const d0 = history[0].d, d1 = Math.max(d0 + 1, darts);
+      let vmax = -Infinity, vmin = Infinity;
+      for (const p of history) { vmax = Math.max(vmax, p.v); vmin = Math.min(vmin, p.v); }
+      vmin = Math.min(vmin, 1); if (vmax - vmin < 0.05) vmax = vmin + 0.05;
+      const X = (dv) => 8 + (dv - d0) / (d1 - d0) * (w - 16);
+      const Y = (v) => 6 + (1 - (v - vmin) / (vmax - vmin)) * (h - 12);
+      sctx.strokeStyle = 'rgba(255,255,255,0.12)'; sctx.setLineDash([2, 3]);
+      sctx.beginPath(); sctx.moveTo(8, Y(1)); sctx.lineTo(w - 8, Y(1)); sctx.stroke(); sctx.setLineDash([]);
+      sctx.strokeStyle = '#ff7cc3'; sctx.lineWidth = 1.6;
+      sctx.beginPath();
+      history.forEach((p, i) => {
+        const x = X(p.d), y = Y(p.v);
+        if (i === 0) sctx.moveTo(x, y); else { sctx.lineTo(x, Y(history[i - 1].v)); sctx.lineTo(x, y); }
+      });
+      sctx.lineTo(X(d1), Y(history[history.length - 1].v));
+      sctx.stroke();
+      sctx.fillStyle = 'rgba(255,255,255,0.35)'; sctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+      sctx.fillText('1.00× straight', w - 82, Y(1) - 3);
+    }
+
+    function updateStats() {
+      $('sNodes').textContent = nodes.length;
+      $('sDarts').textContent = darts;
+      $('sBlocked').textContent = darts ? Math.round((blocked / darts) * 100) + '%' : '0';
+      $('sPath').textContent = goalNode >= 0 ? (bestCost / dist(start.x, start.y, goal.x, goal.y)).toFixed(2) + '×' : '—';
+    }
+
+    // ---------- loop ----------
+    let statTick = 0;
+    function frame(now) {
+      if (needPrune) { needPrune = false; prune(); }
+      if (running) for (let i = 0; i < perFrame && running; i++) stepOnce();
+      if (showPull && (++fieldAge > 8)) { computeField(); fieldAge = 0; }
+      draw(now);
+      if (++statTick % 4 === 0) { updateStats(); drawSpark(); }
+      requestAnimationFrame(frame);
+    }
+
+    function resize() {
+      const r = stage.getBoundingClientRect();
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(200, r.width); H = Math.max(200, r.height);
+      cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      buildPreset();
+    }
+
+    // ---------- interaction ----------
+    let drag = null;
+    function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function paint(x, y) {
+      const R = 14; let changed = false;
+      const v = tool === 'draw' ? 1 : 0;
+      for (let yy = y - R; yy <= y + R; yy += C / 2) for (let xx = x - R; xx <= x + R; xx += C / 2) {
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H || dist(xx, yy, x, y) > R) continue;
+        if (v === 1 && nearEnds(xx, yy, 22)) continue;
+        const k = cellAt(xx, yy);
+        if (grid[k] !== v) { grid[k] = v; changed = true; }
+      }
+      if (changed) {
+        wallDirty = true;
+        if (v === 1) needPrune = true;
+        else if (capped || (!running && goalNode < 0)) { capped = false; running = true; syncPlay(); }
+      }
+    }
+    function paintLine(a, b) {
+      const d = dist(a.x, a.y, b.x, b.y), n = Math.max(1, Math.ceil(d / 6));
+      for (let i = 1; i <= n; i++) paint(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n);
+    }
+    function moveEnd(which, p) {
+      if (!free(p.x, p.y)) return;
+      if (which === 'start') {
+        start = { x: p.x, y: p.y };
+        resetTree();
+      } else {
+        goal = { x: p.x, y: p.y };
+        recomputeGoalCands();
+        if (goalNode < 0 && !capped) { running = true; syncPlay(); }
+      }
+    }
+    cv.addEventListener('pointerdown', (e) => {
+      const p = pos(e);
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer */ }
+      if (dist(p.x, p.y, start.x, start.y) < 18) drag = { kind: 'start' };
+      else if (dist(p.x, p.y, goal.x, goal.y) < 18) drag = { kind: 'goal' };
+      else { drag = { kind: 'paint', last: p }; paint(p.x, p.y); }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const p = pos(e);
+      if (!drag) {
+        cv.style.cursor = (dist(p.x, p.y, start.x, start.y) < 18 || dist(p.x, p.y, goal.x, goal.y) < 18) ? 'grab' : 'crosshair';
+        return;
+      }
+      if (drag.kind === 'paint') { paintLine(drag.last, p); drag.last = p; }
+      else moveEnd(drag.kind, p);
+    });
+    const endDrag = () => { drag = null; };
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+
+    function syncPlay() { $('play').textContent = running ? 'Pause' : 'Grow'; }
+    $('play').addEventListener('click', () => {
+      if (capped) return;
+      running = !running; syncPlay();
+    });
+    $('step').addEventListener('click', () => { running = false; syncPlay(); stepOnce(); updateStats(); });
+    $('regrow').addEventListener('click', resetTree);
+
+    function segGroup(id, attr, fn) {
+      const el = $(id);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        fn(b.dataset[attr]);
+      });
+    }
+    segGroup('mode', 'm', (m) => { mode = m; resetTree(); });
+    segGroup('preset', 'p', (p) => { preset = p; buildPreset(); });
+    segGroup('tool', 't', (t) => { tool = t; });
+
+    $('stride').addEventListener('input', (e) => {
+      stride = +e.target.value; $('strideVal').textContent = stride + 'px';
+      recomputeGoalCands();
+    });
+    $('stride').addEventListener('change', resetTree);
+    $('bias').addEventListener('input', (e) => { bias = +e.target.value / 100; $('biasVal').textContent = e.target.value + '%'; });
+    $('speed').addEventListener('input', (e) => { perFrame = SPEEDS[+e.target.value - 1]; $('speedVal').textContent = perFrame + '/f'; });
+    $('pull').addEventListener('change', (e) => { showPull = e.target.checked; fieldAge = 999; });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.key === ' ') { e.preventDefault(); if (!capped) { running = !running; syncPlay(); } }
+    });
+
+    let rt = null;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 160); });
+
+    resize();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
