@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Split the Longest Side — Experiment 135</title>
+<meta name="description" content="Heckbert's 1982 median cut colour quantization, live: a box around every colour in the picture is split at the median of its longest side until the palette fits, drawn as a turning RGB cube beside the shrinking image, raced against popularity and a uniform grid." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 96px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+  .status span em { font-style: normal; color: #ff9fd4; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; padding: 8px 3px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+  input[type=file] { display: none; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .race { display: grid; gap: 6px; }
+  .race .rl { display: grid; grid-template-columns: 82px 1fr 40px; align-items: center; gap: 8px; font-size: 0.76rem; color: #9a9ab0; }
+  .race .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden; }
+  .race .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #7c7cff; transition: width 0.25s ease; }
+  .race .rl.me .bar i { background: linear-gradient(90deg, #7c7cff, #ff7cc3); }
+  .race .rl.me { color: #e9e9f0; }
+  .race .num { font-variant-numeric: tabular-nums; text-align: right; color: #c7c7d6; }
+  .racecap { font-size: 0.7rem; color: #77778d; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas#img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .cubebox {
+    position: absolute; right: 18px; bottom: 18px; width: 270px; height: 270px;
+    background: rgba(10, 10, 18, 0.6);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; overflow: hidden;
+  }
+  .cubebox canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .cubebox .cap { position: absolute; left: 12px; top: 9px; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: #77778d; pointer-events: none; }
+  .palbox {
+    position: absolute; left: 18px; right: 306px; bottom: 18px; height: 54px;
+    background: rgba(10, 10, 18, 0.6);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 8px 10px 6px;
+  }
+  .palbox canvas { width: 100%; height: 26px; display: block; border-radius: 6px; }
+  .palbox .cap { font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin-top: 3px; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 86vh; min-height: 560px; }
+    .stage > canvas#img { height: calc(100% - 270px); }
+    .cubebox { width: 190px; height: 190px; right: 12px; bottom: 12px; }
+    .palbox { left: 12px; right: 214px; bottom: 12px; height: auto; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Split the Longest Side</h1>
+      <p class="sub">Experiment № 135 · December 6, 2026</p>
+    </div>
+
+    <div class="status" id="status"><b class="head">One box</b><span>Every pixel's colour sits inside a single box in RGB space.</span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="play">Build</button>
+        <button class="btn" id="step">Split once</button>
+        <button class="btn" id="reset">Back to one</button>
+      </div>
+      <p class="seglabel">Method</p>
+      <div class="seg c3" id="method">
+        <button data-m="median" class="on">Median cut</button>
+        <button data-m="popular">Popularity</button>
+        <button data-m="uniform">Uniform grid</button>
+      </div>
+      <p class="seglabel">Picture</p>
+      <div class="seg c4" id="scene">
+        <button data-s="sunset" class="on">Sunset</button>
+        <button data-s="marbles">Marbles</button>
+        <button data-s="aurora">Aurora</button>
+        <button data-s="photo">Your photo</button>
+      </div>
+      <input type="file" id="file" accept="image/*" />
+      <label class="slider">Colours <input type="range" id="colours" min="1" max="8" value="4" /> <span class="val" id="coloursVal">16</span></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="5" /> <span class="val" id="speedVal">5</span></label>
+      <div class="row3">
+        <button class="btn" id="reseed">New scene</button>
+        <label class="check" style="grid-column: span 2"><input type="checkbox" id="orig" /> Show the original (or hold O)</label>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Colours<b id="sK">1</b></div>
+      <div class="stat">Used<b id="sUsed">1</b></div>
+      <div class="stat">Error<b class="pk" id="sErr">—</b></div>
+      <div class="stat">In picture<b id="sDistinct">—</b></div>
+    </div>
+
+    <div>
+      <div class="race" id="race">
+        <div class="rl" data-m="median">Median cut<div class="bar"><i></i></div><span class="num">—</span></div>
+        <div class="rl" data-m="popular">Popularity<div class="bar"><i></i></div><span class="num">—</span></div>
+        <div class="rl" data-m="uniform">Uniform grid<div class="bar"><i></i></div><span class="num">—</span></div>
+      </div>
+      <p class="racecap">RMS error per channel at the same palette size (shorter is better)</p>
+    </div>
+
+    <div class="note">
+      <p><b>Why it's worth knowing.</b> In 1982 frame buffers could show 256 colours at once, and Paul Heckbert's MIT thesis asked which 256. Median cut is his answer: put one box around every colour in the picture, then keep cutting the box with the longest side at its median, so each half gets the same number of pixels. Each box's average colour joins the palette.</p>
+      <p>It spends colours where the <b>pixels</b> are, not where the cube is. That's why it still ships as a quantizer in image libraries, and why GIFs made with it look good. Popularity drops the sun's few bright pixels; the uniform grid wastes most of its cells on colours the picture never uses.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="img"></canvas>
+    <div class="palbox"><canvas id="pal"></canvas><p class="cap" id="palCap">palette · width = share of pixels</p></div>
+    <div class="cubebox"><canvas id="cube"></canvas><p class="cap">RGB cube · drag to turn</p></div>
+  </div>
+</div>
+
+<p class="hint">Hover the picture to light up its pixel's box · drag the cube · H hides the panel · Space builds</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 135 · The story</p>
+    <h2>Split the Longest Side</h2>
+
+    <h3>Why I picked it</h3>
+    <p>I've already done Floyd–Steinberg dithering in this collection, and it always bothered me that the page quietly took the palette for granted. Dithering decides how to fake the colours you don't have; somebody first has to decide which colours you get. That's the older and, to me, more interesting question, and Heckbert's median cut is the classic answer. It's a tiny algorithm, a box, a sort, a cut, that turns a picture of a hundred thousand colours into sixteen without looking like a cartoon.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>Watching the cube. A picture you think of as "orange and purple" turns out to be a thin, curving ribbon of dots running from black to white, and the boxes crawl along that ribbon, never bothering with the huge empty corners. Then switch to the uniform grid and see the same budget smeared evenly over a cube that's nearly all air: half the cells hold no pixel at all. Popularity has the opposite failure. It gives the sky ten nearly identical blues and the sun nothing, because the sun is small. Median cut sits between them, and that balance comes from one rule: cut at the median.</p>
+
+    <h3>Something you might take away</h3>
+    <p>When you have a small budget to spend over something lumpy, spread it by where the stuff actually is, not by an even grid and not by a vote of the majority. Splitting at the median gives every part an equal share of the population; splitting the longest side keeps any one part from covering too wide a range. The same pair of ideas shows up in k-d trees, in drawing electoral districts, and in deciding which ten things to tell someone about a hundred-page report.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Median cut colour quantization ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const W = 480, H = 320, N = W * H;
+    const R = new Uint8Array(N), G = new Uint8Array(N), B = new Uint8Array(N);
+    const CH = [R, G, B];
+    const AXIS = ['red', 'green', 'blue'];
+    const order = new Uint32Array(N), tmp = new Uint32Array(N);
+    const binOf = new Uint16Array(N);
+    const KS = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+
+    const imgCv = $('img'), ictx = imgCv.getContext('2d');
+    const cubeCv = $('cube'), cctx = cubeCv.getContext('2d');
+    const palCv = $('pal'), pctx = palCv.getContext('2d');
+    const work = document.createElement('canvas'); work.width = W; work.height = H;
+    const wctx = work.getContext('2d');
+    const outData = wctx.createImageData(W, H);
+    const srcData = wctx.createImageData(W, H);
+
+    let method = 'median', scene = 'sunset', seed = 1;
+    let k = 1, target = 16, playing = false, acc = 0;
+    let showOrig = false, holdOrig = false;
+    let res = null;             // current result {pal, pidx, boxes, last, used}
+    let hoverIdx = -1;
+    let distinct = 0;
+    let sample = [];            // sampled pixel indices for the cube
+    let bins = [];              // popularity bins sorted by count desc
+    let binR, binG, binB, binN;
+
+    // ---------- noise ----------
+    let rs = 1;
+    const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+    function hash(x, y, s) {
+      let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function vnoise(x, y, s) {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    function fbm(x, y, s, oct = 5) {
+      let t = 0, amp = 0.5, f = 1;
+      for (let i = 0; i < oct; i++) { t += amp * vnoise(x * f, y * f, s + i * 17); f *= 2; amp *= 0.5; }
+      return t;
+    }
+    const mix = (a, b, t) => a + (b - a) * t;
+    const clamp = (v) => v < 0 ? 0 : v > 255 ? 255 : v;
+    function grad(stops, t) {
+      t = Math.max(0, Math.min(1, t));
+      for (let i = 1; i < stops.length; i++) {
+        if (t <= stops[i][0]) {
+          const [t0, c0] = stops[i - 1], [t1, c1] = stops[i];
+          const u = (t - t0) / (t1 - t0 || 1);
+          return [mix(c0[0], c1[0], u), mix(c0[1], c1[1], u), mix(c0[2], c1[2], u)];
+        }
+      }
+      return stops[stops.length - 1][1].slice();
+    }
+
+    // ---------- scenes ----------
+    function paint(fn) {
+      const d = srcData.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = fn(x / W, y / H, x, y);
+        const i = (y * W + x) * 4;
+        d[i] = clamp(c[0]); d[i + 1] = clamp(c[1]); d[i + 2] = clamp(c[2]); d[i + 3] = 255;
+      }
+    }
+
+    function sunset() {
+      rs = seed * 7919 + 3;
+      const s = seed * 31;
+      const sky = [[0, [22, 16, 66]], [0.35, [92, 40, 132]], [0.62, [226, 86, 122]], [0.8, [255, 168, 104]], [1, [255, 214, 150]]];
+      const hz = 0.66, sx = 0.35 + rnd() * 0.3, sy = 0.38 + rnd() * 0.06, sr = 0.075;
+      const layers = [
+        { base: 0.58, amp: 0.14, f: 2.2, col: [88, 44, 110] },
+        { base: 0.62, amp: 0.1, f: 3.5, col: [58, 28, 86] },
+        { base: 0.655, amp: 0.05, f: 5, col: [32, 16, 52] },
+      ];
+      const skyAt = (x, y) => {
+        let c = grad(sky, y / hz);
+        const dx = (x - sx) * 1.5, dy = y - sy, dd = Math.sqrt(dx * dx + dy * dy);
+        const glow = Math.exp(-dd * 6) * 0.7;
+        c = [mix(c[0], 255, glow), mix(c[1], 226, glow), mix(c[2], 170, glow)];
+        if (dd < sr) c = [255, 240, 196];
+        const cl = fbm(x * 3, y * 12, s + 5, 4);
+        if (cl > 0.58 && y < hz - 0.05) { const t = Math.min(1, (cl - 0.58) * 5) * 0.55; c = [mix(c[0], 255, t * 0.6), mix(c[1], 130, t * 0.6), mix(c[2], 150, t * 0.6)]; }
+        return c;
+      };
+      paint((x, y) => {
+        if (y < hz) {
+          let c = skyAt(x, y);
+          for (let i = 0; i < layers.length; i++) {
+            const L = layers[i];
+            const ridge = L.base - L.amp * fbm(x * L.f, i * 9.3, s + i * 101, 5);
+            if (y > ridge) {
+              const fog = Math.max(0, 1 - (y - ridge) * 6) * 0.35;
+              c = [mix(L.col[0], 230, fog * 0.6), mix(L.col[1], 110, fog * 0.6), mix(L.col[2], 140, fog * 0.6)];
+            }
+          }
+          return c;
+        }
+        const depth = (y - hz) / (1 - hz);
+        const wob = (fbm(x * 4, y * 60, s + 77, 3) - 0.5) * 0.06 * (0.3 + depth);
+        const my = Math.max(0, hz - (y - hz) * 1.4);
+        const c = skyAt(x + wob, my);
+        const dark = 0.55 + 0.35 * (1 - depth);
+        const sparkle = Math.abs(x + wob - sx) < 0.04 + depth * 0.05 && vnoise(x * 90, y * 200, s) > 0.72 ? 0.5 : 0;
+        return [mix(c[0] * dark, 255, sparkle), mix(c[1] * dark, 220, sparkle), mix(c[2] * dark * 1.1, 170, sparkle)];
+      });
+    }
+
+    function marbles() {
+      rs = seed * 104729 + 11;
+      const n = 44, balls = [];
+      const hues = [rnd() * 360, rnd() * 360, rnd() * 360];
+      for (let i = 0; i < n; i++) {
+        const r = 0.035 + Math.pow(rnd(), 2) * 0.12;
+        const h = (hues[i % 3] + (rnd() - 0.5) * 50 + 360) % 360;
+        balls.push({ x: rnd() * 1.5, y: rnd(), r, c: hsl(h, 0.55 + rnd() * 0.4, 0.42 + rnd() * 0.2) });
+      }
+      balls.sort((a, b) => a.r - b.r);
+      const L = [-0.45, -0.6, 0.66];
+      paint((x, y) => {
+        const px = x * 1.5;
+        const dx0 = px - 0.75, dy0 = y - 0.5;
+        const v = 1 - Math.sqrt(dx0 * dx0 + dy0 * dy0) * 0.9;
+        let c = [14 * v + 6, 14 * v + 8, 34 * v + 12];
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i], dx = (px - b.x) / b.r, dy = (y - b.y) / b.r, d2 = dx * dx + dy * dy;
+          if (d2 < 1) {
+            const nz = Math.sqrt(1 - d2);
+            const lam = Math.max(0, dx * L[0] + dy * L[1] + nz * L[2]);
+            const rz = 2 * lam * nz - L[2];
+            const spec = Math.pow(Math.max(0, rz), 28);
+            const sh = 0.18 + 0.82 * lam;
+            c = [b.c[0] * sh + 255 * spec, b.c[1] * sh + 255 * spec, b.c[2] * sh + 255 * spec];
+            break;
+          }
+        }
+        return c;
+      });
+    }
+    function hsl(h, s, l) {
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => { const kk = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1))); };
+      return [f(0), f(8), f(4)];
+    }
+
+    function aurora() {
+      rs = seed * 15485863 + 7;
+      const s = seed * 53;
+      const sky = [[0, [2, 4, 14]], [0.6, [6, 22, 44]], [1, [14, 46, 70]]];
+      const bands = [];
+      for (let i = 0; i < 3; i++) bands.push({ y: 0.22 + i * 0.12 + rnd() * 0.06, a: 0.025 + rnd() * 0.04, f: 0.5 + rnd() * 1.1, p: rnd() * 6, w: 0.05 + rnd() * 0.04 });
+      const tint = rnd();
+      paint((x, y) => {
+        let c = grad(sky, y / 0.8);
+        if (hash(Math.floor(x * W), Math.floor(y * H), s) > 0.9975) c = [230, 236, 255];
+        for (const b of bands) {
+          const cy = b.y + Math.sin(x * b.f * 6 + b.p) * b.a + (fbm(x * 3, b.p, s, 3) - 0.5) * 0.12;
+          const dy = y - cy;
+          if (dy > -0.32 && dy < 0.06) {
+            const fall = dy < 0 ? Math.exp(dy / 0.11) : Math.exp(-dy * dy / 0.0006);
+            const streak = 0.35 + 0.65 * fbm(x * 60 + b.p, 0.5, s + 9, 3);
+            const t = fall * streak * 0.95;
+            const top = Math.max(0, Math.min(1, -dy / 0.2));
+            const col = grad([[0, [80, 255, 170]], [0.55, [70, 200, 210]], [1, tint > 0.5 ? [200, 90, 255] : [255, 90, 160]]], top);
+            c = [c[0] + col[0] * t, c[1] + col[1] * t, c[2] + col[2] * t];
+          }
+        }
+        const ridge = 0.8 - 0.1 * fbm(x * 2.5, 3.3, s + 40, 5);
+        if (y > ridge) {
+          const sn = 0.25 + 0.3 * fbm(x * 18, y * 18, s + 3, 3) + (1 - (y - ridge) * 3) * 0.1;
+          c = [30 * sn + 10, 50 * sn + 16, 90 * sn + 26];
+        }
+        return c;
+      });
+    }
+
+    function fromImage(img) {
+      const iw = img.width, ih = img.height, sc = Math.max(W / iw, H / ih);
+      const dw = iw * sc, dh = ih * sc;
+      wctx.fillStyle = '#000'; wctx.fillRect(0, 0, W, H);
+      wctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      const d = wctx.getImageData(0, 0, W, H).data;
+      srcData.data.set(d);
+    }
+
+    // ---------- analysis of the source ----------
+    function ingest() {
+      const d = srcData.data;
+      binR = new Float64Array(32768); binG = new Float64Array(32768); binB = new Float64Array(32768); binN = new Uint32Array(32768);
+      const exact = new Set();
+      for (let p = 0; p < N; p++) {
+        const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2];
+        R[p] = r; G[p] = g; B[p] = b;
+        const bn = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        binOf[p] = bn; binR[bn] += r; binG[bn] += g; binB[bn] += b; binN[bn]++;
+        const key = (r << 16) | (g << 8) | b;
+        if (exact.size < 2000000) exact.add(key);
+      }
+      distinct = exact.size;
+      bins = [];
+      for (let i = 0; i < 32768; i++) if (binN[i]) bins.push(i);
+      bins.sort((a, b) => binN[b] - binN[a]);
+      sample = [];
+      rs = seed * 2654435761 + 99;
+      for (let i = 0; i < 3600; i++) sample.push(Math.floor(rnd() * N));
+      $('sDistinct').textContent = distinct >= 10000 ? Math.round(distinct / 1000) + 'k' : distinct.toLocaleString();
+    }
+
+    // ---------- the three quantizers ----------
+    function mkBox(s, e) {
+      let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0, sr = 0, sg = 0, sb = 0;
+      for (let j = s; j < e; j++) {
+        const p = order[j], r = R[p], g = G[p], b = B[p];
+        if (r < r0) r0 = r; if (r > r1) r1 = r;
+        if (g < g0) g0 = g; if (g > g1) g1 = g;
+        if (b < b0) b0 = b; if (b > b1) b1 = b;
+        sr += r; sg += g; sb += b;
+      }
+      const n = e - s || 1;
+      const range = [r1 - r0, g1 - g0, b1 - b0];
+      let axis = 0;
+      if (range[1] > range[axis]) axis = 1;
+      if (range[2] > range[axis]) axis = 2;
+      return { s, e, min: [r0, g0, b0], max: [r1, g1, b1], range, axis, mean: [sr / n, sg / n, sb / n] };
+    }
+    const counts = new Uint32Array(257);
+    function countingSort(s, e, ch) {
+      counts.fill(0);
+      for (let j = s; j < e; j++) counts[ch[order[j]] + 1]++;
+      for (let v = 1; v < 257; v++) counts[v] += counts[v - 1];
+      for (let j = s; j < e; j++) { const p = order[j]; tmp[s + counts[ch[p]]++] = p; }
+      order.set(tmp.subarray(s, e), s);
+    }
+
+    function medianCut(K) {
+      for (let i = 0; i < N; i++) order[i] = i;
+      const boxes = [mkBox(0, N)];
+      let last = null;
+      while (boxes.length < K) {
+        let bi = -1, best = 0;
+        for (let i = 0; i < boxes.length; i++) {
+          const b = boxes[i];
+          if (b.e - b.s < 2) continue;
+          const r = b.range[b.axis];
+          if (r > best) { best = r; bi = i; }
+        }
+        if (bi < 0) break;
+        const b = boxes[bi], ax = b.axis;
+        countingSort(b.s, b.e, CH[ax]);
+        const mid = (b.s + b.e) >> 1;
+        const lo = mkBox(b.s, mid), hi = mkBox(mid, b.e);
+        boxes[bi] = lo; boxes.push(hi);
+        last = { ax, cut: CH[ax][order[mid]], width: b.range[ax], nLo: mid - b.s, nHi: b.e - mid, a: bi, b: boxes.length - 1 };
+      }
+      // Heckbert's last step: every pixel takes the nearest palette colour,
+      // which is usually its own box's average but sometimes a neighbour's.
+      const pal = boxes.map((b) => b.mean);
+      const pidx = new Uint16Array(N);
+      const memo = new Map();
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        for (let j = b.s; j < b.e; j++) {
+          const p = order[j], key = (R[p] << 16) | (G[p] << 8) | B[p];
+          let q = memo.get(key);
+          if (q === undefined) { q = nearestFor(pal, R[p], G[p], B[p]); memo.set(key, q); }
+          pidx[p] = q;
+        }
+      }
+      return { pal, pidx, boxes, last };
+    }
+
+    function nearestFor(pal, r, g, b) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < pal.length; i++) {
+        const c = pal[i], dr = c[0] - r, dg = c[1] - g, db = c[2] - b, dd = dr * dr + dg * dg + db * db;
+        if (dd < bd) { bd = dd; bi = i; }
+      }
+      return bi;
+    }
+    function popularity(K) {
+      const top = bins.slice(0, K);
+      const pal = top.map((bn) => [binR[bn] / binN[bn], binG[bn] / binN[bn], binB[bn] / binN[bn]]);
+      const map = new Uint16Array(32768);
+      for (const bn of bins) map[bn] = nearestFor(pal, binR[bn] / binN[bn], binG[bn] / binN[bn], binB[bn] / binN[bn]);
+      const pidx = new Uint16Array(N);
+      for (let p = 0; p < N; p++) pidx[p] = map[binOf[p]];
+      return { pal, pidx, covered: top.reduce((t, bn) => t + binN[bn], 0) };
+    }
+    function levelsFor(K) {
+      const lv = [1, 1, 1];
+      const pref = [1, 0, 2];
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const a of pref) {
+          const t = lv.slice(); t[a]++;
+          if (t[0] * t[1] * t[2] <= K) { lv[a]++; grew = true; }
+        }
+      }
+      return lv;
+    }
+    function uniform(K) {
+      const lv = levelsFor(K);
+      const pal = [];
+      for (let r = 0; r < lv[0]; r++) for (let g = 0; g < lv[1]; g++) for (let b = 0; b < lv[2]; b++)
+        pal.push([(r + 0.5) * 256 / lv[0] - 0.5, (g + 0.5) * 256 / lv[1] - 0.5, (b + 0.5) * 256 / lv[2] - 0.5]);
+      const pidx = new Uint16Array(N);
+      for (let p = 0; p < N; p++) {
+        const r = Math.floor(R[p] * lv[0] / 256), g = Math.floor(G[p] * lv[1] / 256), b = Math.floor(B[p] * lv[2] / 256);
+        pidx[p] = (r * lv[1] + g) * lv[2] + b;
+      }
+      return { pal, pidx, lv };
+    }
+    const run = (m, K) => m === 'median' ? medianCut(K) : m === 'popular' ? popularity(K) : uniform(K);
+
+    function rms(r) {
+      let t = 0;
+      const pal = r.pal, pidx = r.pidx;
+      for (let p = 0; p < N; p++) {
+        const c = pal[pidx[p]], dr = c[0] - R[p], dg = c[1] - G[p], db = c[2] - B[p];
+        t += dr * dr + dg * dg + db * db;
+      }
+      return Math.sqrt(t / N / 3);
+    }
+
+    // ---------- compute + render ----------
+    function recompute() {
+      res = run(method, k);
+      const use = new Uint32Array(res.pal.length);
+      for (let p = 0; p < N; p++) use[res.pidx[p]]++;
+      res.use = use;
+      res.used = use.reduce((t, v) => t + (v > 0), 0);
+      res.err = rms(res);
+      const errs = {};
+      for (const m of ['median', 'popular', 'uniform']) errs[m] = m === method ? res.err : rms(run(m, k));
+      const worst = Math.max(errs.median, errs.popular, errs.uniform, 1);
+      for (const row of document.querySelectorAll('#race .rl')) {
+        const m = row.dataset.m;
+        row.classList.toggle('me', m === method);
+        row.querySelector('i').style.width = (100 * errs[m] / worst).toFixed(1) + '%';
+        row.querySelector('.num').textContent = errs[m].toFixed(1);
+      }
+      $('sK').textContent = res.pal.length;
+      $('sUsed').textContent = res.used;
+      $('sErr').textContent = res.err.toFixed(1);
+      describe();
+      renderImage();
+      renderPalette();
+    }
+
+    function describe() {
+      const st = $('status');
+      let head, body;
+      const n = res.pal.length;
+      if (method === 'median') {
+        if (!res.last) {
+          head = 'One box';
+          body = `Every pixel's colour sits inside a single box in RGB space. Its average, <b>one colour</b>, stands in for the whole picture.`;
+        } else {
+          const L = res.last;
+          head = `${n} boxes`;
+          body = `The widest box spanned <b>${L.width}</b> levels of <b>${AXIS[L.ax]}</b>, more than any other side. Cut at its median (${AXIS[L.ax]} ${L.cut}): <b>${L.nLo.toLocaleString()}</b> pixels one side, <b>${L.nHi.toLocaleString()}</b> the other.`;
+          if (k >= target && !playing) body += ` <em>Each box's average is one palette colour.</em>`;
+        }
+      } else if (method === 'popular') {
+        head = `${n} most common`;
+        body = `Popularity keeps the <b>${n}</b> busiest cells of a 32-level grid, covering ${(100 * res.covered / N).toFixed(0)}% of pixels. Everything else snaps to the nearest survivor, so <em>small bright details vanish</em>.`;
+      } else {
+        const lv = res.lv;
+        head = `${lv[0]}×${lv[1]}×${lv[2]} grid`;
+        body = `The uniform grid ignores the picture and cuts the cube evenly. <b>${n - res.used}</b> of its ${n} colours are never used, because no pixel lands in those cells.`;
+        if (n < target) body += ` It can't divide ${target} evenly into three, so it only gets ${n}.`;
+      }
+      st.innerHTML = `<b class="head${method !== 'median' ? ' warn' : ''}">${head}</b><span>${body}</span>`;
+    }
+
+    function renderImage() {
+      const d = outData.data, s = srcData.data;
+      if (showOrig || holdOrig) d.set(s);
+      else {
+        const pal = res.pal, pidx = res.pidx;
+        for (let p = 0; p < N; p++) {
+          const c = pal[pidx[p]], i = p * 4;
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        }
+        if (hoverIdx >= 0 && hoverIdx < pal.length) {
+          for (let p = 0; p < N; p++) if (pidx[p] !== hoverIdx) {
+            const i = p * 4; d[i] *= 0.28; d[i + 1] *= 0.28; d[i + 2] *= 0.32;
+          }
+        }
+      }
+      wctx.putImageData(outData, 0, 0);
+      drawImage();
+    }
+    let view = { x: 0, y: 0, w: 1, h: 1 };
+    function drawImage() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = imgCv.clientWidth, ch = imgCv.clientHeight;
+      if (imgCv.width !== Math.round(cw * dpr) || imgCv.height !== Math.round(ch * dpr)) { imgCv.width = Math.round(cw * dpr); imgCv.height = Math.round(ch * dpr); }
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ictx.clearRect(0, 0, cw, ch);
+      const narrow = window.innerWidth <= 860;
+      // Fit the picture clear of the cube panel: either beside it or above it, whichever is bigger.
+      const opts = narrow ? [[12, 12, 16, 16]] : [[30, 306, 44, 90], [30, 30, 44, 300]];
+      let best = null;
+      for (const [l, r, t, b] of opts) {
+        const aw = cw - l - r, ah = ch - t - b, s = Math.max(0.1, Math.min(aw / W, ah / H));
+        if (!best || s > best.s) best = { s, x: l + (aw - W * s) / 2, y: t + (ah - H * s) / 2 };
+      }
+      const sc = best.s, w = W * sc, h = H * sc, x = best.x, y = best.y;
+      view = { x, y, w, h };
+      ictx.save();
+      ictx.shadowColor = 'rgba(124,124,255,0.25)'; ictx.shadowBlur = 40;
+      ictx.fillStyle = '#000';
+      roundRect(ictx, x, y, w, h, 14); ictx.fill();
+      ictx.restore();
+      ictx.save();
+      roundRect(ictx, x, y, w, h, 14); ictx.clip();
+      ictx.imageSmoothingEnabled = sc < 1;
+      ictx.drawImage(work, x, y, w, h);
+      ictx.restore();
+      ictx.strokeStyle = 'rgba(255,255,255,0.1)'; ictx.lineWidth = 1;
+      roundRect(ictx, x + 0.5, y + 0.5, w - 1, h - 1, 14); ictx.stroke();
+      if (showOrig || holdOrig) {
+        ictx.fillStyle = 'rgba(10,10,18,0.7)'; roundRect(ictx, x + 12, y + 12, 86, 24, 8); ictx.fill();
+        ictx.fillStyle = '#ff9fd4'; ictx.font = '600 12px system-ui, sans-serif'; ictx.fillText('ORIGINAL', x + 24, y + 28);
+      }
+    }
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    function renderPalette() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = palCv.clientWidth, ch = palCv.clientHeight;
+      palCv.width = Math.round(cw * dpr); palCv.height = Math.round(ch * dpr);
+      pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pctx.clearRect(0, 0, cw, ch);
+      const idx = res.pal.map((_, i) => i).filter((i) => res.use[i] > 0);
+      const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      idx.sort((a, b) => lum(res.pal[a]) - lum(res.pal[b]));
+      let x = 0;
+      res.palX = [];
+      for (const i of idx) {
+        const w = res.use[i] / N * cw;
+        const c = res.pal[i];
+        pctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+        pctx.fillRect(x, 0, Math.max(w, 0.6), ch);
+        res.palX.push([x, x + w, i]);
+        if (i === hoverIdx) { pctx.strokeStyle = '#fff'; pctx.lineWidth = 2; pctx.strokeRect(x + 1, 1, Math.max(w - 2, 1), ch - 2); }
+        x += w;
+      }
+      const unused = res.pal.length - idx.length;
+      $('palCap').textContent = `palette · ${idx.length} colours · width = share of pixels` + (unused ? ` · ${unused} unused` : '');
+    }
+
+    // ---------- the RGB cube ----------
+    let yaw = 0.6, pitch = 0.32, dragging = false, lastX = 0, lastY = 0;
+    const up = [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+    const e1 = [1 / Math.sqrt(2), -1 / Math.sqrt(2), 0];
+    const e2 = [up[1] * e1[2] - up[2] * e1[1], up[2] * e1[0] - up[0] * e1[2], up[0] * e1[1] - up[1] * e1[0]];
+    let cube = { cx: 0, cy: 0, s: 1 };
+    function proj(r, g, b) {
+      const px = r / 255 - 0.5, py = g / 255 - 0.5, pz = b / 255 - 0.5;
+      let x = px * e1[0] + py * e1[1] + pz * e1[2];
+      let y = px * up[0] + py * up[1] + pz * up[2];
+      let z = px * e2[0] + py * e2[1] + pz * e2[2];
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const x2 = x * cy - z * sy, z2 = x * sy + z * cy;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const y2 = y * cp - z2 * sp, z3 = y * sp + z2 * cp;
+      return [cube.cx + x2 * cube.s, cube.cy - y2 * cube.s, z3];
+    }
+    const EDGES = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    function boxEdges(mn, mx, style, width) {
+      const P = [];
+      for (let i = 0; i < 8; i++) P.push(proj(i & 4 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 1 ? mx[2] : mn[2]));
+      cctx.strokeStyle = style; cctx.lineWidth = width;
+      cctx.beginPath();
+      for (const [a, b] of EDGES) { cctx.moveTo(P[a][0], P[a][1]); cctx.lineTo(P[b][0], P[b][1]); }
+      cctx.stroke();
+    }
+    function drawCube() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = cubeCv.clientWidth, ch = cubeCv.clientHeight;
+      if (cubeCv.width !== Math.round(cw * dpr)) { cubeCv.width = Math.round(cw * dpr); cubeCv.height = Math.round(ch * dpr); }
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cctx.clearRect(0, 0, cw, ch);
+      cube = { cx: cw / 2, cy: ch / 2 + 6, s: Math.min(cw, ch) * 0.56 };
+      boxEdges([0, 0, 0], [255, 255, 255], 'rgba(255,255,255,0.12)', 1);
+      const corners = [[255, 0, 0, 'R'], [0, 255, 0, 'G'], [0, 0, 255, 'B']];
+      cctx.font = '600 10px system-ui, sans-serif';
+      for (const [r, g, b, l] of corners) {
+        const p = proj(r, g, b);
+        cctx.fillStyle = `rgb(${Math.max(r, 90)},${Math.max(g, 90)},${Math.max(b, 120)})`;
+        cctx.fillText(l, p[0] + 4, p[1] + 4);
+      }
+      if (!res) return;
+      const pidx = res.pidx, pal = res.pal;
+      for (const p of sample) {
+        const q = proj(R[p], G[p], B[p]);
+        const dim = hoverIdx >= 0 && pidx[p] !== hoverIdx;
+        cctx.fillStyle = `rgba(${R[p]},${G[p]},${B[p]},${dim ? 0.18 : 0.85})`;
+        cctx.fillRect(q[0] - 1, q[1] - 1, 2, 2);
+      }
+      if (method === 'median' && res.boxes) {
+        for (let i = 0; i < res.boxes.length; i++) {
+          const b = res.boxes[i], c = b.mean;
+          if (i === hoverIdx) continue;
+          boxEdges(b.min, b.max, `rgba(${Math.min(255, c[0] + 60) | 0},${Math.min(255, c[1] + 60) | 0},${Math.min(255, c[2] + 60) | 0},${hoverIdx >= 0 ? 0.25 : 0.6})`, 1);
+        }
+        const L = res.last;
+        if (L && hoverIdx < 0) {
+          boxEdges(res.boxes[L.a].min, res.boxes[L.a].max, 'rgba(255,124,195,0.95)', 1.6);
+          boxEdges(res.boxes[L.b].min, res.boxes[L.b].max, 'rgba(255,124,195,0.95)', 1.6);
+        }
+        if (hoverIdx >= 0 && res.boxes[hoverIdx]) boxEdges(res.boxes[hoverIdx].min, res.boxes[hoverIdx].max, '#fff', 2);
+      } else if (method === 'uniform' && res.lv) {
+        const lv = res.lv;
+        for (let r = 0; r < lv[0]; r++) for (let g = 0; g < lv[1]; g++) for (let b = 0; b < lv[2]; b++) {
+          const i = (r * lv[1] + g) * lv[2] + b;
+          if (i !== hoverIdx && (lv[0] * lv[1] * lv[2] > 64)) continue;
+          const mn = [r * 256 / lv[0], g * 256 / lv[1], b * 256 / lv[2]].map((v) => Math.min(255, v));
+          const mx = [(r + 1) * 256 / lv[0], (g + 1) * 256 / lv[1], (b + 1) * 256 / lv[2]].map((v) => Math.min(255, v - 1));
+          const used = res.use[i] > 0;
+          boxEdges(mn, mx, i === hoverIdx ? '#fff' : used ? 'rgba(124,124,255,0.55)' : 'rgba(255,124,195,0.22)', i === hoverIdx ? 2 : 1);
+        }
+      }
+      for (let i = 0; i < pal.length; i++) {
+        const c = pal[i], q = proj(c[0], c[1], c[2]);
+        const used = res.use[i] > 0;
+        cctx.beginPath();
+        cctx.arc(q[0], q[1], i === hoverIdx ? 6 : pal.length > 64 ? 2.4 : 3.6, 0, Math.PI * 2);
+        cctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+        cctx.fill();
+        cctx.strokeStyle = used ? 'rgba(255,255,255,0.9)' : 'rgba(255,124,195,0.9)';
+        cctx.lineWidth = i === hoverIdx ? 2 : 1;
+        cctx.stroke();
+      }
+    }
+
+    cubeCv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; cubeCv.setPointerCapture(e.pointerId); cubeCv.style.cursor = 'grabbing'; });
+    cubeCv.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      yaw += (e.clientX - lastX) * 0.012;
+      pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    const endDrag = () => { dragging = false; cubeCv.style.cursor = 'grab'; };
+    cubeCv.addEventListener('pointerup', endDrag);
+    cubeCv.addEventListener('pointercancel', endDrag);
+
+    // ---------- hover ----------
+    function setHover(i) {
+      if (i === hoverIdx) return;
+      hoverIdx = i;
+      renderImage(); renderPalette();
+    }
+    imgCv.addEventListener('pointermove', (e) => {
+      if (!res) return;
+      const r = imgCv.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left - view.x) / view.w * W), y = Math.floor((e.clientY - r.top - view.y) / view.h * H);
+      if (x < 0 || y < 0 || x >= W || y >= H) { setHover(-1); return; }
+      setHover(res.pidx[y * W + x]);
+    });
+    imgCv.addEventListener('pointerleave', () => setHover(-1));
+    palCv.addEventListener('pointermove', (e) => {
+      if (!res || !res.palX) return;
+      const x = e.clientX - palCv.getBoundingClientRect().left;
+      const hit = res.palX.find(([a, b]) => x >= a && x < b);
+      setHover(hit ? hit[2] : -1);
+    });
+    palCv.addEventListener('pointerleave', () => setHover(-1));
+
+    // ---------- controls ----------
+    function setPlaying(p) {
+      playing = p;
+      $('play').textContent = p ? 'Pause' : (k >= target ? 'Rebuild' : 'Build');
+    }
+    function setK(nk) {
+      k = Math.max(1, Math.min(256, nk));
+      recompute();
+    }
+    $('play').addEventListener('click', () => {
+      if (playing) { setPlaying(false); describe(); return; }
+      if (k >= target) setK(1);
+      acc = 0; setPlaying(true);
+    });
+    $('step').addEventListener('click', () => {
+      setPlaying(false);
+      setK(k + 1);
+      if (k > target) {
+        const i = KS.findIndex((v) => v >= k);
+        target = KS[i < 0 ? KS.length - 1 : i];
+        $('colours').value = KS.indexOf(target); $('coloursVal').textContent = target;
+      }
+      setPlaying(false);
+    });
+    $('reset').addEventListener('click', () => { setPlaying(false); setK(1); setPlaying(false); });
+    $('colours').addEventListener('input', (e) => {
+      target = KS[+e.target.value];
+      $('coloursVal').textContent = target;
+      if (!playing) setK(target);
+      setPlaying(playing);
+    });
+    $('speed').addEventListener('input', (e) => { $('speedVal').textContent = e.target.value; });
+    for (const b of document.querySelectorAll('#method button')) b.addEventListener('click', () => {
+      for (const o of document.querySelectorAll('#method button')) o.classList.toggle('on', o === b);
+      method = b.dataset.m; hoverIdx = -1;
+      recompute();
+    });
+    function loadScene(name) {
+      scene = name;
+      for (const o of document.querySelectorAll('#scene button')) o.classList.toggle('on', o.dataset.s === name);
+      if (name === 'sunset') sunset(); else if (name === 'marbles') marbles(); else if (name === 'aurora') aurora();
+      ingest();
+      hoverIdx = -1;
+      setPlaying(false);
+      setK(1);
+      acc = 0; setPlaying(true);
+    }
+    for (const b of document.querySelectorAll('#scene button')) b.addEventListener('click', () => {
+      if (b.dataset.s === 'photo') { $('file').click(); return; }
+      loadScene(b.dataset.s);
+    });
+    $('file').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        fromImage(img); URL.revokeObjectURL(url);
+        scene = 'photo';
+        for (const o of document.querySelectorAll('#scene button')) o.classList.toggle('on', o.dataset.s === 'photo');
+        ingest(); hoverIdx = -1; setPlaying(false); setK(1); acc = 0; setPlaying(true);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); $('status').innerHTML = '<b class="head warn">Couldn\'t read that</b><span>Try a JPEG or PNG.</span>'; };
+      img.src = url;
+      e.target.value = '';
+    });
+    $('reseed').addEventListener('click', () => {
+      seed = (seed * 48271 + 17) % 2147483647 || 1;
+      loadScene(scene === 'photo' ? 'sunset' : scene);
+    });
+    $('orig').addEventListener('change', (e) => { showOrig = e.target.checked; renderImage(); });
+    window.addEventListener('keydown', (e) => {
+      if (story.classList.contains('open')) return;
+      if (e.key === 'o' || e.key === 'O') { if (!holdOrig) { holdOrig = true; renderImage(); } }
+      if (e.key === ' ' && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); $('play').click(); }
+    });
+    window.addEventListener('keyup', (e) => { if (e.key === 'o' || e.key === 'O') { holdOrig = false; renderImage(); } });
+    window.addEventListener('resize', () => { if (res) { drawImage(); renderPalette(); } });
+
+    // ---------- loop ----------
+    let prev = performance.now();
+    function frame(now) {
+      const dt = Math.min(100, now - prev); prev = now;
+      if (!dragging) yaw += dt * 0.00018;
+      if (playing) {
+        acc += dt;
+        const sp = +$('speed').value;
+        const interval = Math.max(30, (900 / sp) / Math.sqrt(k));
+        if (acc >= interval) {
+          acc = 0;
+          if (k < target) setK(k + 1);
+          if (k >= target) { setPlaying(false); describe(); }
+        }
+      }
+      drawCube();
+      requestAnimationFrame(frame);
+    }
+
+    loadScene('sunset');
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
