@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Under the Lowest Parabola — Experiment 136</title>
+<meta name="description" content="Felzenszwalb and Huttenlocher's exact Euclidean distance transform: two one-dimensional passes, each row the lower envelope of parabolas, raced against chamfer and city-block scans." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 104px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+  .status span em { font-style: normal; color: #ff9fd4; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; padding: 8px 3px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .race { display: grid; gap: 6px; }
+  .race .rl { display: grid; grid-template-columns: 82px 1fr 46px; align-items: center; gap: 8px; font-size: 0.76rem; color: #9a9ab0; }
+  .race .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden; }
+  .race .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #7c7cff; transition: width 0.25s ease; }
+  .race .rl.me .bar i { background: linear-gradient(90deg, #7c7cff, #ff7cc3); }
+  .race .rl.me { color: #e9e9f0; }
+  .race .num { font-variant-numeric: tabular-nums; text-align: right; color: #c7c7d6; }
+  .racecap { font-size: 0.7rem; color: #77778d; margin-top: 4px; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas#field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .envbox {
+    position: absolute; right: 18px; bottom: 18px; width: 360px; height: 220px;
+    background: rgba(10, 10, 18, 0.66);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; overflow: hidden;
+    pointer-events: none;
+  }
+  .envbox canvas { width: 100%; height: 100%; display: block; }
+  .envbox .cap { position: absolute; left: 12px; top: 9px; right: 12px; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: #77778d; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 86vh; min-height: 560px; }
+    .stage > canvas#field { height: calc(100% - 190px); }
+    .envbox { left: 12px; right: 12px; width: auto; bottom: 12px; height: 170px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Under the Lowest Parabola</h1>
+      <p class="sub">Experiment № 136 · December 7, 2026</p>
+    </div>
+
+    <div class="status" id="status"><b class="head">Exact, every pixel</b><span>How far is each pixel from the nearest white one?</span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="run">Run passes</button>
+        <button class="btn" id="reseed">New scene</button>
+        <button class="btn" id="clear">Clear</button>
+      </div>
+      <p class="seglabel">Method</p>
+      <div class="seg c3" id="method">
+        <button data-m="exact" class="on">Exact (FH)</button>
+        <button data-m="chamfer">Chamfer</button>
+        <button data-m="city">City block</button>
+      </div>
+      <p class="seglabel">Scene</p>
+      <div class="seg c4" id="scene">
+        <button data-s="scatter" class="on">Scatter</button>
+        <button data-s="word">Word</button>
+        <button data-s="lines">Lines</button>
+        <button data-s="rings">Rings</button>
+      </div>
+      <p class="seglabel">Look</p>
+      <div class="seg c3" id="look">
+        <button data-l="contours" class="on">Contours</button>
+        <button data-l="nearest">Nearest</button>
+        <button data-l="glow">Glow</button>
+      </div>
+      <label class="slider">Spacing <input type="range" id="spacing" min="3" max="30" value="9" /> <span class="val" id="spacingVal">9</span></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="5" /> <span class="val" id="speedVal">5</span></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="drift" checked /> Drift contours</label>
+        <label class="check"><input type="checkbox" id="empty" checked /> Emptiest spot</label>
+        <label class="check"><input type="checkbox" id="erase" /> Erase mode</label>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Sites<b id="sSites">0</b></div>
+      <div class="stat">Farthest<b id="sFar">—</b></div>
+      <div class="stat">FH work<b id="sOps">—</b></div>
+      <div class="stat">Brute ×<b class="pk" id="sBrute">—</b></div>
+    </div>
+
+    <div>
+      <div class="race" id="race">
+        <div class="rl" data-m="exact">Exact (FH)<div class="bar"><i></i></div><span class="num">—</span></div>
+        <div class="rl" data-m="chamfer">Chamfer<div class="bar"><i></i></div><span class="num">—</span></div>
+        <div class="rl" data-m="city">City block<div class="bar"><i></i></div><span class="num">—</span></div>
+      </div>
+      <p class="racecap">worst error vs the true distance, in pixels (shorter is better)</p>
+    </div>
+
+    <div class="note">
+      <p><b>Why it's worth knowing.</b> A distance transform tells every pixel how far it is from the nearest marked one. It's behind crisp text at any zoom (signed distance field fonts), growing and shrinking shapes, finding skeletons, keeping robots clear of walls, and the largest empty circle in a map.</p>
+      <p>The old fast methods, Rosenfeld and Pfaltz's 1966 scans and Borgefors' chamfer masks, only step to neighbours, so circles come out as diamonds or octagons. Felzenszwalb and Huttenlocher (2004) made it <b>exact and linear</b>: square distance splits into a vertical part plus a horizontal part, so do columns, then rows. Each row is the <b>lower envelope of parabolas</b>, built in one left-to-right sweep with a stack.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="field"></canvas>
+    <div class="envbox"><canvas id="env"></canvas><p class="cap" id="envCap">one row · its parabolas and their lower envelope</p></div>
+  </div>
+</div>
+
+<p class="hint">Drag to paint sites · shift- or right-drag erases · hover to inspect a row · Space runs · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 136 · The story</p>
+    <h2>Under the Lowest Parabola</h2>
+
+    <h3>Why I picked it</h3>
+    <p>I've leaned on distance fields all through this collection without ever stopping to build one properly. The sphere tracer reads them from formulas; the Voronoi page measures to every seed. But when the shape is a picture, a scribble or a word, there's no formula, just pixels, and somebody has to work out the distance for each of them. I'd always assumed the honest answer was slow and the fast answer was a bit wrong. Felzenszwalb and Huttenlocher's paper is the one that showed me neither is true, and the trick it uses is so small I wanted to see it drawn.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>The first pass looks broken. Every column only knows about its own sites, so the picture turns into horizontal stripes, distances measured straight up or down and nothing else. Then the row pass sweeps down and the stripes melt into perfect rings. The inset shows why: every pixel in the row sprouts a parabola sitting on its vertical distance, and the answer is just whichever parabola is lowest. Most of them never touch the bottom. The stack keeps only the ones that do, and throws the rest away the moment a newer parabola passes underneath. I also like flipping to City block on the Word scene and watching every letter grow diamond-shaped armour.</p>
+
+    <h3>Something you might take away</h3>
+    <p>When a problem in two dimensions looks hard, check whether the thing you're measuring splits into one part per direction. Squared distance does: the sideways part plus the up-and-down part. Once it does, you can solve all the columns, then all the rows, and the hard 2-D problem becomes many easy 1-D ones. And when the 1-D step is "take the minimum of a lot of curves", don't evaluate them all; keep the envelope, because most curves never matter.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+
+  // ---- Under the Lowest Parabola ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+    const field = $('field'), fctx = field.getContext('2d');
+    const env = $('env'), ectx = env.getContext('2d');
+    const off = document.createElement('canvas'), octx = off.getContext('2d');
+
+    const INF = Infinity;
+    let W = 0, H = 0, N = 0, cell = 3, cssW = 0, cssH = 0, dpr = 1;
+    let site = new Uint8Array(0);
+    let siteCount = 0;
+    let img = null, px = null;
+    let R = null;            // results per method
+    let maxD = 1, farIdx = -1;
+    let method = 'exact', look = 'contours', scene = 'scatter';
+    let anim = null;         // { phase: 1|2, pos }
+    let hover = null;        // { x, y } in grid cells
+    let inspectRow = -1;
+    let phase = 0, dirty = true, envDirty = true;
+    let wordIdx = 0;
+    const WORDS = ['far', 'near', 'edge', 'gap', 'void'];
+
+    // ---------- the 1-D lower envelope (Felzenszwalb & Huttenlocher) ----------
+    let ops = 0;
+    let vBuf = new Int32Array(1), zBuf = new Float64Array(2);
+    function ensureBuf(n) {
+      if (vBuf.length < n) { vBuf = new Int32Array(n); zBuf = new Float64Array(n + 1); }
+    }
+    // f: input (Infinity = no parabola). Writes d (squared distance) and arg (which q).
+    // Returns k = index of the last parabola on the envelope (-1 if none).
+    function dt1d(f, n, d, arg, v, z) {
+      let k = -1;
+      for (let q = 0; q < n; q++) {
+        const fq = f[q];
+        if (fq === INF) continue;
+        if (k < 0) { k = 0; v[0] = q; z[0] = -INF; z[1] = INF; continue; }
+        let s;
+        for (;;) {
+          ops++;
+          const p = v[k];
+          s = ((fq + q * q) - (f[p] + p * p)) / (2 * q - 2 * p);
+          if (s <= z[k]) k--; else break;
+        }
+        k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+      }
+      if (k < 0) {
+        for (let q = 0; q < n; q++) { d[q] = INF; arg[q] = -1; }
+        return -1;
+      }
+      let j = 0;
+      for (let q = 0; q < n; q++) {
+        while (z[j + 1] < q) { j++; ops++; }
+        ops++;
+        const p = v[j];
+        d[q] = (q - p) * (q - p) + f[p];
+        arg[q] = p;
+      }
+      return k;
+    }
+
+    function exactDT() {
+      ops = 0;
+      const G = new Float64Array(N), NR = new Int32Array(N);
+      const s1 = new Float32Array(N), fin = new Float32Array(N), lab = new Int32Array(N);
+      const n = Math.max(W, H);
+      ensureBuf(n);
+      const f = new Float64Array(n), d = new Float64Array(n), a = new Int32Array(n);
+      // pass 1: columns
+      for (let x = 0; x < W; x++) {
+        for (let y = 0; y < H; y++) f[y] = site[y * W + x] ? 0 : INF;
+        dt1d(f, H, d, a, vBuf, zBuf);
+        for (let y = 0; y < H; y++) { const i = y * W + x; G[i] = d[y]; NR[i] = a[y]; s1[i] = Math.sqrt(d[y]); }
+      }
+      // pass 2: rows
+      for (let y = 0; y < H; y++) {
+        const row = y * W;
+        for (let x = 0; x < W; x++) f[x] = G[row + x];
+        dt1d(f, W, d, a, vBuf, zBuf);
+        for (let x = 0; x < W; x++) {
+          fin[row + x] = Math.sqrt(d[x]);
+          const q = a[x];
+          lab[row + x] = q < 0 ? -1 : NR[row + q] * W + q;
+        }
+      }
+      return { s1, fin, lab, G, ops };
+    }
+
+    // two raster scans with a 3x3 mask; diag = Infinity gives the city-block metric
+    function chamferDT(diag) {
+      const d = new Float32Array(N).fill(INF), lab = new Int32Array(N).fill(-1);
+      for (let i = 0; i < N; i++) if (site[i]) { d[i] = 0; lab[i] = i; }
+      const relax = (i, j, w) => { const c = d[j] + w; if (c < d[i]) { d[i] = c; lab[i] = lab[j]; } };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (d[i] === 0) continue;
+        if (x > 0) relax(i, i - 1, 1);
+        if (y > 0) {
+          relax(i, i - W, 1);
+          if (diag !== INF) { if (x > 0) relax(i, i - W - 1, diag); if (x < W - 1) relax(i, i - W + 1, diag); }
+        }
+      }
+      const s1 = d.slice();
+      for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x; if (d[i] === 0) continue;
+        if (x < W - 1) relax(i, i + 1, 1);
+        if (y < H - 1) {
+          relax(i, i + W, 1);
+          if (diag !== INF) { if (x < W - 1) relax(i, i + W + 1, diag); if (x > 0) relax(i, i + W - 1, diag); }
+        }
+      }
+      return { s1, fin: d, lab, ops: N * 8 };
+    }
+
+    function recompute() {
+      siteCount = 0;
+      for (let i = 0; i < N; i++) siteCount += site[i];
+      const ex = exactDT();
+      R = { exact: ex, chamfer: chamferDT(Math.SQRT2), city: chamferDT(INF) };
+      maxD = 1; farIdx = -1;
+      for (let i = 0; i < N; i++) { const v = ex.fin[i]; if (v !== INF && v > maxD) { maxD = v; farIdx = i; } }
+      for (const m of ['chamfer', 'city']) {
+        const r = R[m]; let worst = 0, sum = 0, cnt = 0;
+        for (let i = 0; i < N; i++) {
+          const e = ex.fin[i]; if (e === INF) continue;
+          const err = Math.abs(r.fin[i] - e); if (err > worst) worst = err; sum += err; cnt++;
+        }
+        r.worst = worst; r.mean = cnt ? sum / cnt : 0;
+      }
+      R.exact.worst = 0; R.exact.mean = 0;
+      updateStats();
+      dirty = true; envDirty = true;
+    }
+
+    // ---------- scenes ----------
+    const rand = (a, b) => a + Math.random() * (b - a);
+    function stamp(cx, cy, r, val) {
+      const r2 = r * r + 0.5;
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+        if (y < 0 || y >= H) continue;
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+          if (x < 0 || x >= W) continue;
+          if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2) site[y * W + x] = val;
+        }
+      }
+    }
+    function line(x0, y0, x1, y1, r, val) {
+      const len = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+      const steps = Math.ceil(len * 2);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        stamp(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), r, val);
+      }
+    }
+    function buildScene(name) {
+      site.fill(0);
+      const m = Math.min(W, H);
+      if (name === 'scatter') {
+        const n = Math.round(rand(26, 46));
+        for (let k = 0; k < n; k++) {
+          const x = Math.floor(rand(0.04, 0.96) * W), y = Math.floor(rand(0.05, 0.95) * H);
+          site[y * W + x] = 1;
+        }
+      } else if (name === 'lines') {
+        const n = Math.round(rand(5, 8));
+        for (let k = 0; k < n; k++) {
+          const cx = rand(0.1, 0.9) * W, cy = rand(0.1, 0.9) * H, a = rand(0, Math.PI), L = rand(0.12, 0.35) * m;
+          line(cx - Math.cos(a) * L, cy - Math.sin(a) * L, cx + Math.cos(a) * L, cy + Math.sin(a) * L, 0, 1);
+        }
+      } else if (name === 'rings') {
+        const n = Math.round(rand(3, 6));
+        for (let k = 0; k < n; k++) {
+          const cx = rand(0.15, 0.85) * W, cy = rand(0.15, 0.85) * H, r = rand(0.05, 0.18) * m;
+          const steps = Math.ceil(2 * Math.PI * r * 2);
+          for (let s = 0; s < steps; s++) {
+            const a = (s / steps) * 2 * Math.PI;
+            const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+            if (x >= 0 && x < W && y >= 0 && y < H) site[y * W + x] = 1;
+          }
+        }
+        // and a few loose points for the rings to argue with
+        for (let k = 0; k < 6; k++) site[Math.floor(rand(0.05, 0.95) * H) * W + Math.floor(rand(0.05, 0.95) * W)] = 1;
+      } else if (name === 'word') {
+        const word = WORDS[wordIdx++ % WORDS.length];
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d');
+        let size = H * 0.5;
+        x.font = `800 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        const tw = x.measureText(word).width;
+        if (tw > W * 0.8) { size *= (W * 0.8) / tw; x.font = `800 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; }
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+        x.fillText(word, W / 2, H / 2);
+        const a = x.getImageData(0, 0, W, H).data;
+        const inside = (i) => a[i * 4 + 3] > 127;
+        for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) {
+          const i = yy * W + xx;
+          if (inside(i) && (!inside(i - 1) || !inside(i + 1) || !inside(i - W) || !inside(i + W))) site[i] = 1;
+        }
+      }
+      anim = null;
+      recompute();
+      setStatus();
+    }
+
+    // ---------- sizing ----------
+    function resize() {
+      const r = field.getBoundingClientRect();
+      cssW = Math.max(200, r.width); cssH = Math.max(200, r.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      field.width = Math.round(cssW * dpr); field.height = Math.round(cssH * dpr);
+      const er = env.getBoundingClientRect();
+      env.width = Math.round(er.width * dpr); env.height = Math.round(er.height * dpr);
+      cell = Math.max(3, Math.sqrt((cssW * cssH) / 130000));
+      const nW = Math.max(40, Math.floor(cssW / cell)), nH = Math.max(40, Math.floor(cssH / cell));
+      if (nW === W && nH === H) { dirty = true; envDirty = true; return; }
+      const old = site, oW = W, oH = H;
+      W = nW; H = nH; N = W * H;
+      site = new Uint8Array(N);
+      off.width = W; off.height = H;
+      img = octx.createImageData(W, H);
+      px = new Uint32Array(img.data.buffer);
+      if (oW > 0) {
+        let any = false;
+        for (let y = 0; y < oH; y++) for (let x = 0; x < oW; x++) if (old[y * oW + x]) {
+          any = true;
+          const nx = Math.min(W - 1, Math.round(x * W / oW)), ny = Math.min(H - 1, Math.round(y * H / oH));
+          site[ny * W + nx] = 1;
+        }
+        if (any) { anim = null; recompute(); setStatus(); return; }
+      }
+      buildScene(scene);
+    }
+
+    // ---------- colour ----------
+    const LUT = 1024;
+    const lr = new Float32Array(LUT), lg = new Float32Array(LUT), lb = new Float32Array(LUT);
+    (function buildLut() {
+      const stops = [[0, 255, 124, 195], [0.3, 124, 124, 255], [0.7, 38, 34, 112], [1, 12, 10, 30]];
+      for (let i = 0; i < LUT; i++) {
+        const t = i / (LUT - 1);
+        let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+        const a = stops[k], b = stops[k + 1], u = (t - a[0]) / (b[0] - a[0]);
+        lr[i] = a[1] + (b[1] - a[1]) * u; lg[i] = a[2] + (b[2] - a[2]) * u; lb[i] = a[3] + (b[3] - a[3]) * u;
+      }
+    })();
+    const PAL = [[124, 124, 255], [255, 124, 195], [124, 216, 255], [179, 136, 255], [255, 179, 124], [124, 255, 196], [220, 140, 255], [255, 140, 150]];
+    function hashCol(i) { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return PAL[(h >>> 0) % PAL.length]; }
+    const pack = (r, g, b) => (255 << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
+    const UNKNOWN = pack(9, 9, 16), SITE = pack(245, 242, 255);
+
+    function render() {
+      if (!R) return;
+      const r = R[method];
+      const spacing = +$('spacing').value;
+      const scale = (LUT - 1) / Math.max(8, maxD);
+      const ph = phase;
+      const isExact = method === 'exact';
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (site[i]) { px[i] = SITE; continue; }
+          let v, final = true;
+          if (anim) {
+            if (isExact) {
+              if (anim.phase === 1) { if (x < anim.pos) { v = r.s1[i]; final = false; } else v = INF; }
+              else { if (y < anim.pos) v = r.fin[i]; else { v = r.s1[i]; final = false; } }
+            } else {
+              if (anim.phase === 1) { if (y < anim.pos) { v = r.s1[i]; final = false; } else v = INF; }
+              else { if (y >= anim.pos) v = r.fin[i]; else { v = r.s1[i]; final = false; } }
+            }
+          } else v = r.fin[i];
+          if (v === INF) { px[i] = UNKNOWN; continue; }
+          const li = Math.min(LUT - 1, (v * scale) | 0);
+          let cr = lr[li], cg = lg[li], cb = lb[li];
+          const band = ((v - ph) % spacing + spacing) % spacing;
+          if (look === 'contours') {
+            const ln = band < 1 ? 1 - band : 0;
+            const shade = 0.55 + 0.45 * (band / spacing);
+            cr = cr * shade + ln * 120; cg = cg * shade + ln * 110; cb = cb * shade + ln * 140;
+          } else if (look === 'nearest' && final && r.lab[i] >= 0) {
+            const c = hashCol(r.lab[i]);
+            const t = 1 - Math.min(1, v / maxD);
+            const shade = (0.25 + 0.75 * t) * (0.8 + 0.2 * (band / spacing));
+            cr = c[0] * shade; cg = c[1] * shade; cb = c[2] * shade;
+            const l = r.lab[i];
+            if ((x < W - 1 && r.lab[i + 1] !== l) || (y < H - 1 && r.lab[i + W] !== l)) { cr = 240; cg = 235; cb = 255; }
+          } else if (look === 'glow') {
+            const w = 0.82 + 0.18 * Math.sin((v - ph) * (6.2832 / spacing));
+            cr *= w; cg *= w; cb *= w;
+          } else {
+            cr *= 0.6; cg *= 0.6; cb *= 0.6;
+          }
+          if (!final) { cr *= 0.85; cg *= 0.85; cb *= 0.95; }
+          px[i] = pack(cr > 255 ? 255 : cr, cg > 255 ? 255 : cg, cb > 255 ? 255 : cb);
+        }
+      }
+      octx.putImageData(img, 0, 0);
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.fillStyle = '#05050a';
+      fctx.fillRect(0, 0, field.width, field.height);
+      fctx.imageSmoothingEnabled = true;
+      const s = cell * dpr;
+      fctx.drawImage(off, 0, 0, W * s, H * s);
+
+      // overlays
+      fctx.save();
+      fctx.scale(s, s);
+      if (siteCount > 0 && siteCount < 120) {
+        fctx.fillStyle = '#fff';
+        for (let i = 0; i < N; i++) if (site[i]) {
+          fctx.beginPath(); fctx.arc(i % W + 0.5, ((i / W) | 0) + 0.5, 1.4, 0, 6.2832); fctx.fill();
+        }
+      }
+      const lw = 1 / s;
+      // the line being worked on / inspected
+      const lineInfo = currentLine();
+      if (lineInfo) {
+        fctx.strokeStyle = 'rgba(255,255,255,0.55)'; fctx.lineWidth = 1.5 * lw;
+        fctx.setLineDash([4 * lw, 4 * lw]);
+        fctx.beginPath();
+        if (lineInfo.kind === 'col') { fctx.moveTo(lineInfo.idx + 0.5, 0); fctx.lineTo(lineInfo.idx + 0.5, H); }
+        else { fctx.moveTo(0, lineInfo.idx + 0.5); fctx.lineTo(W, lineInfo.idx + 0.5); }
+        fctx.stroke(); fctx.setLineDash([]);
+      }
+      if (!anim && $('empty').checked && farIdx >= 0) {
+        const fx = farIdx % W + 0.5, fy = ((farIdx / W) | 0) + 0.5;
+        fctx.strokeStyle = 'rgba(255,159,212,0.9)'; fctx.lineWidth = 2 * lw;
+        fctx.setLineDash([6 * lw, 5 * lw]);
+        fctx.beginPath(); fctx.arc(fx, fy, maxD, 0, 6.2832); fctx.stroke();
+        fctx.setLineDash([]);
+        fctx.fillStyle = '#ff9fd4'; fctx.beginPath(); fctx.arc(fx, fy, 3 * lw * dpr, 0, 6.2832); fctx.fill();
+      }
+      if (hover && !anim) {
+        const i = hover.y * W + hover.x, l = r.lab[i];
+        if (l >= 0) {
+          const ex = R.exact.lab[i];
+          if (ex >= 0 && ex !== l) {
+            fctx.strokeStyle = 'rgba(124,124,255,0.85)'; fctx.lineWidth = 1.5 * lw;
+            fctx.beginPath(); fctx.moveTo(hover.x + 0.5, hover.y + 0.5); fctx.lineTo(ex % W + 0.5, ((ex / W) | 0) + 0.5); fctx.stroke();
+          }
+          fctx.strokeStyle = '#fff'; fctx.lineWidth = 2 * lw;
+          fctx.beginPath(); fctx.moveTo(hover.x + 0.5, hover.y + 0.5); fctx.lineTo(l % W + 0.5, ((l / W) | 0) + 0.5); fctx.stroke();
+          fctx.fillStyle = '#fff';
+          fctx.beginPath(); fctx.arc(hover.x + 0.5, hover.y + 0.5, 2.5 * lw * dpr, 0, 6.2832); fctx.fill();
+        }
+      }
+      fctx.restore();
+    }
+
+    function currentLine() {
+      if (anim) {
+        if (method === 'exact') {
+          return anim.phase === 1 ? { kind: 'col', idx: Math.min(W - 1, Math.floor(anim.pos)) } : { kind: 'row', idx: Math.min(H - 1, Math.floor(anim.pos)) };
+        }
+        return { kind: 'row', idx: Math.max(0, Math.min(H - 1, Math.floor(anim.pos))) };
+      }
+      if (inspectRow >= 0 && inspectRow < H) return { kind: 'row', idx: inspectRow };
+      return null;
+    }
+
+    // ---------- the envelope inset ----------
+    function drawEnv() {
+      const w = env.width, h = env.height;
+      ectx.setTransform(1, 0, 0, 1, 0, 0);
+      ectx.clearRect(0, 0, w, h);
+      if (!R) return;
+      const L = currentLine();
+      const cap = $('envCap');
+      if (!L) { cap.textContent = 'hover the field to inspect a row'; return; }
+      const padL = 12 * dpr, padR = 12 * dpr, padT = 30 * dpr, padB = 22 * dpr;
+      const n = L.kind === 'col' ? H : W;
+      const X = (q) => padL + (q / Math.max(1, n - 1)) * (w - padL - padR);
+      ectx.font = `${10 * dpr}px ui-sans-serif, system-ui, sans-serif`;
+      ectx.fillStyle = 'rgba(255,255,255,0.35)';
+
+      if (method !== 'exact' && !(anim && method === 'exact')) {
+        // compare a row: true distance vs this method
+        const y = L.idx, ex = R.exact.fin, me = (anim && anim.phase === 1) ? R[method].s1 : R[method].fin;
+        let top = 1;
+        for (let x = 0; x < W; x++) { const a = ex[y * W + x], b = me[y * W + x]; if (a !== INF && a > top) top = a; if (b !== INF && b > top) top = b; }
+        top *= 1.1;
+        const Y = (v) => h - padB - (v / top) * (h - padT - padB);
+        cap.textContent = `row ${y} · ${method === 'city' ? 'city block' : 'chamfer'} (pink) vs the true distance (violet)`;
+        ectx.fillStyle = 'rgba(255,124,195,0.18)';
+        ectx.beginPath();
+        let started = false;
+        for (let x = 0; x < W; x++) { const b = me[y * W + x]; if (b === INF) continue; if (!started) { ectx.moveTo(X(x), Y(b)); started = true; } else ectx.lineTo(X(x), Y(b)); }
+        for (let x = W - 1; x >= 0; x--) { const a = ex[y * W + x]; if (a === INF || me[y * W + x] === INF) continue; ectx.lineTo(X(x), Y(a)); }
+        ectx.closePath(); ectx.fill();
+        const plot = (arr, col, lw) => {
+          ectx.strokeStyle = col; ectx.lineWidth = lw * dpr; ectx.beginPath();
+          let st = false;
+          for (let x = 0; x < W; x++) { const v = arr[y * W + x]; if (v === INF) { st = false; continue; } if (!st) { ectx.moveTo(X(x), Y(v)); st = true; } else ectx.lineTo(X(x), Y(v)); }
+          ectx.stroke();
+        };
+        plot(ex, 'rgba(124,124,255,0.95)', 1.5);
+        plot(me, '#ff7cc3', 2);
+        ectx.fillStyle = 'rgba(255,255,255,0.35)';
+        ectx.fillText('x along the row →', padL, h - 7 * dpr);
+        return;
+      }
+
+      // exact: build the 1-D problem for this line and its envelope
+      const f = new Float64Array(n), d = new Float64Array(n), a = new Int32Array(n);
+      const v = new Int32Array(n), z = new Float64Array(n + 1);
+      if (L.kind === 'col') { for (let y = 0; y < H; y++) f[y] = site[y * W + L.idx] ? 0 : INF; }
+      else { const G = R.exact.G; for (let x = 0; x < W; x++) f[x] = G[L.idx * W + x]; }
+      const saveOps = ops;
+      const k = dt1d(f, n, d, a, v, z);
+      ops = saveOps;
+      let parab = 0; for (let q = 0; q < n; q++) if (f[q] !== INF) parab++;
+      const word = L.kind === 'col' ? `column ${L.idx}` : `row ${L.idx}`;
+      if (k < 0) {
+        cap.textContent = `${word} · no parabolas`;
+        ectx.fillStyle = 'rgba(255,255,255,0.45)';
+        ectx.fillText(L.kind === 'col' ? 'no site in this column: everything stays ∞ until the row pass' : 'nothing to measure from yet', padL, h / 2);
+        return;
+      }
+      cap.textContent = `${word} · ${parab} parabola${parab === 1 ? '' : 's'}, ${k + 1} on the lower envelope`;
+      let top = 4;
+      for (let q = 0; q < n; q++) if (d[q] > top) top = d[q];
+      top *= 1.15;
+      const Y = (val) => h - padB - (val / top) * (h - padT - padB);
+      // every parabola, faint
+      ectx.strokeStyle = 'rgba(124,124,255,0.16)'; ectx.lineWidth = 1 * dpr;
+      ectx.beginPath();
+      for (let q = 0; q < n; q++) {
+        const fq = f[q]; if (fq === INF || fq >= top) continue;
+        const rr = Math.sqrt(top - fq), x0 = Math.max(0, q - rr), x1 = Math.min(n - 1, q + rr);
+        const steps = 22;
+        for (let s = 0; s <= steps; s++) {
+          const x = x0 + (x1 - x0) * s / steps, yv = fq + (x - q) * (x - q);
+          if (s === 0) ectx.moveTo(X(x), Y(yv)); else ectx.lineTo(X(x), Y(yv));
+        }
+      }
+      ectx.stroke();
+      // the envelope pieces
+      for (let j = 0; j <= k; j++) {
+        const q = v[j], fq = f[q];
+        const x0 = Math.max(0, z[j]), x1 = Math.min(n - 1, z[j + 1]);
+        if (x1 < x0) continue;
+        ectx.strokeStyle = j % 2 ? '#ff7cc3' : '#9d9dff'; ectx.lineWidth = 2.4 * dpr;
+        ectx.beginPath();
+        const steps = Math.max(4, Math.ceil((x1 - x0) / 2));
+        for (let s = 0; s <= steps; s++) {
+          const x = x0 + (x1 - x0) * s / steps, yv = fq + (x - q) * (x - q);
+          if (s === 0) ectx.moveTo(X(x), Y(yv)); else ectx.lineTo(X(x), Y(yv));
+        }
+        ectx.stroke();
+        if (fq < top) { ectx.fillStyle = j % 2 ? '#ff7cc3' : '#9d9dff'; ectx.beginPath(); ectx.arc(X(q), Y(fq), 2.6 * dpr, 0, 6.2832); ectx.fill(); }
+      }
+      // breakpoints between envelope pieces
+      ectx.strokeStyle = 'rgba(255,255,255,0.4)'; ectx.lineWidth = 1 * dpr;
+      ectx.beginPath();
+      for (let j = 1; j <= k; j++) { const zx = z[j]; if (zx < 0 || zx > n - 1) continue; ectx.moveTo(X(zx), h - padB); ectx.lineTo(X(zx), h - padB + 5 * dpr); }
+      ectx.stroke();
+      ectx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ectx.beginPath(); ectx.moveTo(padL, h - padB + 0.5); ectx.lineTo(w - padR, h - padB + 0.5); ectx.stroke();
+      // hovered position
+      if (hover && !anim && L.kind === 'row') {
+        const x = hover.x, yv = d[x];
+        ectx.strokeStyle = 'rgba(255,255,255,0.7)'; ectx.setLineDash([3 * dpr, 3 * dpr]);
+        ectx.beginPath(); ectx.moveTo(X(x), h - padB); ectx.lineTo(X(x), Y(Math.min(yv, top))); ectx.stroke(); ectx.setLineDash([]);
+        ectx.fillStyle = '#fff'; ectx.beginPath(); ectx.arc(X(x), Y(Math.min(yv, top)), 3 * dpr, 0, 6.2832); ectx.fill();
+      }
+      ectx.fillStyle = 'rgba(255,255,255,0.35)';
+      ectx.fillText(L.kind === 'col' ? 'y down the column →  height = distance²' : 'x along the row →  height = distance²', padL, h - 7 * dpr);
+    }
+
+    // ---------- status & stats ----------
+    const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'G' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
+    function updateStats() {
+      $('sSites').textContent = fmt(siteCount);
+      $('sFar').textContent = farIdx >= 0 ? maxD.toFixed(1) : '—';
+      $('sOps').textContent = siteCount ? fmt(R.exact.ops) : '—';
+      $('sBrute').textContent = siteCount ? Math.max(1, Math.round((N * siteCount) / Math.max(1, R.exact.ops))) + '×' : '—';
+      const worstMax = Math.max(0.01, R.city.worst, R.chamfer.worst);
+      for (const el of document.querySelectorAll('#race .rl')) {
+        const m = el.dataset.m, r = R[m];
+        el.classList.toggle('me', m === method);
+        el.querySelector('i').style.width = siteCount ? (100 * r.worst / worstMax).toFixed(1) + '%' : '0%';
+        el.querySelector('.num').textContent = siteCount ? r.worst.toFixed(2) : '—';
+      }
+    }
+    function setStatus(head, body, warn) {
+      const st = $('status');
+      if (!head) {
+        if (!siteCount) { head = 'Nothing to measure from'; body = 'Drag on the field to paint some sites, or pick a scene.'; warn = true; }
+        else if (hover && R) {
+          const i = hover.y * W + hover.x, e = R.exact.fin[i], m = R[method].fin[i];
+          head = `Pixel (${hover.x}, ${hover.y})`;
+          body = `<b>${e.toFixed(2)}</b> pixels from its nearest site.`;
+          if (method !== 'exact') {
+            const diff = m - e;
+            body += ` ${method === 'city' ? 'City block' : 'Chamfer'} says <b>${m.toFixed(2)}</b>` + (Math.abs(diff) > 0.005 ? ` — <em>${diff > 0 ? '+' : ''}${diff.toFixed(2)} off</em>.` : ', spot on.');
+          } else body += ' The inset shows this row: the dot sits on the lowest parabola.';
+        } else if (method === 'exact') {
+          head = 'Exact, every pixel';
+          body = `Columns first, then rows. Each row is the lower envelope of one parabola per pixel. <b>${fmt(R.exact.ops)}</b> steps; checking every site from every pixel would take <b>${fmt(N * siteCount)}</b>.`;
+        } else if (method === 'chamfer') {
+          head = 'Chamfer, Borgefors 1986';
+          body = `Two raster scans with a 3×3 mask, stepping 1 sideways and √2 diagonally. Fast, but circles come out as octagons: worst error <em>${R.chamfer.worst.toFixed(2)}</em> px.`;
+        } else {
+          head = 'City block, Rosenfeld & Pfaltz 1966';
+          body = `The same two scans with only up, down, left and right steps. Every circle becomes a diamond: worst error <em>${R.city.worst.toFixed(2)}</em> px.`;
+        }
+      }
+      st.innerHTML = `<b class="head${warn ? ' warn' : ''}">${head}</b><span>${body}</span>`;
+    }
+    function animStatus() {
+      if (!anim) return;
+      if (method === 'exact') {
+        if (anim.phase === 1) setStatus('Pass 1 · columns', 'Each column only knows its own sites, so the field is <b>horizontal stripes</b>: distance straight up or down, nothing else. Columns with no site stay dark.');
+        else setStatus('Pass 2 · rows', 'Each pixel in a row raises a parabola on top of its column distance². The true distance² is <b>whichever parabola is lowest</b>. Watch the stripes melt into rings.');
+      } else {
+        const nm = method === 'city' ? 'City block' : 'Chamfer';
+        if (anim.phase === 1) setStatus(`${nm} · forward scan`, 'Top-left to bottom-right: each pixel takes the best of its already-visited neighbours plus one step. Distance only flows <b>down and right</b> so far.');
+        else setStatus(`${nm} · backward scan`, 'Bottom-right back to top-left, borrowing from the other neighbours. Two scans and it\'s done, but only along the steps the mask allows.');
+      }
+    }
+
+    // ---------- animation ----------
+    function startRun() {
+      if (!siteCount) return;
+      anim = { phase: 1, pos: 0 };
+      animStatus();
+    }
+    function stepAnim(dt) {
+      if (!anim) return;
+      const sp = +$('speed').value;
+      const rate = (0.08 + sp * sp * 0.012) * dt; // fraction of the pass per frame
+      if (method === 'exact') {
+        anim.pos += rate * (anim.phase === 1 ? W : H);
+        const lim = anim.phase === 1 ? W : H;
+        if (anim.pos >= lim) {
+          if (anim.phase === 1) { anim.phase = 2; anim.pos = 0; animStatus(); }
+          else { anim = null; setStatus(); }
+        }
+      } else {
+        if (anim.phase === 1) {
+          anim.pos += rate * H;
+          if (anim.pos >= H) { anim.phase = 2; anim.pos = H; animStatus(); }
+        } else {
+          anim.pos -= rate * H;
+          if (anim.pos <= 0) { anim = null; setStatus(); }
+        }
+      }
+      dirty = true; envDirty = true;
+    }
+
+    // ---------- input ----------
+    let painting = false, paintVal = 1, last = null, pending = false;
+    function toCell(e) {
+      const r = field.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+      if (x < 0 || y < 0 || x >= W || y >= H) return null;
+      return { x, y };
+    }
+    field.addEventListener('contextmenu', (e) => e.preventDefault());
+    field.addEventListener('pointerdown', (e) => {
+      const c = toCell(e); if (!c) return;
+      painting = true; field.setPointerCapture(e.pointerId);
+      paintVal = (e.shiftKey || e.button === 2 || $('erase').checked) ? 0 : 1;
+      anim = null;
+      paintAt(c, c);
+      last = c;
+    });
+    field.addEventListener('pointermove', (e) => {
+      const c = toCell(e);
+      if (painting && c) { paintAt(last || c, c); last = c; }
+      if (c) { hover = c; inspectRow = c.y; } else hover = null;
+      if (!painting && !anim) setStatus();
+      dirty = true; envDirty = true;
+    });
+    const endPaint = () => { painting = false; last = null; };
+    field.addEventListener('pointerup', endPaint);
+    field.addEventListener('pointercancel', endPaint);
+    field.addEventListener('pointerleave', () => { hover = null; if (!anim) setStatus(); dirty = true; envDirty = true; });
+    function paintAt(a, b) {
+      const r = paintVal ? 0.8 : 4.5;
+      line(a.x, a.y, b.x, b.y, r, paintVal);
+      pending = true;
+    }
+
+    function segment(id, key, fn) {
+      for (const b of document.querySelectorAll(`#${id} button`)) b.addEventListener('click', () => {
+        for (const o of document.querySelectorAll(`#${id} button`)) o.classList.toggle('on', o === b);
+        fn(b.dataset[key]);
+      });
+    }
+    segment('method', 'm', (m) => { method = m; anim = null; updateStats(); setStatus(); dirty = true; envDirty = true; });
+    segment('look', 'l', (l) => { look = l; dirty = true; });
+    segment('scene', 's', (s) => { scene = s; buildScene(s); });
+    $('reseed').addEventListener('click', () => buildScene(scene));
+    $('clear').addEventListener('click', () => { site.fill(0); anim = null; recompute(); setStatus(); });
+    $('run').addEventListener('click', startRun);
+    for (const id of ['spacing', 'speed']) {
+      const el = $(id), out = $(id + 'Val');
+      el.addEventListener('input', () => { out.textContent = el.value; dirty = true; });
+    }
+    $('empty').addEventListener('change', () => { dirty = true; });
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+      if (e.key.toLowerCase() === 'h') $('ui').classList.toggle('hidden');
+      if (e.key === 'Escape') story.classList.remove('open');
+      if (e.key === ' ') { e.preventDefault(); startRun(); }
+    });
+    window.addEventListener('resize', resize);
+
+    // ---------- loop ----------
+    let lastT = performance.now();
+    function frame(t) {
+      const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+      if (pending) { pending = false; recompute(); setStatus(); }
+      if (anim) stepAnim(dt);
+      if ($('drift').checked && look !== 'nearest') { phase += dt * 3; dirty = true; }
+      if (dirty) { dirty = false; render(); }
+      if (envDirty) { envDirty = false; drawEnv(); }
+      requestAnimationFrame(frame);
+    }
+    resize();
+    inspectRow = Math.floor(H / 2);
+    envDirty = true;
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
