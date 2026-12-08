@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Snip Off an Ear — Experiment 137</title>
+<meta name="description" content="Ear clipping (Meisters, 1975): every simple polygon has two ears, so snipping one triangle at a time triangulates any shape. Three ways to pick the ear, the dual tree, and Fisk's three-colour proof that n/3 guards watch any gallery." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 104px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.ok { color: #8dffd0; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; padding: 8px 3px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .race { display: grid; gap: 6px; }
+  .race .rl { display: grid; grid-template-columns: 64px 1fr 44px 58px; align-items: center; gap: 8px; font-size: 0.76rem; color: #9a9ab0; }
+  .race .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden; }
+  .race .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #7c7cff; transition: width 0.25s ease; }
+  .race .rl.me .bar i { background: linear-gradient(90deg, #7c7cff, #ff7cc3); }
+  .race .rl.me { color: #e9e9f0; }
+  .race .num { font-variant-numeric: tabular-nums; text-align: right; color: #c7c7d6; }
+  .race .num.t { color: #8d8da3; }
+  .racecap { font-size: 0.7rem; color: #77778d; margin-top: 4px; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .stage > canvas.grab { cursor: grab; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 480px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Snip Off an Ear</h1>
+      <p class="sub">Experiment № 137 · December 8, 2026</p>
+    </div>
+
+    <div class="status" id="status"><b class="head">Every polygon has an ear</b><span>Find a corner whose triangle is empty, snip it off, repeat.</span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="run">Pause</button>
+        <button class="btn" id="step">Step</button>
+        <button class="btn" id="fresh">New shape</button>
+      </div>
+      <p class="seglabel">Shape</p>
+      <div class="seg c4" id="shape">
+        <button data-s="blob" class="on">Blob</button>
+        <button data-s="star">Star</button>
+        <button data-s="spiral">Spiral</button>
+        <button data-s="comb">Comb</button>
+      </div>
+      <p class="seglabel">Which ear to snip</p>
+      <div class="seg c3" id="strategy">
+        <button data-k="sweep" class="on">Next in line</button>
+        <button data-k="random">Random</button>
+        <button data-k="fattest">Fattest</button>
+      </div>
+      <label class="slider">Corners <input type="range" id="corners" min="8" max="120" step="2" value="40" /> <span class="val" id="cornersVal">40</span></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="5" /> <span class="val" id="speedVal">5</span></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="showTests" checked /> Show tests</label>
+        <label class="check"><input type="checkbox" id="dual" /> Dual tree</label>
+        <label class="check"><input type="checkbox" id="guards" checked /> Guards</label>
+        <label class="check"><input type="checkbox" id="shatter" /> Shatter</label>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Corners<b id="sN">0</b></div>
+      <div class="stat">Snipped<b id="sT">0</b></div>
+      <div class="stat">Ear tests<b id="sTests">0</b></div>
+      <div class="stat">Thinnest<b class="pk" id="sMin">—</b></div>
+    </div>
+
+    <div>
+      <div class="race" id="race">
+        <div class="rl" data-k="sweep">In line<div class="bar"><i></i></div><span class="num">—</span><span class="num t">—</span></div>
+        <div class="rl" data-k="random">Random<div class="bar"><i></i></div><span class="num">—</span><span class="num t">—</span></div>
+        <div class="rl" data-k="fattest">Fattest<div class="bar"><i></i></div><span class="num">—</span><span class="num t">—</span></div>
+      </div>
+      <p class="racecap">same shape, each rule: thinnest angle (longer is better) · ear tests</p>
+    </div>
+
+    <div class="note">
+      <p><b>Why it's worth knowing.</b> Graphics cards only draw triangles, so every filled shape on your screen, every letter outline and map country and game level floor, gets cut into triangles first. Ear clipping is the method most libraries reach for: short, robust, no fancy data structures.</p>
+      <p>An <b>ear</b> is a convex corner whose triangle contains no other corner. Gary Meisters proved in 1975 that every simple polygon with more than three corners has <b>at least two</b> non-overlapping ears. Snip one off and what's left is still a simple polygon, so it has ears too. After n&minus;2 snips you're done. Steve Fisk then used the result to prove the <b>art gallery theorem</b>: colour the corners with three colours, and the rarest colour gives &lfloor;n/3&rfloor; guards that see every wall.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="field"></canvas>
+  </div>
+</div>
+
+<p class="hint">Drag on empty space to draw your own polygon · drag a corner to move it · Space runs · S steps · N new shape · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 137 · The story</p>
+    <h2>Snip Off an Ear</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Yesterday's page was all about pixels, and I wanted to get back to clean geometry. I've already built a Delaunay triangulation here, but that one starts from a cloud of points and doesn't care about any outline. A polygon is different. It has an inside and an outside, and the triangles have to stay inside. Ear clipping is how most real software handles that, and the reason it works is a two-page theorem I've always liked: there's always an ear. I wanted to see what that promise looks like when you lean on it a hundred times in a row.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>Watching it fail. Most of the tests are rejections: a corner that bends inward, or a nice-looking corner with some far-off vertex poking into its triangle. The pink ring shows you who's in the way. On the Spiral it can circle the whole shape before it finds one, and then the ears start coming one after another along the outer edge. I also like switching to Fattest on the Star and watching the slivers go away, and then turning on Guards on the Comb. Each tooth hides its far corners from every other tooth, so each needs a guard of its own, and the three-colour trick covers them all without anyone thinking about sightlines.</p>
+
+    <h3>Something you might take away</h3>
+    <p>"This always exists" can be an algorithm. Meisters didn't give a clever construction, he just proved an ear is always there, and since snipping one leaves a smaller polygon of the same kind, that's enough: look until you find it, then do it again. When you can show the thing you need always exists and the problem gets smaller each time, you can just keep looking. And the guard proof is a nice bonus: three colours, no geometry, and every triangle gets a guard in one of its corners.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+
+  // ---- Snip Off an Ear ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+    const cv = $('field'), ctx = cv.getContext('2d');
+
+    let cssW = 0, cssH = 0, dpr = 1;
+    let poly = [];               // [{x,y}] in CSS px, positively oriented
+    let shape = 'blob', strategy = 'sweep';
+    let running = true, speed = 5;
+    let clipper = null;
+    let seed = 1;
+    let lastEvent = null, lastEventAt = 0;
+    let drawing = null;          // freehand points while drawing
+    let dragIdx = -1;
+    let hoverIdx = -1;
+    let shatterAmt = 0;
+    let statusAt = 0;
+    let colours = null, guardColour = -1, guardCount = 0;
+    let warnUntil = 0;
+
+    // ---------- small helpers ----------
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    function signedArea(P) {
+      let s = 0;
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a.x * b.y - b.x * a.y; }
+      return s / 2;
+    }
+    function triMinAngle(a, b, c) {
+      const ang = (p, q, r) => {
+        const ux = q.x - p.x, uy = q.y - p.y, vx = r.x - p.x, vy = r.y - p.y;
+        const d = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+        if (d < 1e-12) return 0;
+        return Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / d)));
+      };
+      return Math.min(ang(a, b, c), ang(b, c, a), ang(c, a, b)) * 180 / Math.PI;
+    }
+    function segsCross(a, b, c, d) {
+      const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+      const on = (p, q, r) => Math.min(p.x, q.x) - 1e-9 <= r.x && r.x <= Math.max(p.x, q.x) + 1e-9 &&
+                              Math.min(p.y, q.y) - 1e-9 <= r.y && r.y <= Math.max(p.y, q.y) + 1e-9;
+      if (Math.abs(d1) < 1e-9 && on(c, d, a)) return true;
+      if (Math.abs(d2) < 1e-9 && on(c, d, b)) return true;
+      if (Math.abs(d3) < 1e-9 && on(a, b, c)) return true;
+      if (Math.abs(d4) < 1e-9 && on(a, b, d)) return true;
+      return false;
+    }
+    // Does any edge touching vertex k cross a non-adjacent edge?
+    function edgesOkAround(P, k) {
+      const n = P.length;
+      for (const e of [(k - 1 + n) % n, k]) {
+        const a = P[e], b = P[(e + 1) % n];
+        for (let f = 0; f < n; f++) {
+          if (f === e || f === (e + 1) % n || (f + 1) % n === e) continue;
+          if (segsCross(a, b, P[f], P[(f + 1) % n])) return false;
+        }
+      }
+      return true;
+    }
+    function isSimple(P) {
+      const n = P.length;
+      if (n < 3) return false;
+      for (let e = 0; e < n; e++) {
+        const a = P[e], b = P[(e + 1) % n];
+        if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return false;
+        for (let f = e + 2; f < n; f++) {
+          if (e === 0 && f === n - 1) continue;
+          if (segsCross(a, b, P[f], P[(f + 1) % n])) return false;
+        }
+      }
+      return true;
+    }
+    function orient(P) { if (signedArea(P) < 0) P.reverse(); return P; }
+
+    // ---------- the ear clipper ----------
+    // Each step() performs exactly one ear test (and clips when a rule says so).
+    function makeClipper(V, rule, sd) {
+      const n = V.length;
+      const rem = [];
+      for (let i = 0; i < n; i++) rem.push(i);
+      const tris = [], dual = [], edgeTri = new Map();
+      const rng = mulberry32(sd);
+      let tests = 0, checks = 0, k = 0, fails = 0, order = null, optr = 0, scan = 0, best = null;
+      let done = n < 3, minAng = Infinity;
+
+      function test(ri) {
+        const L = rem.length;
+        const p = rem[(ri - 1 + L) % L], i = rem[ri], q = rem[(ri + 1) % L];
+        tests++;
+        const P = V[p], I = V[i], Q = V[q];
+        if (cross(P, I, Q) <= 1e-9) return { ri, p, i, q, ear: false, reason: 'reflex' };
+        for (const j of rem) {
+          if (j === p || j === i || j === q) continue;
+          const X = V[j];
+          checks++;
+          if ((X.x === P.x && X.y === P.y) || (X.x === I.x && X.y === I.y) || (X.x === Q.x && X.y === Q.y)) continue;
+          if (cross(P, I, X) >= -1e-9 && cross(I, Q, X) >= -1e-9 && cross(Q, P, X) >= -1e-9) {
+            return { ri, p, i, q, ear: false, reason: 'blocked', by: j };
+          }
+        }
+        return { ri, p, i, q, ear: true, quality: triMinAngle(P, I, Q) };
+      }
+      function clip(ri, forced) {
+        const L = rem.length;
+        const p = rem[(ri - 1 + L) % L], i = rem[ri], q = rem[(ri + 1) % L];
+        const t = tris.length;
+        const tri = { v: [p, i, q], tip: i, order: t, born: performance.now(), forced: !!forced };
+        tris.push(tri);
+        if (!forced) minAng = Math.min(minAng, triMinAngle(V[p], V[i], V[q]));
+        for (const [a, b] of [[p, i], [i, q], [q, p]]) {
+          const key = a < b ? a * 100000 + b : b * 100000 + a;
+          if (edgeTri.has(key)) dual.push([edgeTri.get(key), t]);
+          else edgeTri.set(key, t);
+        }
+        rem.splice(ri, 1);
+        return tri;
+      }
+      function force() {
+        let bi = 0, bc = -Infinity;
+        const L = rem.length;
+        for (let r = 0; r < L; r++) {
+          const c = cross(V[rem[(r - 1 + L) % L]], V[rem[r]], V[rem[(r + 1) % L]]);
+          if (c > bc) { bc = c; bi = r; }
+        }
+        return clip(bi, true);
+      }
+      function step() {
+        if (done) return null;
+        const L = rem.length;
+        if (L === 3) {
+          const r = { ri: 1, p: rem[0], i: rem[1], q: rem[2], ear: true, final: true };
+          tests++;
+          r.clipped = clip(1, false);
+          done = true;
+          return r;
+        }
+        let r;
+        if (rule === 'sweep') {
+          if (k >= L) k = 0;
+          r = test(k);
+          if (r.ear) { r.clipped = clip(k); fails = 0; if (k >= rem.length) k = 0; }
+          else { k = (k + 1) % L; if (++fails >= L) { r.clipped = force(); r.forced = true; fails = 0; k = 0; } }
+        } else if (rule === 'random') {
+          if (!order) {
+            order = [];
+            for (let a = 0; a < L; a++) order.push(a);
+            for (let a = L - 1; a > 0; a--) { const b = Math.floor(rng() * (a + 1)); const tmp = order[a]; order[a] = order[b]; order[b] = tmp; }
+            optr = 0;
+          }
+          r = test(order[optr++]);
+          if (r.ear) { r.clipped = clip(r.ri); order = null; }
+          else if (optr >= L) { r.clipped = force(); r.forced = true; order = null; }
+        } else {
+          if (scan === 0) best = null;
+          r = test(scan);
+          r.scan = true;
+          if (r.ear && (!best || r.quality > best.quality)) best = { ri: scan, quality: r.quality };
+          scan++;
+          if (scan >= L) {
+            scan = 0;
+            if (best) { r.clipped = clip(best.ri); r.best = true; }
+            else { r.clipped = force(); r.forced = true; }
+          }
+        }
+        return r;
+      }
+      return {
+        step, rem, tris, dual,
+        get tests() { return tests; }, get checks() { return checks; },
+        get done() { return done; }, get minAng() { return minAng; },
+      };
+    }
+
+    // Fisk's 3-colouring: walk the dual tree, each neighbour triangle's new corner gets the missing colour.
+    function threeColour(n, tris, dual) {
+      const col = new Int8Array(n).fill(-1);
+      if (!tris.length) return null;
+      const adj = tris.map(() => []);
+      for (const [a, b] of dual) { adj[a].push(b); adj[b].push(a); }
+      const seen = new Uint8Array(tris.length);
+      const [a0, b0, c0] = tris[0].v;
+      col[a0] = 0; col[b0] = 1; col[c0] = 2;
+      const queue = [0]; seen[0] = 1;
+      while (queue.length) {
+        const t = queue.shift();
+        for (const u of adj[t]) {
+          if (seen[u]) continue;
+          seen[u] = 1;
+          const vs = tris[u].v;
+          let sum = 0, missing = -1;
+          for (const v of vs) { if (col[v] >= 0) sum += col[v]; else missing = v; }
+          if (missing >= 0) col[missing] = 3 - sum;
+          queue.push(u);
+        }
+      }
+      return col;
+    }
+
+    // ---------- shapes ----------
+    function makeShape(kind, n, sd) {
+      const rng = mulberry32(sd * 7919 + 13);
+      const cx = cssW / 2, cy = cssH / 2;
+      const R = Math.min(cssW, cssH) * 0.42;
+      const P = [];
+      if (kind === 'blob') {
+        const ph = [rng() * 6.28, rng() * 6.28, rng() * 6.28, rng() * 6.28];
+        const amp = [0.22, 0.14, 0.09, 0.06].map((a) => a * (0.6 + rng() * 0.8));
+        for (let i = 0; i < n; i++) {
+          const th = (i + (rng() - 0.5) * 0.7) / n * Math.PI * 2;
+          let r = 0.62 + amp[0] * Math.sin(2 * th + ph[0]) + amp[1] * Math.sin(3 * th + ph[1]) + amp[2] * Math.sin(5 * th + ph[2]) + amp[3] * Math.sin(8 * th + ph[3]);
+          r += (rng() - 0.5) * 0.28;
+          r = Math.max(0.16, Math.min(1, r));
+          P.push({ x: cx + Math.cos(th) * R * r, y: cy + Math.sin(th) * R * r });
+        }
+      } else if (kind === 'star') {
+        const m = Math.max(4, Math.round(n / 2));
+        const rot = rng() * Math.PI;
+        for (let i = 0; i < m * 2; i++) {
+          const th = rot + (i + (rng() - 0.5) * 0.35) / (m * 2) * Math.PI * 2;
+          const r = i % 2 === 0 ? 0.72 + rng() * 0.28 : 0.18 + rng() * 0.3;
+          P.push({ x: cx + Math.cos(th) * R * r, y: cy + Math.sin(th) * R * r });
+        }
+      } else if (kind === 'spiral') {
+        const turns = 1.6 + rng() * 0.9;
+        const m = Math.max(Math.ceil(turns * 10), Math.round(n / 2));
+        const tMax = turns * Math.PI * 2, rot = rng() * Math.PI * 2;
+        const r0 = 0.2, gap = (1 - r0) / turns;
+        const w = gap * 0.26;
+        const at = (t, off) => {
+          const r = (r0 + (1 - r0 - w) * t / tMax + off) * R;
+          return { x: cx + Math.cos(t + rot) * r, y: cy + Math.sin(t + rot) * r };
+        };
+        for (let i = 0; i < m; i++) P.push(at(i / (m - 1) * tMax, w));
+        for (let i = m - 1; i >= 0; i--) P.push(at(i / (m - 1) * tMax, -w));
+      } else {
+        const k = Math.max(2, Math.min(30, Math.round(n / 4)));
+        const x0 = cx - R * 1.1, x1 = cx + R * 1.1;
+        const yb = cy + R * 0.75, yBase = cy + R * 0.35;
+        const span = (x1 - x0) / k;
+        const teeth = [];
+        for (let t = 0; t < k; t++) {
+          const a = t === 0 ? x0 : x0 + t * span + span * (0.12 + rng() * 0.1);
+          const b = t === k - 1 ? x1 : x0 + (t + 1) * span - span * (0.12 + rng() * 0.1);
+          teeth.push({ a, b, top: cy - R * (0.35 + rng() * 0.6) });
+        }
+        P.push({ x: x0, y: yb }, { x: x1, y: yb });
+        for (let t = k - 1; t >= 0; t--) {
+          P.push({ x: teeth[t].b, y: teeth[t].top }, { x: teeth[t].a, y: teeth[t].top });
+          if (t > 0) P.push({ x: teeth[t].a, y: yBase }, { x: teeth[t - 1].b, y: yBase });
+        }
+      }
+      return orient(P);
+    }
+
+    // ---------- state resets ----------
+    function restart(keepCompare) {
+      clipper = makeClipper(poly, strategy, seed);
+      lastEvent = null;
+      colours = null; guardColour = -1; guardCount = 0;
+      if (!keepCompare) compare();
+      setStatus('Every polygon has an ear', poly.length + ' corners. Find a corner whose triangle is empty, snip it off, repeat ' + Math.max(0, poly.length - 2) + ' times.', '');
+      updateStats(true);
+    }
+    function newShape() {
+      seed = (Math.random() * 1e9) | 0;
+      poly = makeShape(shape, +$('corners').value, seed);
+      restart();
+    }
+
+    // ---------- comparison of the three rules ----------
+    function compare() {
+      const res = {};
+      for (const k of ['sweep', 'random', 'fattest']) {
+        const c = makeClipper(poly, k, seed);
+        let guard = 0;
+        while (!c.done && guard++ < 2e6) c.step();
+        res[k] = { ang: isFinite(c.minAng) ? c.minAng : 0, tests: c.tests };
+      }
+      const maxA = Math.max(1, ...Object.values(res).map((r) => r.ang));
+      document.querySelectorAll('#race .rl').forEach((row) => {
+        const r = res[row.dataset.k];
+        row.classList.toggle('me', row.dataset.k === strategy);
+        row.querySelector('i').style.width = (r.ang / maxA * 100).toFixed(1) + '%';
+        const nums = row.querySelectorAll('.num');
+        nums[0].textContent = r.ang.toFixed(1) + '°';
+        nums[1].textContent = r.tests.toLocaleString();
+      });
+    }
+
+    // ---------- status & stats ----------
+    function setStatus(head, body, cls) {
+      const s = $('status');
+      s.innerHTML = '<b class="head ' + (cls || '') + '">' + head + '</b><span>' + body + '</span>';
+    }
+    let lastStats = '';
+    function updateStats(force) {
+      const n = poly.length;
+      const key = n + '|' + clipper.tris.length + '|' + clipper.tests + '|' + clipper.minAng;
+      if (!force && key === lastStats) return;
+      lastStats = key;
+      $('sN').textContent = n;
+      $('sT').textContent = clipper.tris.length + '/' + Math.max(0, n - 2);
+      $('sTests').textContent = clipper.tests.toLocaleString();
+      $('sMin').textContent = isFinite(clipper.minAng) ? clipper.minAng.toFixed(1) + '°' : '—';
+    }
+    function narrate(r, now) {
+      if (now < warnUntil) return;
+      if (!r) return;
+      if (clipper.done) {
+        const n = poly.length;
+        let body = '<b>' + (n - 2) + '</b> triangles from <b>' + n + '</b> corners, after <b>' + clipper.tests.toLocaleString() + '</b> ear tests.';
+        if (colours) body += ' Three colours on the corners; the rarest gives <b>' + guardCount + '</b> guard' + (guardCount === 1 ? '' : 's') + ' (&lfloor;n/3&rfloor; = ' + Math.floor(n / 3) + '), one in a corner of every triangle.';
+        setStatus('Done: n &minus; 2 snips', body, 'ok');
+        return;
+      }
+      if (now - statusAt < 90) return;
+      statusAt = now;
+      const left = clipper.rem.length;
+      if (r.clipped && r.forced) {
+        setStatus('Nothing clean left', 'A degenerate (straight) corner; snipping the flattest one to keep going.', 'warn');
+      } else if (r.clipped && r.best) {
+        setStatus('Snip the fattest', 'Checked every corner; corner <b>' + r.clipped.tip + '</b> made the least skinny ear. ' + left + ' corners left.', 'ok');
+      } else if (r.clipped) {
+        setStatus('Ear at corner ' + r.i, 'Convex, and no other corner inside its triangle. Snip! Diagonal <b>' + r.p + '–' + r.q + '</b> becomes the new edge. ' + left + ' corners left.', 'ok');
+      } else if (r.reason === 'reflex') {
+        setStatus('Corner ' + r.i + ' bends inward', 'A reflex corner can never be an ear: its triangle would lie outside the shape.', '');
+      } else if (r.reason === 'blocked') {
+        setStatus('Corner ' + r.i + ' is blocked', 'It turns the right way, but corner <b>' + r.by + '</b> sits inside its triangle, so the cut would slice through the shape.', 'warn');
+      } else if (r.ear && r.scan) {
+        setStatus('Corner ' + r.i + ' is an ear', 'Thinnest angle <b>' + r.quality.toFixed(1) + '°</b>. Still checking the rest before choosing.', '');
+      }
+    }
+
+    // ---------- run loop ----------
+    const RATES = [1.5, 3, 6, 12, 24, 50, 120, 400, 1500, 8000];
+    let acc = 0, lastT = performance.now();
+    function advance(count, now) {
+      let r = null;
+      for (let s = 0; s < count && !clipper.done; s++) r = clipper.step() || r;
+      if (r) { lastEvent = r; lastEventAt = now; }
+      if (clipper.done && !colours) {
+        colours = threeColour(poly.length, clipper.tris, clipper.dual);
+        if (colours) {
+          const cnt = [0, 0, 0];
+          for (const c of colours) if (c >= 0) cnt[c]++;
+          guardColour = cnt.indexOf(Math.min(...cnt));
+          guardCount = cnt[guardColour];
+        }
+        if (running) setRunLabel();
+      }
+      if (r) narrate(r, now);
+      updateStats();
+    }
+    function setRunLabel() {
+      $('run').textContent = clipper && clipper.done ? 'Again' : (running ? 'Pause' : 'Run');
+    }
+
+    // ---------- drawing ----------
+    const STOPS = [[124, 124, 255], [167, 124, 255], [255, 124, 195], [255, 176, 140], [124, 216, 255]];
+    function palette(t) {
+      t = Math.max(0, Math.min(1, t)) * (STOPS.length - 1);
+      const i = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i;
+      const a = STOPS[i], b = STOPS[i + 1];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    }
+    const GUARD_RGB = [[124, 124, 255], [255, 124, 195], [124, 255, 208]];
+    const easeOutBack = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+    function draw(now) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#05050a';
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // soft dot grid
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      for (let x = 20; x < cssW; x += 32) for (let y = 20; y < cssH; y += 32) ctx.fillRect(x, y, 1.2, 1.2);
+
+      const n = poly.length;
+      if (n >= 3) {
+        let gx = 0, gy = 0;
+        for (const p of poly) { gx += p.x; gy += p.y; }
+        gx /= n; gy /= n;
+
+        // ghost of the original outline
+        ctx.beginPath();
+        poly.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(124,124,255,0.045)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const tris = clipper.tris;
+        const total = Math.max(1, n - 2);
+        const offs = [];
+        const lit = colours && $('guards').checked;
+        for (const t of tris) {
+          const [a, b, c] = t.v.map((i) => poly[i]);
+          const mx = (a.x + b.x + c.x) / 3, my = (a.y + b.y + c.y) / 3;
+          const ox = (mx - gx) * 0.09 * shatterAmt, oy = (my - gy) * 0.09 * shatterAmt;
+          offs.push([mx + ox, my + oy]);
+          const age = Math.min(1, (now - t.born) / 380);
+          const s = easeOutBack(age);
+          const tip = poly[t.tip];
+          const tx = (p) => tip.x + (p.x - tip.x) * s + ox, ty = (p) => tip.y + (p.y - tip.y) * s + oy;
+          ctx.beginPath();
+          ctx.moveTo(tx(a), ty(a)); ctx.lineTo(tx(b), ty(b)); ctx.lineTo(tx(c), ty(c)); ctx.closePath();
+          if (lit) {
+            const gv = t.v.find((v) => colours[v] === guardColour);
+            const G = gv !== undefined ? poly[gv] : a;
+            const reach = Math.max(Math.hypot(a.x - G.x, a.y - G.y), Math.hypot(b.x - G.x, b.y - G.y), Math.hypot(c.x - G.x, c.y - G.y)) + 1;
+            const grd = ctx.createRadialGradient(G.x + ox, G.y + oy, 0, G.x + ox, G.y + oy, reach);
+            const [r, g, bl] = GUARD_RGB[guardColour];
+            grd.addColorStop(0, 'rgba(' + r + ',' + g + ',' + bl + ',0.85)');
+            grd.addColorStop(1, 'rgba(' + r + ',' + g + ',' + bl + ',0.12)');
+            ctx.fillStyle = grd;
+          } else {
+            const [r, g, bl] = palette(t.order / total);
+            const flash = 1 - age;
+            ctx.fillStyle = 'rgba(' + (r + (255 - r) * flash * 0.6 | 0) + ',' + (g + (255 - g) * flash * 0.6 | 0) + ',' + (bl + (255 - bl) * flash * 0.6 | 0) + ',' + (0.5 + 0.15 * ((t.order * 0.618) % 1)).toFixed(3) + ')';
+          }
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(5,5,10,0.85)';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+
+        // what's left of the polygon
+        const rem = clipper.rem;
+        if (!clipper.done && rem.length >= 3) {
+          ctx.beginPath();
+          rem.forEach((i, k) => (k ? ctx.lineTo(poly[i].x, poly[i].y) : ctx.moveTo(poly[i].x, poly[i].y)));
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(233,233,240,0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          const L = rem.length;
+          for (let k = 0; k < L; k++) {
+            const p = poly[rem[(k - 1 + L) % L]], c = poly[rem[k]], q = poly[rem[(k + 1) % L]];
+            const reflex = cross(p, c, q) <= 0;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, reflex ? 2.6 : 2, 0, Math.PI * 2);
+            ctx.fillStyle = reflex ? '#ff7cc3' : 'rgba(233,233,240,0.8)';
+            ctx.fill();
+          }
+        }
+
+        // the most recent ear test
+        const ev = lastEvent;
+        const showTests = $('showTests').checked;
+        if (ev && showTests && !clipper.done && now - lastEventAt < 1200) {
+          const fade = Math.max(0, 1 - (now - lastEventAt) / 1200);
+          const P = poly[ev.p], I = poly[ev.i], Q = poly[ev.q];
+          const good = ev.ear;
+          const col = good ? '141,255,208' : (ev.reason === 'reflex' ? '255,176,140' : '255,124,156');
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(P.x, P.y); ctx.lineTo(I.x, I.y); ctx.lineTo(Q.x, Q.y); ctx.closePath();
+          ctx.fillStyle = 'rgba(' + col + ',' + (0.14 * fade).toFixed(3) + ')';
+          ctx.fill();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = 'rgba(' + col + ',' + (0.95 * fade).toFixed(3) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(I.x, I.y, 6, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(' + col + ',' + fade.toFixed(3) + ')';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          label(I, String(ev.i), 'rgba(' + col + ',' + fade.toFixed(3) + ')');
+          if (ev.reason === 'blocked') {
+            const B = poly[ev.by];
+            const pulse = 8 + 3 * Math.sin(now / 90);
+            ctx.beginPath();
+            ctx.arc(B.x, B.y, pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,124,195,' + fade.toFixed(3) + ')';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            label(B, String(ev.by), 'rgba(255,124,195,' + fade.toFixed(3) + ')');
+          }
+          ctx.restore();
+        }
+
+        // dual tree
+        if ($('dual').checked && offs.length > 1) {
+          ctx.strokeStyle = 'rgba(255,214,140,0.75)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (const [a, b] of clipper.dual) { ctx.moveTo(offs[a][0], offs[a][1]); ctx.lineTo(offs[b][0], offs[b][1]); }
+          ctx.stroke();
+          ctx.fillStyle = '#ffd68c';
+          for (const o of offs) { ctx.beginPath(); ctx.arc(o[0], o[1], 2.2, 0, Math.PI * 2); ctx.fill(); }
+        }
+
+        // three colours + guards
+        if (lit) {
+          for (let i = 0; i < n; i++) {
+            if (colours[i] < 0) continue;
+            const p = poly[i];
+            const [r, g, b] = GUARD_RGB[colours[i]];
+            if (colours[i] === guardColour) {
+              const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 22);
+              glow.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',0.6)');
+              glow.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+              ctx.fillStyle = glow;
+              ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fff';
+              ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+              ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+
+        // hovered / dragged corner
+        const hi = dragIdx >= 0 ? dragIdx : hoverIdx;
+        if (hi >= 0 && hi < n) {
+          ctx.beginPath();
+          ctx.arc(poly[hi].x, poly[hi].y, 8, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(124,124,255,0.9)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // freehand outline in progress
+      if (drawing && drawing.length > 1) {
+        ctx.beginPath();
+        drawing.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.strokeStyle = 'rgba(255,124,195,0.9)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        const a = drawing[0], b = drawing[drawing.length - 1];
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y);
+        ctx.strokeStyle = 'rgba(255,124,195,0.35)';
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    function label(p, txt, colour) {
+      ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillStyle = colour;
+      ctx.fillText(txt, p.x + 9, p.y - 9);
+    }
+
+    function frame(now) {
+      const dt = Math.min(100, now - lastT);
+      lastT = now;
+      if (running && !clipper.done && !drawing && dragIdx < 0) {
+        acc += RATES[speed - 1] * dt / 1000;
+        const c = Math.floor(acc);
+        if (c > 0) { acc -= c; advance(c, now); }
+      }
+      const target = $('shatter').checked ? 1 : 0;
+      shatterAmt += (target - shatterAmt) * Math.min(1, dt / 160);
+      draw(now);
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- sizing ----------
+    function resize() {
+      const r = stage.getBoundingClientRect();
+      const nw = Math.max(200, r.width), nh = Math.max(200, r.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cssW && poly.length) {
+        const s = Math.min(nw / cssW, nh / cssH);
+        for (const p of poly) { p.x = nw / 2 + (p.x - cssW / 2) * s; p.y = nh / 2 + (p.y - cssH / 2) * s; }
+      }
+      cssW = nw; cssH = nh;
+      cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+    }
+
+    // ---------- pointer: draw a polygon, or drag a corner ----------
+    function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function nearest(p, rad) {
+      let bi = -1, bd = rad;
+      poly.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; bi = i; } });
+      return bi;
+    }
+    function rdp(pts, eps) {
+      if (pts.length < 3) return pts.slice();
+      const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+      const stack = [[0, pts.length - 1]];
+      while (stack.length) {
+        const [a, b] = stack.pop();
+        let bi = -1, bd = eps;
+        const A = pts[a], B = pts[b], len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+        for (let i = a + 1; i < b; i++) {
+          const d = Math.abs(cross(A, B, pts[i])) / len;
+          if (d > bd) { bd = d; bi = i; }
+        }
+        if (bi >= 0) { keep[bi] = 1; stack.push([a, bi], [bi, b]); }
+      }
+      return pts.filter((_, i) => keep[i]);
+    }
+    function warn(head, body) { setStatus(head, body, 'warn'); warnUntil = performance.now() + 2600; }
+    function finishDrawing() {
+      let pts = drawing;
+      drawing = null;
+      if (!pts || pts.length < 4) return;
+      while (pts.length > 3 && Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y) < 10) pts.pop();
+      let eps = 2.5, out = rdp(pts, eps);
+      while (out.length > 160) { eps *= 1.4; out = rdp(pts, eps); }
+      if (out.length < 3 || Math.abs(signedArea(out)) < 600) { warn('Too small to cut', 'Drag a bigger loop to make a polygon.'); return; }
+      if (!isSimple(out)) { warn('Your outline crossed itself', 'A simple polygon can\'t cross its own edges, so it has no inside to cut up. Try again without crossing.'); return; }
+      poly = orient(out);
+      document.querySelectorAll('#shape button').forEach((b) => b.classList.remove('on'));
+      shape = 'drawn';
+      restart();
+      running = true; setRunLabel();
+    }
+    cv.addEventListener('pointerdown', (e) => {
+      const p = pos(e);
+      cv.setPointerCapture(e.pointerId);
+      const hit = nearest(p, e.pointerType === 'touch' ? 20 : 12);
+      if (hit >= 0) { dragIdx = hit; cv.classList.add('grab'); }
+      else drawing = [p];
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const p = pos(e);
+      if (dragIdx >= 0) {
+        const old = poly[dragIdx];
+        poly[dragIdx] = { x: Math.max(4, Math.min(cssW - 4, p.x)), y: Math.max(4, Math.min(cssH - 4, p.y)) };
+        if (!edgesOkAround(poly, dragIdx)) poly[dragIdx] = old;
+        else {
+          if (signedArea(poly) < 0) { poly.reverse(); dragIdx = poly.length - 1 - dragIdx; }
+          restart(true);
+        }
+      } else if (drawing) {
+        const last = drawing[drawing.length - 1];
+        if (Math.hypot(p.x - last.x, p.y - last.y) > 5) drawing.push(p);
+      } else {
+        hoverIdx = nearest(p, 12);
+        cv.classList.toggle('grab', hoverIdx >= 0);
+      }
+    });
+    const endPointer = () => {
+      if (dragIdx >= 0) { dragIdx = -1; cv.classList.remove('grab'); restart(); }
+      else if (drawing) finishDrawing();
+    };
+    cv.addEventListener('pointerup', endPointer);
+    cv.addEventListener('pointercancel', () => { drawing = null; if (dragIdx >= 0) { dragIdx = -1; restart(); } });
+    cv.addEventListener('pointerleave', () => { hoverIdx = -1; });
+
+    // ---------- controls ----------
+    function toggleRun() {
+      if (clipper.done) { restart(true); running = true; }
+      else running = !running;
+      setRunLabel();
+    }
+    function stepOnce() {
+      if (clipper.done) restart(true);
+      running = false; setRunLabel();
+      advance(1, performance.now());
+    }
+    $('run').addEventListener('click', toggleRun);
+    $('step').addEventListener('click', stepOnce);
+    $('fresh').addEventListener('click', () => {
+      if (shape === 'drawn') { shape = 'blob'; document.querySelector('#shape [data-s="blob"]').classList.add('on'); }
+      newShape(); running = true; setRunLabel();
+    });
+    document.querySelectorAll('#shape button').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('#shape button').forEach((x) => x.classList.toggle('on', x === b));
+      shape = b.dataset.s;
+      newShape(); running = true; setRunLabel();
+    }));
+    document.querySelectorAll('#strategy button').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('#strategy button').forEach((x) => x.classList.toggle('on', x === b));
+      strategy = b.dataset.k;
+      restart(true);
+      document.querySelectorAll('#race .rl').forEach((row) => row.classList.toggle('me', row.dataset.k === strategy));
+      running = true; setRunLabel();
+    }));
+    $('corners').addEventListener('input', (e) => {
+      $('cornersVal').textContent = e.target.value;
+      if (shape === 'drawn') { shape = 'blob'; document.querySelector('#shape [data-s="blob"]').classList.add('on'); }
+      poly = makeShape(shape, +e.target.value, seed);
+      restart();
+      running = true; setRunLabel();
+    });
+    $('speed').addEventListener('input', (e) => { speed = +e.target.value; $('speedVal').textContent = speed; });
+    $('guards').addEventListener('change', () => { if (clipper.done) narrate({}, performance.now()); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+      if (e.key === 'Escape') { story.classList.remove('open'); return; }
+      if (story.classList.contains('open')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'h') $('ui').classList.toggle('hidden');
+      else if (e.key === ' ') { e.preventDefault(); toggleRun(); }
+      else if (k === 's') stepOnce();
+      else if (k === 'n') $('fresh').click();
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { resize(); }, 60);
+    });
+
+    resize();
+    newShape();
+    setRunLabel();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
