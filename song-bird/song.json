@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "First Light from Roman",
+  "title": "A Pocket Full of Acorns",
   "mood": {
-    "label": "Uneasy calm",
-    "score": -0.08,
-    "summary": "Uneasy calm (46): a Pakistani strike on Afghan soldiers, deadly clashes in Baidoa, rain flooding Gaza's camps and a threat to Ukraine aid, set against 100-plus states pledging to uphold the rules of war, a Mexican wage rise and the Roman Space Telescope's first images.",
+    "label": "Uneasy",
+    "score": -0.16,
+    "summary": "Uneasy (42): Houthi missiles struck Riyadh, new US sanctions hit Iran, and the WHO warned Congo's fighting could worsen Ebola — lightened by volunteers gathering acorns to replant Appalachian forests and rains reviving North African farms.",
     "palette": {
-      "bg": "#12161c",
-      "bg2": "#222a35",
-      "accent": "#c9b27a",
-      "accent2": "#8fa9c4",
-      "text": "#e7eaee"
+      "bg": "#14110f",
+      "bg2": "#2a2320",
+      "accent": "#b98a4e",
+      "accent2": "#7f9a6a",
+      "text": "#ece6df"
     }
   },
   "style": {
-    "genre": "trip-hop — piano, marimba, alto recorder, Oberheim DMX",
-    "key": "F",
-    "scale": "mixolydian",
-    "bpm": 94,
-    "swing": 0.1
+    "genre": "minimal techno — clavisynth, handchimes, wineglass, Yamaha RM50",
+    "key": "C",
+    "scale": "phrygian",
+    "bpm": 118,
+    "swing": 0.05
   },
   "sampleSources": [
-    "Strudel default library (piano, VCSL marimba, alto recorder, soft vibraphone; Oberheim DMX drum machine), sawtooth bass, sine sub-bass, triangle pad"
+    "Strudel default library (VCSL clavisynth, handchimes, wineglass; Yamaha RM50 drum machine), sawtooth bass, sine sub-bass"
   ],
-  "pattern": "stack(s(\"bd ~ ~ bd ~ ~ [~ bd] ~, ~ ~ ~ ~ sd ~ ~ ~\").bank(\"OberheimDMX\").gain(0.55).lpf(4000).room(0.2), s(\"hh*8\").bank(\"OberheimDMX\").gain(\"0.12 0.05 0.1 0.05\").hpf(5000).pan(0.62).mask(\"<0 1 1 1>\"), s(\"~ sh ~ [sh sh]\").bank(\"OberheimDMX\").gain(0.08).pan(0.35).mask(\"<0 0 1 1>/2\"), note(\"<[f1 ~ ~ f1 ~ c2 ~ ~] [ef1 ~ ~ ef1 ~ bf1 ~ ~] [bf1 ~ ~ bf1 ~ f2 ~ d2] [c2 ~ ~ c2 ~ g1 bf1 ~]>\").s(\"sawtooth\").lpf(420).decay(0.25).sustain(0.45).release(0.2).gain(0.26), note(\"<f1 ef1 bf1 c2>\").s(\"sine\").gain(0.2), note(\"<[f3,a3,c4,ef4] [ef3,g3,bf3,d4] [bf2,d3,f3,a3] [c3,ef3,g3,bf3]>\").struct(\"x ~ ~ x ~ ~ x ~\").s(\"piano\").gain(0.28).room(0.45).lpf(sine.range(1400,3600).slow(16)), note(\"<[f2,c3] [ef2,bf2] [bf2,f3] [c3,g3]>\").s(\"triangle\").attack(1).release(2.5).lpf(900).gain(0.06).room(0.6), note(\"<[c5 ~ a4 ~ ~ g4 f4 ~] [g4 ~ ~ bf4 ~ ~ ef5 d5] [d5 ~ c5 ~ ~ bf4 ~ f4] [g4 ~ ~ ~ ef4 ~ f4 ~]>\").s(\"marimba\").gain(0.26).room(0.4).delay(0.3).delaytime(0.48).delayfeedback(0.35).pan(0.45).mask(\"<0 1 1 1>\"), note(\"<[a4 ~ ~ ~] [g4 ~ ~ ~] [f4 ~ ~ ~] [ef4 ~ g4 ~]>\").s(\"recorder_alto_sus\").gain(0.13).room(0.55).pan(0.58).mask(\"<0 0 1 1>/2\"), note(\"<[~ ~ ~ c6] [~ ~ ef6 ~] [~ d6 ~ ~] [~ ~ ~ bf5]>\").s(\"vibraphone_soft\").gain(0.1).room(0.6).delay(0.4).delaytime(0.72).delayfeedback(0.4).jux(rev))",
+  "pattern": "stack(s(\"bd*4\").bank(\"YamahaRM50\").gain(0.55).lpf(3200), s(\"~ hh ~ hh ~ hh ~ [hh hh]\").bank(\"YamahaRM50\").gain(0.16).hpf(6000).pan(0.6), s(\"~ ~ ~ ~ sd ~ ~ ~\").bank(\"YamahaRM50\").gain(0.38).room(0.3).mask(\"<0 1 1 1>\"), note(\"<[c2 ~ c2 ~ c2 ~ df2 ~] [df2 ~ df2 ~ df2 ~ c2 ~] [bf1 ~ bf1 ~ bf1 ~ c2 ~] [c2 ~ ef2 ~ df2 ~ c2 ~]>\").s(\"sawtooth\").lpf(sine.range(300,900).slow(8)).decay(0.15).sustain(0.3).release(0.1).gain(0.26), note(\"<c1 df1 bf0 c1>\").s(\"sine\").gain(0.2), note(\"<[c3,ef3,g3] [df3,f3,af3] [bf2,df3,f3] [c3,ef3,g3]>\").struct(\"~ x ~ ~ ~ x ~ x\").s(\"clavisynth\").gain(0.24).room(0.3).lpf(sine.range(1200,4000).slow(16)).delay(0.25).delaytime(0.381).delayfeedback(0.3), note(\"<[g5 ~ ~ ~ ~ ~ ~ ~] [af5 ~ ~ f5 ~ ~ ~ ~] [f5 ~ ~ ~ df5 ~ ~ ~] [ef5 ~ ~ ~ ~ ~ c5 ~]>\").s(\"handchimes\").gain(0.2).room(0.6).pan(0.4).mask(\"<0 0 1 1>/2\"), note(\"<[c4,g4] [df4,af4] [bf3,f4] [c4,g4]>\").s(\"wineglass_slow\").attack(0.5).release(2).gain(0.09).room(0.7).jux(rev))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "A hundred states stood up in Jordan",
-        "and swore to keep the rules of war,",
-        "while the rain came into the Gaza tents",
-        "and Baidoa counted more."
+        "A tower lit in Riyadh's night",
+        "caught fire from across the sea,",
+        "and Washington tightened the screws again",
+        "on Tehran's economy."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Three soldiers lost on the Nimroz line,",
-        "Mexico's wage climbs a little more,",
-        "off Brazil a forest under the sea,",
-        "and oysters back on the Highland shore."
+        "In Congo the fighting holds the door",
+        "for a fever six thousand deep,",
+        "and five million names slipped out of the post",
+        "while the rest of us were asleep."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Uneasy calm, the needle barely moving,",
-        "forty-six and holding through the rain,",
-        "but a new eye opened out past the moon",
-        "and the dark sent light again."
+        "Forty-two and uneasy,",
+        "the needle leaning low,",
+        "but somebody's pockets are full of acorns",
+        "and the rain woke the fields below."
       ]
     }
   ]
