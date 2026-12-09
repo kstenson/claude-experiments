@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-09",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "A Pocket Full of Acorns",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.16,
+    "summary": "Uneasy (42): Houthi missiles struck Riyadh, new US sanctions hit Iran, and the WHO warned Congo's fighting could worsen Ebola — lightened by volunteers gathering acorns to replant Appalachian forests and rains reviving North African farms.",
+    "palette": {
+      "bg": "#14110f",
+      "bg2": "#2a2320",
+      "accent": "#b98a4e",
+      "accent2": "#7f9a6a",
+      "text": "#ece6df"
+    }
+  },
+  "style": {
+    "genre": "minimal techno — clavisynth, handchimes, wineglass, Yamaha RM50",
+    "key": "C",
+    "scale": "phrygian",
+    "bpm": 118,
+    "swing": 0.05
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL clavisynth, handchimes, wineglass; Yamaha RM50 drum machine), sawtooth bass, sine sub-bass"
+  ],
+  "pattern": "stack(s(\"bd*4\").bank(\"YamahaRM50\").gain(0.55).lpf(3200), s(\"~ hh ~ hh ~ hh ~ [hh hh]\").bank(\"YamahaRM50\").gain(0.16).hpf(6000).pan(0.6), s(\"~ ~ ~ ~ sd ~ ~ ~\").bank(\"YamahaRM50\").gain(0.38).room(0.3).mask(\"<0 1 1 1>\"), note(\"<[c2 ~ c2 ~ c2 ~ df2 ~] [df2 ~ df2 ~ df2 ~ c2 ~] [bf1 ~ bf1 ~ bf1 ~ c2 ~] [c2 ~ ef2 ~ df2 ~ c2 ~]>\").s(\"sawtooth\").lpf(sine.range(300,900).slow(8)).decay(0.15).sustain(0.3).release(0.1).gain(0.26), note(\"<c1 df1 bf0 c1>\").s(\"sine\").gain(0.2), note(\"<[c3,ef3,g3] [df3,f3,af3] [bf2,df3,f3] [c3,ef3,g3]>\").struct(\"~ x ~ ~ ~ x ~ x\").s(\"clavisynth\").gain(0.24).room(0.3).lpf(sine.range(1200,4000).slow(16)).delay(0.25).delaytime(0.381).delayfeedback(0.3), note(\"<[g5 ~ ~ ~ ~ ~ ~ ~] [af5 ~ ~ f5 ~ ~ ~ ~] [f5 ~ ~ ~ df5 ~ ~ ~] [ef5 ~ ~ ~ ~ ~ c5 ~]>\").s(\"handchimes\").gain(0.2).room(0.6).pan(0.4).mask(\"<0 0 1 1>/2\"), note(\"<[c4,g4] [df4,af4] [bf3,f4] [c4,g4]>\").s(\"wineglass_slow\").attack(0.5).release(2).gain(0.09).room(0.7).jux(rev))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "A tower lit in Riyadh's night",
+        "caught fire from across the sea,",
+        "and Washington tightened the screws again",
+        "on Tehran's economy."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "In Congo the fighting holds the door",
+        "for a fever six thousand deep,",
+        "and five million names slipped out of the post",
+        "while the rest of us were asleep."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Forty-two and uneasy,",
+        "the needle leaning low,",
+        "but somebody's pockets are full of acorns",
+        "and the rain woke the fields below."
+      ]
+    }
+  ]
+}
