@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-10",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Gentle with a Town",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.16,
+    "summary": "Uneasy (42): heavier strikes on Sanaa, a fatal drone attack in Colombia and a deadly storm in Paraguay, against calls for a 90-day truce in Sudan, a record thousand transplants in Atlanta and a first scoop of asteroid dust.",
+    "palette": {
+      "bg": "#170f14",
+      "bg2": "#2d1a24",
+      "accent": "#d0574f",
+      "accent2": "#d9b48a",
+      "text": "#f1e6e2"
+    }
+  },
+  "style": {
+    "genre": "noir tango — strumstick, bass recorder, chamber organ, KR-55",
+    "key": "G",
+    "scale": "harmonic minor",
+    "bpm": 104,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL strumstick, bass recorder, 4-inch organ, folk harp, clave; Korg KR-55 drum machine), sawtooth bass, sine sub-bass"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ bd bd ~ bd ~\").bank(\"KorgKR55\").gain(0.5).lpf(3000), s(\"~ ~ ~ ~ sd ~ ~ [~ sd]\").bank(\"KorgKR55\").gain(0.3).room(0.3).mask(\"<0 1 1 1 1 1 1 1>\"), s(\"hh*8\").bank(\"KorgKR55\").gain(\"0.05 0.1 0.05 0.12\").pan(0.62), s(\"<~ ~ ~ [~ ~ ~ ~ ~ clave ~ [clave clave]]>\").gain(0.12).pan(0.3).room(0.4), note(\"<[g1 ~ ~ d2 g1 ~ bf1 ~] [g1 ~ ~ d2 g1 ~ d2 ~] [c2 ~ ~ g1 c2 ~ ef2 ~] [d2 ~ ~ a1 d2 ~ fs2 ~] [ef2 ~ ~ bf1 ef2 ~ g1 ~] [c2 ~ ~ g1 c2 ~ c2 ~] [d2 ~ ~ a1 d2 ~ c2 a1] [g1 ~ ~ d2 g1 ~ fs1 ~]>\").s(\"sawtooth\").lpf(520).decay(0.25).sustain(0.3).release(0.15).gain(0.26), note(\"<g1!2 c2 d2 ef2 c2 d2 g1>\").s(\"sine\").gain(0.16), note(\"<[g3,bf3,d4]!2 [g3,c4,ef4] [fs3,a3,d4] [g3,bf3,ef4] [g3,c4,ef4] [fs3,a3,c4] [g3,bf3,d4]>\").struct(\"x ~ ~ x x ~ x ~\").s(\"strumstick\").clip(0.9).gain(\"0.3 0.2 0.2 0.22 0.28 0.2 0.22 0.2\").room(0.3).pan(0.4), note(\"<[bf3,d4] [bf3,d4] [c4,ef4] [a3,fs4] [bf3,g4] [c4,g4] [c4,fs4] [bf3,g4]>\").s(\"organ_4inch\").attack(0.15).release(0.4).lpf(sine.range(900,2400).slow(16)).gain(0.12).room(0.5).pan(0.6), note(\"<[d4 ~ ~ ~ g4 ~ fs4 g4] [bf4 ~ a4 ~ g4 ~ ~ ~] [c5 ~ ~ bf4 ~ a4 g4 ~] [a4 ~ ~ ~ fs4 ~ ~ ~] [g4 ~ ~ ef4 ~ ~ g4 ~] [c5 ~ bf4 ~ a4 ~ g4 ~] [fs4 ~ a4 ~ c5 ~ ef5 ~] [d5 ~ ~ ~ g4 ~ ~ ~]>\").s(\"recorder_bass_vib\").clip(1.1).release(0.25).gain(0.26).room(0.55).delay(0.2).delaytime(0.433).delayfeedback(0.3).mask(\"<0 1>/8\"), note(\"<~ ~ ~ [~ ~ fs5 a5] ~ ~ [c6 a5 fs5 ef5] [d5 ~ ~ ~]>\").s(\"folkharp\").gain(0.16).room(0.6).jux(rev))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "A hundred and thirty-three over Sanaa,",
+        "the windows can't learn to be still,",
+        "and a woman in Pasto was killed by a drone",
+        "that had somebody else to kill."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Eight hundred thousand thirsty houses",
+        "where the storm went through Paraguay,",
+        "and a ward in Atlanta, a thousand times over,",
+        "gave somebody one more day."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Ninety days is all they're asking,",
+        "ninety days to set it down.",
+        "Somewhere a small machine has lifted",
+        "dust from a stone on its lonely round.",
+        "If we can reach that far, that gently,",
+        "why can't we be gentle with a town?"
+      ]
+    }
+  ]
+}
