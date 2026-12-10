@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keep the Same Neighbours — Experiment 139</title>
+<meta name="description" content="Circle packing: fill any shape with circles, keep only the list of who touches whom, and let each circle resize itself until the shape becomes a perfect disc. Koebe 1936, Thurston 1985, Collins and Stephenson 2003." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(900px 700px at 68% 46%, #17102a 0%, #0a0812 55%, #050409 100%);
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 104px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.ok { color: #8dffd0; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.c6 { grid-template-columns: repeat(6, 1fr); }
+  .seg.c5 { grid-template-columns: repeat(5, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.74rem; white-space: nowrap; padding: 8px 2px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .stage > canvas.drawing { cursor: crosshair; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 480px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Keep the Same Neighbours</h1>
+      <p class="sub">Experiment № 139 · December 10, 2026</p>
+    </div>
+
+    <div class="status" id="status" aria-live="polite"><b class="head"></b><span></span></div>
+
+    <div class="controls">
+      <div class="row3">
+        <button class="btn main" id="run">Pause</button>
+        <button class="btn" id="step" title="One round: every circle adjusts once">One round</button>
+        <button class="btn" id="again">Start over</button>
+      </div>
+      <p class="seglabel">The shape</p>
+      <div class="seg c6" id="shape">
+        <button data-s="heart" class="on">Heart</button>
+        <button data-s="cat">Cat</button>
+        <button data-s="star">Star</button>
+        <button data-s="moon">Moon</button>
+        <button data-s="bone">Bone</button>
+        <button data-s="draw">✎ Draw</button>
+      </div>
+      <p class="seglabel">The glass</p>
+      <div class="seg c3" id="glass">
+        <button data-g="place" class="on">By place</button>
+        <button data-g="checks">Checkerboard</button>
+        <button data-g="size">By stretch</button>
+      </div>
+      <label class="slider">Circles <input type="range" id="count" min="100" max="1200" step="50" value="450" /> <span class="val" id="countVal">450</span></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="8" value="3" /> <span class="val" id="speedVal"></span></label>
+      <div class="row3" style="grid-template-columns: 1fr 1fr">
+        <button class="btn" id="morph">Show the shape</button>
+        <button class="btn" id="home">Back to the middle</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Circles<b id="sN">0</b></div>
+      <div class="stat">Rounds<b id="sS">0</b></div>
+      <div class="stat">Worst<b id="sW" class="pk">—</b></div>
+      <div class="stat">Loose<b id="sG">—</b></div>
+    </div>
+
+    <div class="note">
+      <p><b>How it works.</b> Pack a shape with equal circles and write down only who touches whom. Throw the sizes away. Now each inner circle asks one question: <b>do my six neighbours go round me exactly once?</b> If they leave a gap it's too big and shrinks; if they overlap it grows. The rim circles must touch the edge of the disc. Pink threads mark neighbours not yet touching.</p>
+      <p><b>Why it's worth knowing.</b> Koebe proved in 1936 that the sizes always exist and are unique, up to sliding. Thurston guessed in 1985, and Rodin and Sullivan proved two years later, that with ever smaller circles this becomes the <b>Riemann map</b>: the one way to bend a shape into a disc without bending its small angles. The resizing rule here is Collins and Stephenson's, 2003.</p>
+      <p>Dragging slides the disc over itself as a hyperbolic plane. Every circle stays a circle and every touch stays a touch.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="field" aria-label="A disc of touching coloured circles"></canvas>
+  </div>
+</div>
+
+<p class="hint">Drag the disc to slide it · Tap a circle to bring it to the middle · Space runs · M shows the shape · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card" role="dialog" aria-label="The story behind this experiment">
+    <p class="kicker">Experiment № 139 · The story</p>
+    <h2>Keep the Same Neighbours</h2>
+    <h3>Why I picked it</h3>
+    <p>The Riemann mapping theorem says any blob without holes can be bent into a perfect disc so that, up close, nothing looks bent. It's a lovely promise, but the usual proof never hands you the map. Then Thurston suggested doing it with pennies: fill the blob, remember which pennies touch, and find sizes that let the same pennies fill a disc. I wanted to see a heart go through that.</p>
+    <h3>What I enjoy about it</h3>
+    <p>How little each circle knows. It can't see the heart or the disc. It only checks whether six neighbours close up around it, changes its size, and by doing so spoils the fit for all six. It looks like it should go on squabbling forever. Instead the whole torn fan pulls itself shut, round after round, into something that looks like a cathedral window.</p>
+    <p>Try the cat and tap the tip of an ear. What was a speck against the rim swells up to fill the middle, every neighbour still touching. Nothing was lost out there. It was only far away.</p>
+    <h3>Something you might take away</h3>
+    <p>Size and position turned out not to be the important part. Given only the list of who is next to whom, there's just one way for everything to fit. When you move something complicated to a new home, a team, a program, a kitchen, work out which connections matter and hold on to those. The rest can resize.</p>
+    <button class="close" id="closeStory">Back to the window</button>
+  </div>
+</div>
+
+<script>
+  (() => {
+    'use strict';
+    // ---------- core: circle packing ----------
+    // Hex neighbours in cyclic order (screen coordinates, y pointing down).
+    const DIR = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+    const TAU = Math.PI * 2;
+
+    function inside(poly, x, y) { // non-zero winding
+      let w = 0;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax, ay] = poly[j], [bx, by] = poly[i];
+        const side = (bx - ax) * (y - ay) - (x - ax) * (by - ay);
+        if (ay <= y) { if (by > y && side > 0) w++; }
+        else if (by <= y && side < 0) w--;
+      }
+      return w !== 0;
+    }
+
+    // Fill an outline with about `count` equal hexagonally packed circles, and
+    // record only who touches whom.
+    function buildPacking(poly, count) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const span = Math.max(x1 - x0, y1 - y0);
+      if (!(span > 0)) return null;
+      // sample the area (drawn outlines may cross themselves)
+      let hits = 0;
+      for (let i = 0; i < 70; i++) for (let j = 0; j < 70; j++) if (inside(poly, x0 + (i + 0.5) * span / 70, y0 + (j + 0.5) * span / 70)) hits++;
+      const area = hits * (span / 70) ** 2;
+      if (area < span * span * 0.02) return null;
+      const s = Math.sqrt(area / count / (Math.sqrt(3) / 2));
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const ext = Math.ceil(span / s) + 3;
+      const key = (q, r) => q + ',' + r;
+      const cells = new Map();
+      for (let r = -ext; r <= ext; r++) for (let q = -ext - Math.ceil(r / 2); q <= ext - Math.floor(r / 2); q++) {
+        const x = q + r / 2, y = r * Math.sqrt(3) / 2;
+        if (inside(poly, mx + x * s, my + y * s)) cells.set(key(q, r), [q, r]);
+      }
+      // largest connected piece
+      let best = [];
+      const seen = new Set();
+      for (const [k, c] of cells) {
+        if (seen.has(k)) continue;
+        const comp = [c]; seen.add(k);
+        for (let i = 0; i < comp.length; i++) for (const d of DIR) {
+          const n = [comp[i][0] + d[0], comp[i][1] + d[1]], nk = key(n[0], n[1]);
+          if (cells.has(nk) && !seen.has(nk)) { seen.add(nk); comp.push(n); }
+        }
+        if (comp.length > best.length) best = comp;
+      }
+      if (best.length < 12) return null;
+      const I = new Map(best.map((c) => [key(c[0], c[1]), c]));
+      // fill holes: anything the outside can't flood into belongs to the shape
+      let qa = 1e9, qb = -1e9, ra = 1e9, rb = -1e9;
+      for (const [q, r] of best) { qa = Math.min(qa, q); qb = Math.max(qb, q); ra = Math.min(ra, r); rb = Math.max(rb, r); }
+      qa -= 2; qb += 2; ra -= 2; rb += 2;
+      const out = new Set([key(qa, ra)]), st = [[qa, ra]];
+      while (st.length) {
+        const [q, r] = st.pop();
+        for (const d of DIR) {
+          const a = q + d[0], b = r + d[1], k = key(a, b);
+          if (a < qa || a > qb || b < ra || b > rb || out.has(k) || I.has(k)) continue;
+          out.add(k); st.push([a, b]);
+        }
+      }
+      for (let q = qa; q <= qb; q++) for (let r = ra; r <= rb; r++) {
+        const k = key(q, r);
+        if (!I.has(k) && !out.has(k)) I.set(k, [q, r]);
+      }
+      // number the circles: interior first, then the rim. A rim circle squeezed
+      // between two separate parts of the shape becomes one copy per side.
+      const list = [...I.values()], n = list.length;
+      const id = new Map(list.map((c, i) => [key(c[0], c[1]), i]));
+      const pos = list.map(([q, r]) => [q + r / 2, r * Math.sqrt(3) / 2]);
+      const rim = new Map();
+      const nbr = list.map(([q, r]) => DIR.map((d, k) => {
+        const bq = q + d[0], br = r + d[1], bk = key(bq, br);
+        if (id.has(bk)) return id.get(bk);
+        if (!rim.has(bk)) {
+          const f = DIR.map((e) => id.has(key(bq + e[0], br + e[1])));
+          const copy = new Array(6).fill(-1);
+          const start = f.findIndex((v, i) => v && !f[(i + 5) % 6]);
+          let cur = -1;
+          for (let j = 0; j < 6; j++) {
+            const i = (start + j) % 6;
+            if (!f[i]) { cur = -1; continue; }
+            if (cur < 0) { cur = pos.length; pos.push([bq + br / 2, br * Math.sqrt(3) / 2]); }
+            copy[i] = cur;
+          }
+          rim.set(bk, copy);
+        }
+        return rim.get(bk)[(k + 3) % 6];
+      }));
+      // the middle: the interior circle farthest from the rim, ties to the centroid
+      const depth = new Array(n).fill(-1), queue = [];
+      for (let i = 0; i < n; i++) if (nbr[i].some((j) => j >= n)) { depth[i] = 0; queue.push(i); }
+      for (let h = 0; h < queue.length; h++) for (const j of nbr[queue[h]]) if (j < n && depth[j] < 0) { depth[j] = depth[queue[h]] + 1; queue.push(j); }
+      let gx = 0, gy = 0;
+      for (let i = 0; i < n; i++) { gx += pos[i][0] / n; gy += pos[i][1] / n; }
+      let root = 0, rs = -1e9;
+      for (let i = 0; i < n; i++) {
+        const sc = depth[i] - 0.02 * Math.hypot(pos[i][0] - gx, pos[i][1] - gy);
+        if (sc > rs) { rs = sc; root = i; }
+      }
+      const total = pos.length;
+      const x = new Float64Array(total);            // x = e^(-2 × hyperbolic radius)
+      for (let i = 0; i < n; i++) x[i] = 0.42;      // everyone starts the same size…
+      return { n, total, nbr, pos, x, root, sweeps: 0, worst: Infinity }; // …and the rim stays at x = 0: infinite radius
+    }
+
+    // Half the angle the pair (u, w) takes up, seen from v, when all three touch.
+    function halfAngle(xv, xu, xw) {
+      const s2 = xv * (1 - xu) * (1 - xw) / ((1 - xv * xu) * (1 - xv * xw));
+      return Math.asin(Math.sqrt(Math.min(1, Math.max(0, s2))));
+    }
+    function angleSum(P, v) {
+      const N = P.nbr[v];
+      let t = 0;
+      for (let k = 0; k < 6; k++) t += halfAngle(P.x[v], P.x[N[k]], P.x[N[(k + 1) % 6]]);
+      return 2 * t;
+    }
+
+    // One sweep of Collins & Stephenson's adjustment: every inner circle resizes
+    // itself so its six neighbours would go round it exactly once.
+    const DELTA = Math.sin(Math.PI / 6);
+    function sweep(P, omega) {
+      let worst = 0;
+      for (let v = 0; v < P.n; v++) {
+        const th = angleSum(P, v);
+        worst = Math.max(worst, Math.abs(th - TAU));
+        const beta = Math.sin(th / 12), t0 = Math.sqrt(P.x[v]);
+        // pretend all six neighbours were the same size u, giving this same angle…
+        const u = Math.min(1 - 1e-12, Math.max(0, (t0 - beta) / (t0 - beta * P.x[v])));
+        // …then pick the size that closes the ring
+        const t = 2 * DELTA / ((1 - u) + Math.sqrt((1 - u) * (1 - u) + 4 * DELTA * DELTA * u));
+        const h0 = Math.log(-Math.log(P.x[v])), h1 = Math.log(-Math.log(t * t));
+        const h = h0 + omega * (h1 - h0);
+        P.x[v] = Math.min(1 - 1e-13, Math.max(1e-9, Math.exp(-Math.exp(h))));
+      }
+      P.sweeps++; P.worst = worst;
+      return worst;
+    }
+
+    // Lay the circles out in the unit disc, flower by flower from the root.
+    function layout(P) {
+      const T = P.total;
+      const C = { cx: new Float64Array(T), cy: new Float64Array(T), r: new Float64Array(T) };
+      const zx = new Float64Array(T), zy = new Float64Array(T); // hyperbolic centres (or rim contact points)
+      const put = new Uint8Array(T);
+      const R0 = (1 - Math.sqrt(P.x[P.root])) / (1 + Math.sqrt(P.x[P.root]));
+      C.r[P.root] = R0; put[P.root] = 1;
+      const queue = [P.root], from = new Int32Array(P.n).fill(-1);
+      for (let h = 0; h < queue.length; h++) {
+        const v = queue[h], N = P.nbr[v], ax = zx[v], ay = zy[v];
+        let k0 = 0, psi = 0;
+        if (from[v] >= 0) {
+          k0 = N.indexOf(from[v]);
+          const px = zx[from[v]], py = zy[from[v]];
+          // (p − a) / (1 − ā p); only its direction matters
+          const nx = px - ax, ny = py - ay, dx = 1 - (ax * px + ay * py), dy = -(ax * py - ay * px);
+          psi = Math.atan2(ny * dx - nx * dy, nx * dx + ny * dy);
+        }
+        const sv = Math.sqrt(P.x[v]), R = (1 - sv) / (1 + sv);
+        for (let j = 0; j < 6; j++) {
+          const k = (k0 + j) % 6, w = N[k];
+          if (!put[w]) {
+            put[w] = 1;
+            const xw = P.x[w];
+            const Q = (1 - sv * xw) / (1 + sv * xw);
+            const e = Math.sqrt(P.x[v] * xw), D = (1 - e) / (1 + e);
+            const cs = Math.cos(psi), sn = Math.sin(psi);
+            const m = [1, 0, ax, ay, ax, -ay, 1, 0];
+            const z = mob(m, D * cs, D * sn);
+            zx[w] = z[0]; zy[w] = z[1];
+            const c = mobCircle(m, cs * (R + Q) / 2, sn * (R + Q) / 2, (Q - R) / 2);
+            C.cx[w] = c[0]; C.cy[w] = c[1]; C.r[w] = c[2];
+            if (w < P.n) { from[w] = v; queue.push(w); }
+          }
+          psi += 2 * halfAngle(P.x[v], P.x[w], P.x[N[(k + 1) % 6]]);
+        }
+      }
+      C.zx = zx; C.zy = zy;
+      return C;
+    }
+
+    // Möbius maps (az + b)/(cz + d), stored as eight reals.
+    function mob(m, x, y) {
+      const nx = m[0] * x - m[1] * y + m[2], ny = m[0] * y + m[1] * x + m[3];
+      const dx = m[4] * x - m[5] * y + m[6], dy = m[4] * y + m[5] * x + m[7];
+      const q = dx * dx + dy * dy;
+      return [(nx * dx + ny * dy) / q, (ny * dx - nx * dy) / q];
+    }
+    // Möbius maps take circles to circles, but not centres to centres.
+    function mobCircle(m, x, y, r) {
+      const g = m[4] * m[4] + m[5] * m[5];
+      let sx = x, sy = y;
+      if (g > 1e-24) {
+        const px = -(m[6] * m[4] + m[7] * m[5]) / g, py = -(m[7] * m[4] - m[6] * m[5]) / g; // pole −d/c
+        const ex = px - x, ey = py - y, e2 = ex * ex + ey * ey;
+        sx = x + r * r * ex / e2; sy = y + r * r * ey / e2; // its mirror image in the circle lands on the new centre
+      }
+      const c = mob(m, sx, sy), e = mob(m, x + r, y);
+      return [c[0], c[1], Math.hypot(e[0] - c[0], e[1] - c[1])];
+    }
+    // (slide point p to the origin) ∘ m
+    function slide(m, px, py) {
+      const a = [m[0] - (px * m[4] - py * m[5]), m[1] - (px * m[5] + py * m[4]), m[2] - (px * m[6] - py * m[7]), m[3] - (px * m[7] + py * m[6]),
+        m[4] - (px * m[0] + py * m[1]), m[5] - (px * m[1] - py * m[0]), m[6] - (px * m[2] + py * m[3]), m[7] - (px * m[3] - py * m[2])];
+      const s = Math.hypot(a[6], a[7]);
+      return a.map((v) => v / s);
+    }
+
+    const SHAPES = {
+      heart: () => { const p = []; for (let i = 0; i < 120; i++) { const t = i / 120 * TAU; p.push([16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } return p; },
+      star: () => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.5 : 1; p.push([r * Math.cos(a), r * Math.sin(a)]); } return p; },
+      moon: () => { const p = []; for (let i = 0; i <= 60; i++) { const a = 0.85 + i / 60 * (TAU - 1.7); p.push([Math.cos(a), Math.sin(a)]); } const ex = Math.cos(0.85), ey = Math.sin(0.85), c = 0.42, r = Math.hypot(ex - c, ey), b = Math.atan2(ey, ex - c); for (let i = 1; i < 60; i++) { const a = TAU - b - i / 60 * (TAU - 2 * b); p.push([c + r * Math.cos(a), r * Math.sin(a)]); } return p; },
+      cat: () => { const p = []; const E = (a) => [1.08 * Math.cos(a), 0.92 * Math.sin(a)]; for (let i = 0; i <= 50; i++) p.push(E(-0.42 + i / 50 * (Math.PI + 0.84))); p.push([-1.06, -1.3]); p.push(E(-Math.PI / 2 - 0.35)); p.push(E(-Math.PI / 2 + 0.35)); p.push([1.06, -1.3]); return p; },
+      bone: () => { const p = []; const arc = (x, y, a, b) => { for (let i = 0; i <= 24; i++) { const t = a + (b - a) * i / 24; p.push([x + 0.46 * Math.cos(t), y + 0.46 * Math.sin(t)]); } }; arc(1.25, 0.36, 2.3, -0.9); arc(1.25, -0.36, 0.9, -2.3); arc(-1.25, -0.36, -0.84, -4.04); arc(-1.25, 0.36, 4.04, 0.84); return p; },
+    };
+    // ---------- end core ----------
+
+    // ---------- state ----------
+    const $ = (id) => document.getElementById(id);
+    const cv = $('field'), ctx = cv.getContext('2d'), story = $('story');
+    const SPEEDS = [2, 6, 15, 30, 60, 120, 240, 600];
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DONE = 1e-7;
+    let cssW = 1, cssH = 1, dpr = 1;
+    let shapeName = 'heart', outline = SHAPES.heart(), count = 450, glass = 'place', speed = 3;
+    let P = null, C = null, shp = null, colors = [], loose = 0;
+    let running = true, done = false, hold = 0, acc = 0, last = 0;
+    let m = 0, mGoal = 0;                    // 0 = the original shape, 1 = the disc
+    let view = [1, 0, 0, 0, 0, 0, 1, 0];     // a Möbius map of the disc onto itself
+    let target = -1, hover = -1, dirty = true;
+    let drawing = false, stroke = null;
+    let shown = [], insetBox = null;
+
+    function say(head, text, cls) {
+      const h = $('status').querySelector('b'), s = $('status').querySelector('span');
+      if (h.textContent !== head) h.textContent = head;
+      if (s.textContent !== text) s.textContent = text;
+      h.className = 'head ' + (cls || '');
+    }
+
+    function start() {
+      const p = buildPacking(outline, count);
+      if (!p) return false;
+      P = p;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const [x, y] of P.pos) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const k = 1.72 / Math.max(x1 - x0 + 1, y1 - y0 + 1), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      shp = P.pos.map(([x, y]) => [(x - mx) * k, (y - my) * k, 0.5 * k]);
+      view = [1, 0, 0, 0, 0, 0, 1, 0]; target = -1; hover = -1;
+      m = 0; hold = calm ? 0.1 : 1.1; done = false; running = true; acc = 0;
+      C = layout(P); measure(); paint();
+      say('Pack the shape', `${P.total} equal circles. Remember who touches whom, and forget everything else.`);
+      mGoal = 0; panel(); dirty = true;
+      return true;
+    }
+
+    function measure() { // pairs of neighbours that aren't touching yet
+      loose = 0;
+      for (let v = 0; v < P.n; v++) for (const w of P.nbr[v]) if (w > v && slack(v, w)) loose++;
+    }
+    function slack(v, w) {
+      const d = Math.hypot(C.cx[v] - C.cx[w], C.cy[v] - C.cy[w]);
+      return Math.abs(d - C.r[v] - C.r[w]) > 0.02 * Math.max(C.r[v], C.r[w]) + 1e-7;
+    }
+
+    function advance(steps) {
+      for (let i = 0; i < steps && !done; i++) if (sweep(P, 1) < DONE) done = true;
+      C = layout(P); measure();
+      if (glass === 'size') paint();
+      dirty = true;
+      const deg = P.worst * 180 / Math.PI;
+      if (done) {
+        running = false;
+        say('It fits', `Every neighbour touches, every rim circle meets the edge, and it took ${P.sweeps} rounds of purely local fixing. Drag it, or tap a circle.`, 'ok');
+      } else if (deg > 5) say('Nothing closes up yet', 'Each circle resizes so its own six neighbours would fit, which upsets the fit for all of them.', 'warn');
+      else say('Pulling itself shut', 'The disagreements are fading. Nobody is in charge of the disc; it just has nowhere else to go.');
+      panel();
+    }
+
+    function panel() {
+      $('sN').textContent = P.total;
+      $('sS').textContent = P.sweeps;
+      const deg = P.worst * 180 / Math.PI;
+      $('sW').textContent = !isFinite(deg) ? '—' : deg >= 10 ? deg.toFixed(0) + '°' : deg >= 0.01 ? deg.toFixed(2) + '°' : '0°';
+      $('sG').textContent = P.sweeps ? loose : '—';
+      $('run').textContent = running ? 'Pause' : done ? 'Run again' : 'Run';
+      $('step').disabled = done;
+      $('morph').textContent = mGoal > 0.5 ? 'Show the shape' : 'Show the disc';
+    }
+
+    // ---------- colour ----------
+    function paint() {
+      const rx = P.pos[P.root][0], ry = P.pos[P.root][1];
+      let far = 1;
+      for (const [x, y] of P.pos) far = Math.max(far, Math.hypot(x - rx, y - ry));
+      let med = 1;
+      if (glass === 'size') { const a = Array.from(C.r).sort((x, y) => x - y); med = a[a.length >> 1] || 1; }
+      colors = P.pos.map(([x, y], i) => {
+        const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, j = h - Math.floor(h) - 0.5; // uneven glass
+        if (glass === 'checks') {
+          const on = (Math.floor(x / 4 + 100.1) + Math.floor(y / 3.4642 + 100.1)) % 2 === 0;
+          return on ? `hsl(${42 + j * 8} 88% ${62 + j * 9}%)` : `hsl(${352 + j * 10} 72% ${36 + j * 8}%)`;
+        }
+        if (glass === 'size') {
+          const t = Math.max(0, Math.min(1, 0.5 + Math.log(C.r[i] / med) / 5));
+          return `hsl(${215 + 140 * t} ${70 + 15 * t}% ${26 + 44 * t}%)`;
+        }
+        const a = Math.atan2(y - ry, x - rx) * 180 / Math.PI, d = Math.hypot(x - rx, y - ry) / far;
+        const ring = Math.sin(d * 16) * 5;
+        return `hsl(${(a + 300 + d * 50 + j * 16 + 720) % 360} ${78 + j * 14}% ${68 - 26 * d + ring + j * 10}%)`;
+      });
+    }
+
+    // ---------- drawing ----------
+    function resize() {
+      const r = $('stage').getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+      cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dirty = true;
+    }
+    function frameBox() {
+      const tall = cssH > cssW * 1.15;
+      const R = Math.max(40, Math.min(cssW / 2 - 18, cssH / 2 - 44));
+      return { x: cssW / 2, y: tall ? R + 34 : cssH / 2 + 6, R };
+    }
+    function bead(x, y, r, col) {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.35, r - Math.min(0.9, r * 0.06)), 0, TAU); ctx.fill();
+      if (r > 5) {
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.beginPath(); ctx.arc(x - r * 0.22, y - r * 0.26, r * 0.52, 0, TAU); ctx.fill();
+        ctx.lineWidth = Math.min(2.2, r * 0.07); ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.arc(x, y, r * 0.93, 0, TAU); ctx.stroke();
+      }
+    }
+    const ease = (t) => t * t * (3 - 2 * t);
+
+    function draw() {
+      ctx.clearRect(0, 0, cssW, cssH);
+      const B = frameBox();
+      if (drawing) { drawPad(B); return; }
+      const t = ease(m);
+      // the window's frame
+      ctx.globalAlpha = t;
+      const g = ctx.createRadialGradient(B.x, B.y, B.R * 0.2, B.x, B.y, B.R * 1.25);
+      g.addColorStop(0, 'rgba(255,196,130,0.16)'); g.addColorStop(0.75, 'rgba(160,110,255,0.10)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillStyle = '#08060c'; ctx.beginPath(); ctx.arc(B.x, B.y, B.R, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,214,150,0.55)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(B.x, B.y, B.R + 2, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      shown = new Array(P.total);
+      for (let i = 0; i < P.total; i++) {
+        const c = mobCircle(view, C.cx[i], C.cy[i], C.r[i]), s = shp[i];
+        shown[i] = [B.x + B.R * (s[0] + (c[0] - s[0]) * t), B.y + B.R * (s[1] + (c[1] - s[1]) * t), B.R * (s[2] + (c[2] - s[2]) * t)];
+      }
+      // while the sizes still disagree circles overlap, so big ones go underneath
+      const order = [...shown.keys()];
+      if (loose) { order.sort((a, b) => shown[b][2] - shown[a][2]); ctx.globalAlpha = 1 - 0.2 * t; }
+      for (const i of order) bead(shown[i][0], shown[i][1], shown[i][2], colors[i]);
+      ctx.globalAlpha = 1;
+      // neighbours not yet touching
+      if (t > 0.6 && loose) {
+        ctx.strokeStyle = 'rgba(255,124,195,0.45)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let v = 0; v < P.n; v++) for (const w of P.nbr[v]) if (w > v && slack(v, w)) {
+          ctx.moveTo(shown[v][0], shown[v][1]); ctx.lineTo(shown[w][0], shown[w][1]);
+        }
+        ctx.stroke();
+      }
+      ring(hover, (i) => shown[i]);
+
+      // the original, small, in the corner
+      insetBox = null;
+      if (t > 0.02) {
+        const size = Math.max(84, Math.min(170, Math.min(cssW, cssH) * 0.22)), h = size / 2;
+        const ix = cssW - h - 16, iy = cssH - h - 14;
+        insetBox = { x: ix, y: iy, h };
+        ctx.globalAlpha = t;
+        for (let i = 0; i < P.total; i++) {
+          ctx.fillStyle = colors[i];
+          ctx.beginPath(); ctx.arc(ix + shp[i][0] * h, iy + shp[i][1] * h, Math.max(0.5, shp[i][2] * h * 0.92), 0, TAU); ctx.fill();
+        }
+        ring(hover, (i) => [ix + shp[i][0] * h, iy + shp[i][1] * h, shp[i][2] * h]);
+        ctx.globalAlpha = 1;
+      }
+    }
+    function ring(i, at) {
+      if (i < 0) return;
+      if (i < P.n) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.2;
+        for (const w of P.nbr[i]) { const c = at(w); ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, TAU); ctx.stroke(); }
+      }
+      const c = at(i);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(c[2], 2.5), 0, TAU); ctx.stroke();
+    }
+    function drawPad(B) {
+      ctx.setLineDash([4, 7]); ctx.strokeStyle = 'rgba(255,214,150,0.35)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(B.x, B.y, B.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      if (stroke && stroke.length > 1) {
+        ctx.beginPath();
+        stroke.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(124,124,255,0.18)'; ctx.fill();
+        ctx.strokeStyle = '#ffd696'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.font = '15px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Draw a closed outline in one stroke', B.x, B.y);
+      }
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+      if (!drawing && P) {
+        if (hold > 0) { hold -= dt; if (hold <= 0) { mGoal = 1; panel(); } }
+        else {
+          if (m !== mGoal) {
+            const s = calm ? 1 : dt / 1.3;
+            m = mGoal > m ? Math.min(mGoal, m + s) : Math.max(mGoal, m - s);
+            dirty = true;
+          }
+          if (running && !done && m === 1) {
+            acc += dt * SPEEDS[speed - 1];
+            const k = Math.floor(acc); acc -= k;
+            if (k) advance(k);
+          }
+        }
+        if (target >= 0) {
+          const w = mob(view, C.zx[target], C.zy[target]), d = Math.hypot(w[0], w[1]);
+          if (d < 0.0015) target = -1;
+          else {
+            // step along the hyperbolic line by a fraction of the hyperbolic distance
+            const a = Math.tanh(Math.atanh(Math.min(d, 1 - 1e-12)) * (calm ? 1 : Math.min(1, dt * 4))) / d;
+            view = slide(view, w[0] * a, w[1] * a);
+            dirty = true;
+          }
+        }
+      }
+      if (dirty) { dirty = false; draw(); }
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- pointer ----------
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    function hit(x, y) {
+      if (insetBox && Math.abs(x - insetBox.x) < insetBox.h && Math.abs(y - insetBox.y) < insetBox.h) {
+        const u = (x - insetBox.x) / insetBox.h, v = (y - insetBox.y) / insetBox.h;
+        const k = shp.findIndex((s) => Math.hypot(s[0] - u, s[1] - v) < s[2]);
+        if (k >= 0) return k;
+      }
+      for (let i = shown.length - 1; i >= 0; i--) if (Math.hypot(shown[i][0] - x, shown[i][1] - y) < shown[i][2]) return i;
+      return -1;
+    }
+    const toDisc = (p) => { // pixel → disc, kept just inside
+      const B = frameBox(); let x = (p[0] - B.x) / B.R, y = (p[1] - B.y) / B.R;
+      const d = Math.hypot(x, y); if (d > 0.96) { x *= 0.96 / d; y *= 0.96 / d; }
+      return [x, y];
+    };
+    let grab = null;
+    cv.addEventListener('pointerdown', (e) => {
+      const p = at(e);
+      if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
+      if (drawing) { stroke = [p]; dirty = true; return; }
+      grab = { start: p, prev: p, moved: false };
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const p = at(e);
+      if (drawing) {
+        if (stroke) { const q = stroke[stroke.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 4) { stroke.push(p); dirty = true; } }
+        return;
+      }
+      if (grab) {
+        if (!grab.moved && Math.hypot(p[0] - grab.start[0], p[1] - grab.start[1]) > 6) grab.moved = true;
+        if (grab.moved && m > 0.9) {
+          target = -1; hover = -1;
+          const a = toDisc(grab.prev), b = toDisc(p);
+          view = slide(slide(view, a[0], a[1]), -b[0], -b[1]);
+          dirty = true;
+        }
+        grab.prev = p;
+        return;
+      }
+      if (e.pointerType === 'mouse') { const i = hit(p[0], p[1]); if (i !== hover) { hover = i; dirty = true; } }
+    });
+    cv.addEventListener('pointerup', (e) => {
+      const p = at(e);
+      if (drawing) { finishDrawing(); return; }
+      if (grab && !grab.moved) {
+        const i = hit(p[0], p[1]);
+        hover = i; dirty = true;
+        if (i >= P.n && m === 1) say('A rim circle', 'It touches the edge of the disc, which is infinitely far from everywhere inside. You can drag towards it forever and never arrive.');
+        else if (i >= 0 && m === 1) {
+          target = i;
+          const ins = P.nbr[i].filter((j) => j >= P.n).length;
+          say('Same six neighbours', ins ? `This one lives by the edge: ${ins} of its six neighbours ${ins > 1 ? 'are' : 'is a'} rim circle${ins > 1 ? 's' : ''}. From the middle it looks as roomy as anywhere.` : 'Six in the packed shape, six in the disc. Sliding it to the middle changes every size and not one touch.');
+        }
+      }
+      grab = null;
+    });
+    cv.addEventListener('pointercancel', () => { grab = null; if (drawing) { stroke = null; dirty = true; } });
+    cv.addEventListener('pointerleave', () => { if (hover >= 0 && !grab) { hover = -1; dirty = true; } });
+
+    function markShape(s) { document.querySelectorAll('#shape button').forEach((b) => b.classList.toggle('on', b.dataset.s === s)); }
+    function finishDrawing() {
+      const s = stroke; stroke = null; dirty = true;
+      const old = outline;
+      if (s && s.length > 8) {
+        outline = s;
+        if (start()) { stopDrawing(); shapeName = 'draw'; markShape('draw'); return; }
+        outline = old;
+      }
+      say('Try a bigger loop', 'That outline was too thin to hold enough circles. Draw a roomy closed shape in one stroke.', 'warn');
+    }
+    function stopDrawing() { drawing = false; cv.classList.remove('drawing'); dirty = true; }
+
+    // ---------- wiring ----------
+    function toggleRun() {
+      if (drawing) return;
+      if (done) { start(); return; }
+      running = !running; if (running && hold <= 0) mGoal = 1;
+      panel();
+    }
+    function oneRound() {
+      if (drawing || done) return;
+      running = false; hold = 0; m = mGoal = 1; advance(1);
+    }
+    function toggleMorph() { if (drawing) return; hold = 0; mGoal = mGoal > 0.5 ? 0 : 1; panel(); }
+    $('run').addEventListener('click', toggleRun);
+    $('step').addEventListener('click', oneRound);
+    $('again').addEventListener('click', () => { stopDrawing(); markShape(shapeName); start(); });
+    $('morph').addEventListener('click', toggleMorph);
+    $('home').addEventListener('click', () => { target = P.root; hover = -1; dirty = true; });
+    document.querySelectorAll('#shape button').forEach((b) => b.addEventListener('click', () => {
+      const s = b.dataset.s; markShape(s);
+      if (s === 'draw') {
+        drawing = true; stroke = null; grab = null; cv.classList.add('drawing'); dirty = true;
+        say('Draw any shape', 'One closed outline, in one stroke. A letter, a leaf, a country: anything without holes.');
+        return;
+      }
+      stopDrawing(); shapeName = s; outline = SHAPES[s](); start();
+    }));
+    document.querySelectorAll('#glass button').forEach((b) => b.addEventListener('click', () => {
+      glass = b.dataset.g;
+      document.querySelectorAll('#glass button').forEach((x) => x.classList.toggle('on', x === b));
+      paint(); dirty = true;
+    }));
+    $('count').addEventListener('input', (e) => { count = +e.target.value; $('countVal').textContent = count; stopDrawing(); markShape(shapeName); start(); });
+    const showSpeed = () => { $('speedVal').textContent = SPEEDS[speed - 1] + '/s'; };
+    $('speed').addEventListener('input', (e) => { speed = +e.target.value; showSpeed(); });
+    $('openStory').addEventListener('click', () => story.classList.add('open'));
+    $('closeStory').addEventListener('click', () => story.classList.remove('open'));
+    story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (story.classList.contains('open')) story.classList.remove('open');
+        else if (drawing) { stopDrawing(); markShape(shapeName); }
+        return;
+      }
+      if (story.classList.contains('open')) return;
+      const k = e.key.toLowerCase();
+      if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); toggleRun(); }
+      else if (k === 's') oneRound();
+      else if (k === 'm') toggleMorph();
+      else if (k === 'h') $('ui').classList.toggle('hidden');
+    });
+    let rt = 0;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 60); });
+
+    showSpeed();
+    resize();
+    start();
+    requestAnimationFrame((t) => { last = t; frame(t); });
+  })();
+</script>
+</body>
+</html>
