@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-11",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Nothing's Binding",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.2,
+    "summary": "Uneasy (40): a new Israeli leader promises healing and the US House votes, non-bindingly, to end the war on Iran. Against that, fourteen dead in Taganrog, Putin unbending on Ukraine, a 3% Wall Street slide and a rare Maldives cyclone.",
+    "palette": {
+      "bg": "#0e171b",
+      "bg2": "#182b31",
+      "accent": "#e0a03c",
+      "accent2": "#6fb3a8",
+      "text": "#e8efec"
+    }
+  },
+  "style": {
+    "genre": "2-step garage — organ, dan tranh, sax, TR-909",
+    "key": "D",
+    "scale": "locrian",
+    "bpm": 124,
+    "swing": 0.17
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL full organ, dan tranh, staccato sax; Roland TR-909), sawtooth bass, sine sub-bass, triangle pad"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~, ~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~\").bank(\"RolandTR909\").gain(0.42).lpf(6000).swingBy(1/6, 8), s(\"~ ~ hh ~ ~ hh hh ~ ~ ~ hh hh ~ ~ hh ~\").bank(\"RolandTR909\").gain(0.1).hpf(6000).pan(0.6).swingBy(1/6, 8), s(\"~ ~ ~ rim ~ ~ ~ rim ~ rim ~ ~ ~ ~ ~ rim\").bank(\"RolandTR909\").gain(\"0.12 0.07\").pan(0.35).room(0.2).swingBy(1/6, 8).mask(\"<0 1 1 1>\"), note(\"<[d2 ~ ~ ~ ~ ~ d2 ~ ~ af1 ~ ~ ~ c2 ~ ~] [ef2 ~ ~ ~ ~ ~ ef2 ~ ~ bf1 ~ ~ ~ d2 ~ ~] [c2 ~ ~ ~ ~ ~ c2 ~ ~ g1 ~ ~ ~ bf1 ~ ~] [g1 ~ ~ ~ ~ ~ g1 ~ ~ bf1 ~ ~ c2 ~ ef2 ~]>\").s(\"sawtooth\").lpf(sine.range(260,800).slow(8)).decay(0.2).sustain(0.4).release(0.12).gain(0.28).swingBy(1/6, 8), note(\"<d1 ef1 c1 g1>\").s(\"sine\").gain(0.2), note(\"<[d4,f4,af4,c5] [d4,ef4,g4,bf4] [c4,ef4,g4,bf4] [d4,f4,g4,bf4]>\").struct(\"~ ~ x ~ ~ x ~ ~ ~ ~ ~ x ~ ~ x ~\").s(\"organ_full\").clip(0.7).gain(0.15).lpf(sine.range(1000,2600).slow(16)).room(0.3).swingBy(1/6, 8), note(\"<[d5 ~ ~ ef5 ~ ~ c5 ~] [bf4 ~ ~ ~ g4 ~ ~ ~] [c5 ~ ~ ef5 ~ ~ f5 ~] [d5 ~ bf4 ~ ~ ~ ~ ~] [af4 ~ ~ c5 ~ ~ d5 ~] [ef5 ~ ~ ~ bf4 ~ ~ ~] [g4 ~ ~ bf4 ~ c5 ~ ~] [f5 ~ ef5 ~ d5 ~ ~ ~]>\").s(\"dantranh\").gain(0.24).room(0.4).pan(0.4).delay(0.25).delaytime(0.363).delayfeedback(0.35).mask(\"<0 1 1 1>/4\"), note(\"<[~ ~ ~ ~ ~ ~ d4 ~ ~ f4 ~ ~ ~ ~ ~ ~] ~ [~ ~ ~ g4 ~ ~ ef4 ~ ~ ~ ~ ~ c4 ~ ~ ~] ~>\").s(\"sax_stacc\").gain(0.2).room(0.45).pan(0.65).swingBy(1/6, 8).mask(\"<0 0 1 1>/4\"), note(\"<[d3,f3,af3] [ef3,g3,bf3] [c3,ef3,g3] [g3,bf3,d4]>\").s(\"triangle\").attack(0.6).release(1.6).lpf(900).gain(0.09).room(0.6))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Fifty-eight to fifty, and the chair has changed its coat,",
+        "a promise of some healing riding on a narrow vote.",
+        "A House that can't compel it says again to end a war;",
+        "the price of oil came down a step, as if it heard the door."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Fourteen gone in Taganrog. \"Inevitable,\" he said,",
+        "of someone else's eastern fields, of all that lies ahead.",
+        "First cyclone in a hundred fifty years, the Maldives met the wind;",
+        "and someone drew a map of skin, for where the hurt begins."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "It isn't peace, it isn't peace,",
+        "it's a hand upon the door.",
+        "Nothing's binding, nothing's certain,",
+        "but they said it out loud once more."
+      ]
+    }
+  ]
+}
