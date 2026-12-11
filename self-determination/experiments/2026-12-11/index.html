@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Hole That Lasts — Experiment 140</title>
+<meta name="description" content="Persistent homology: grow a disc around every dot, note when each hole opens and when it closes, and trust the ones that last. Edelsbrunner, Letscher and Zomorodian, 2000." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(900px 700px at 68% 46%, #17102a 0%, #0a0812 55%, #050409 100%);
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 104px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.ok { color: #8dffd0; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.c6 { grid-template-columns: repeat(6, 1fr); }
+  .seg.c5 { grid-template-columns: repeat(5, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.74rem; white-space: nowrap; padding: 8px 2px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .word { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 9px; padding: 9px 12px; color: #fff; font: inherit; font-size: 1rem; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 480px; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>The Hole That Lasts</h1>
+      <p class="sub">Experiment № 140 · December 11, 2026</p>
+    </div>
+
+    <div class="status" id="status" aria-live="polite"><b class="head"></b><span></span></div>
+
+    <div class="controls">
+      <div class="row3" style="grid-template-columns: 1fr 1fr">
+        <button class="btn main" id="run">Grow</button>
+        <button class="btn" id="best" title="The radius at which most of the believed holes are open together">Best view</button>
+      </div>
+      <p class="seglabel">The dots</p>
+      <div class="seg c5" id="scene">
+        <button data-s="word" class="on">Word</button>
+        <button data-s="ring">Ring</button>
+        <button data-s="links">Links</button>
+        <button data-s="dust">Dust</button>
+        <button data-s="empty">Empty</button>
+      </div>
+      <input class="word" id="word" type="text" maxlength="8" value="Bob" aria-label="Word to sprinkle with dots" autocomplete="off" spellcheck="false" />
+      <label class="slider">Dots <input type="range" id="count" min="40" max="320" step="10" value="240" /> <span class="val" id="countVal"></span></label>
+      <label class="slider">Wobble <input type="range" id="wobble" min="0" max="50" value="0" /> <span class="val" id="wobbleVal"></span></label>
+      <label class="slider">Doubt <input type="range" id="doubt" min="1.1" max="4" step="0.1" value="2" /> <span class="val" id="doubtVal"></span></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="showNet" checked /> Net between dots</label>
+        <button class="btn" id="again">New dots</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Radius<b id="sR">0</b></div>
+      <div class="stat">Pieces<b id="sP">0</b></div>
+      <div class="stat">Holes<b id="sH" class="pk">0</b></div>
+      <div class="stat">V−E+F<b id="sX">0</b></div>
+    </div>
+
+    <div class="note">
+      <p><b>How it works.</b> Put a disc on every dot and grow them all together. Pieces merge. Now and then a ring of discs closes round a gap and <b>a hole is born</b>; later the discs flood it and <b>it dies</b>. Each hole becomes a bar from birth to death. Hover a bar to see its loop and the last spot to fill.</p>
+      <p><b>What's being computed.</b> Wherever the discs meet, a net of dots, edges and triangles (the alpha complex) has exactly the same pieces and holes as the discs. Adding its parts in order of radius and cancelling edges in pairs, as Edelsbrunner, Letscher and Zomorodian described in 2000, matches every birth to its death.</p>
+      <p><b>Doubt</b> is yours to set: a hole counts only if it dies at that many times its birth radius. And V−E+F, dots minus edges plus triangles, always equals pieces minus holes.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="field" aria-label="Growing discs around scattered dots, with a barcode of the holes they form"></canvas>
+  </div>
+</div>
+
+<p class="hint">Tap to add a dot, tap a dot to remove it, drag to move it · Slide along the bars · Space grows · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card" role="dialog" aria-label="The story behind this experiment">
+    <p class="kicker">Experiment № 140 · The story</p>
+    <h2>The Hole That Lasts</h2>
+    <h3>Why I picked it</h3>
+    <p>A handful of dots has no holes in it. It's just dots. Yet sprinkle them in the shape of a B and anyone can see two. I wanted to know what we're doing when we see that, and persistent homology has the best answer I've met: we're squinting, at some particular blurriness, and the honest question is which one. Its reply is to try them all.</p>
+    <h3>What I enjoy about it</h3>
+    <p>It never picks the right radius. Too small and everything is dust; too big and everything is one blob; and there may be no size that suits the whole picture at once. So it keeps a diary instead, with a line for each hole: opened here, closed there. Most lines are a few pixels long. Then there are a couple that run on and on, and those are the B.</p>
+    <p>Turn up the wobble and watch the bars shiver without jumping. That's a theorem, from 2007: if no dot moves farther than some distance, no bar's end has to move farther than that either. Only bars short enough can appear or vanish.</p>
+    <h3>Something you might take away</h3>
+    <p>When you can't tell whether a pattern is real, don't argue about the right setting. Vary the setting and see what stays. Something you only notice from one exact distance probably belongs to the distance. Something that's still there as you step back, and back again, belongs to the thing.</p>
+    <button class="close" id="closeStory">Back to the dots</button>
+  </div>
+</div>
+
+<script>
+  (() => {
+    'use strict';
+    // CORE-START
+    const orient = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+    function inCircle(a, b, c, p) { // a,b,c positively oriented
+      const ax = a.x - p.x, ay = a.y - p.y, bx = b.x - p.x, by = b.y - p.y, cx = c.x - p.x, cy = c.y - p.y;
+      return (ax * ax + ay * ay) * (bx * cy - cx * by)
+           - (bx * bx + by * by) * (ax * cy - cx * ay)
+           + (cx * cx + cy * cy) * (ax * by - bx * ay) > 0;
+    }
+
+    // Bowyer–Watson, with a "ghost" vertex n at infinity so the hull is exact.
+    function delaunay(P) {
+      const n = P.length;
+      if (n < 3) return [];
+      let k = 2;
+      while (k < n && Math.abs(orient(P[0], P[1], P[k])) < 1e-9) k++;
+      if (k === n) return [];
+      const [a, b, c] = orient(P[0], P[1], P[k]) > 0 ? [0, 1, k] : [1, 0, k];
+      let T = [[a, b, c], [b, a, n], [c, b, n], [a, c, n]];
+      for (let i = 2; i < n; i++) {
+        if (i === k) continue;
+        const p = P[i], keep = [], rim = new Map();
+        for (const t of T) {
+          const [u, v, w] = t;
+          const bad = w === n ? orient(P[u], P[v], p) > 0 : inCircle(P[u], P[v], P[w], p);
+          if (!bad) { keep.push(t); continue; }
+          for (const [s, e] of [[u, v], [v, w], [w, u]]) {
+            const back = e * (n + 1) + s;
+            if (rim.has(back)) rim.delete(back); else rim.set(s * (n + 1) + e, [s, e]);
+          }
+        }
+        for (const [s, e] of rim.values()) {
+          keep.push(s === n ? [e, i, n] : e === n ? [i, s, n] : [s, e, i]);
+        }
+        T = keep;
+      }
+      return T.filter((t) => t[2] !== n);
+    }
+
+    function circum(a, b, c) {
+      const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+      const d = 2 * (bx * cy - by * cx), b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+      const x = (cy * b2 - by * c2) / d, y = (bx * c2 - cx * b2) / d;
+      return { x: a.x + x, y: a.y + y, r: Math.hypot(x, y) };
+    }
+
+    // Every edge and triangle of the Delaunay net, stamped with the radius at
+    // which it joins the alpha complex.
+    function alphaComplex(P) {
+      const n = P.length, edges = [], byKey = new Map();
+      const edge = (u, v) => {
+        const key = Math.min(u, v) * n + Math.max(u, v);
+        if (!byKey.has(key)) { const e = { a: Math.min(u, v), b: Math.max(u, v), val: 0, tris: [] }; byKey.set(key, e); edges.push(e); }
+        return byKey.get(key);
+      };
+      const tris = delaunay(P).map((v) => {
+        const c = circum(P[v[0]], P[v[1]], P[v[2]]);
+        return { v, x: c.x, y: c.y, val: c.r, edges: null };
+      });
+      for (const t of tris) {
+        t.edges = [edge(t.v[0], t.v[1]), edge(t.v[1], t.v[2]), edge(t.v[2], t.v[0])];
+        for (const e of t.edges) e.tris.push(t);
+      }
+      if (!tris.length && n > 1) { // everything on one line: join neighbours
+        const o = [...P.keys()].sort((i, j) => P[i].x - P[j].x || P[i].y - P[j].y);
+        for (let i = 1; i < n; i++) edge(o[i - 1], o[i]);
+      }
+      for (const e of edges) {
+        const A = P[e.a], B = P[e.b];
+        // Does a third dot sit inside the circle on this edge? Then the edge waits for a triangle.
+        const blocked = e.tris.some((t) => {
+          const o = P[t.v.find((i) => i !== e.a && i !== e.b)];
+          return (A.x - o.x) * (B.x - o.x) + (A.y - o.y) * (B.y - o.y) < 0;
+        });
+        e.val = blocked ? Math.min(...e.tris.map((t) => t.val)) : Math.hypot(A.x - B.x, A.y - B.y) / 2;
+      }
+      edges.sort((p, q) => p.val - q.val);
+      tris.sort((p, q) => p.val - q.val);
+      edges.forEach((e, i) => { e.rank = i; });
+      return { n, edges, tris };
+    }
+
+    function finder(n) {
+      const up = Int32Array.from({ length: n }, (_, i) => i);
+      const find = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+      const join = (i, j) => { // the smaller index leads
+        i = find(i); j = find(j);
+        if (i === j) return false;
+        if (i < j) up[j] = i; else up[i] = j;
+        return true;
+      };
+      return { find, join };
+    }
+
+    // Pieces (dimension 0) die when an edge joins two of them; every other edge
+    // closes a loop. Reducing the triangle columns mod 2 finds which loop each fills.
+    function persistence(K) {
+      const uf = finder(K.n), merges = [];
+      for (const e of K.edges) if (uf.join(e.a, e.b)) merges.push(e.val);
+      const owner = new Map(), bars = [];
+      for (const t of K.tris) {
+        let col = t.edges.map((e) => e.rank).sort((p, q) => p - q);
+        while (col.length) {
+          const other = owner.get(col[col.length - 1]);
+          if (!other) break;
+          const out = []; // symmetric difference of two sorted lists
+          let i = 0, j = 0;
+          while (i < col.length || j < other.length) {
+            if (j >= other.length || col[i] < other[j]) out.push(col[i++]);
+            else if (i >= col.length || other[j] < col[i]) out.push(other[j++]);
+            else { i++; j++; }
+          }
+          col = out;
+        }
+        if (!col.length) continue;
+        const low = col[col.length - 1];
+        owner.set(low, col);
+        const birth = K.edges[low].val;
+        if (t.val - birth > 1e-9) bars.push({ birth, death: t.val, tri: t, loop: col.map((r) => K.edges[r]) });
+      }
+      bars.sort((p, q) => (q.death - q.birth) - (p.death - p.birth));
+      return { merges, bars };
+    }
+
+    // The open gaps at radius r: clumps of unfilled triangles sealed off from outside.
+    // Each is named by its largest triangle, the last to fill.
+    function gaps(K, r) {
+      const open = K.tris.filter((t) => t.val > r), id = new Map(open.map((t, i) => [t, i]));
+      const out = open.length, uf = finder(out + 1);
+      const root = [];
+      for (const e of K.edges) {
+        if (e.val <= r || !e.tris.length) continue;
+        const p = id.get(e.tris[0]), q = e.tris.length > 1 ? id.get(e.tris[1]) : out;
+        uf.join(p, q);
+      }
+      const far = uf.find(out), groups = new Map();
+      open.forEach((t, i) => {
+        root[i] = uf.find(i);
+        if (root[i] === far) return;
+        if (!groups.has(root[i])) groups.set(root[i], { tris: [], last: t });
+        const g = groups.get(root[i]);
+        g.tris.push(t);
+        if (t.val > g.last.val) g.last = t;
+      });
+      return [...groups.values()];
+    }
+    // CORE-END
+
+    // ---------- state ----------
+    const $ = (id) => document.getElementById(id);
+    const W = 1000, H = 600;
+    const cv = $('field'), g = cv.getContext('2d');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let scene = 'word', base = [], P = [], K, H0 = [], bars = [], rMax = 100, r = 0;
+    let playing = false, hover = null, dirty = true, doubt = 2, wobble = 0, cw = 0, ch = 0;
+    let view = { s: 1, x: 0, y: 0 }, barBox = { x: 0, y: 0, w: 1, h: 1, rows: [] };
+
+    const believed = (b) => b.death >= doubt * b.birth;
+
+    function compute() {
+      P = base.map((d) => ({ x: d.x + d.wx * wobble, y: d.y + d.wy * wobble }));
+      K = alphaComplex(P);
+      const res = persistence(K);
+      H0 = res.merges.sort((a, b) => a - b);
+      bars = res.bars;
+      const last = Math.max(H0.length ? H0[H0.length - 1] : 0, ...bars.map((b) => b.death));
+      rMax = last > 0 ? last * 1.1 : 100;
+      r = Math.min(r, rMax);
+      hover = null;
+      tell();
+      dirty = true;
+    }
+
+    // the radius at which most believed holes are open at once, in the middle of that stretch
+    function bestRadius() {
+      const kept = bars.filter(believed);
+      if (!kept.length) return rMax * 0.25;
+      const marks = [...new Set(kept.flatMap((b) => [b.birth, b.death]))].sort((a, b) => a - b);
+      let top = -1, span = 0, at = 0;
+      for (let i = 1; i < marks.length; i++) {
+        const mid = (marks[i - 1] + marks[i]) / 2, len = marks[i] - marks[i - 1];
+        const c = kept.filter((b) => b.birth <= mid && mid < b.death).length;
+        if (c > top || (c === top && len > span)) { top = c; span = len; at = marks[i - 1] + len * 0.35; }
+      }
+      return at;
+    }
+
+    const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+    function tell() {
+      const head = document.querySelector('#status .head'), text = document.querySelector('#status span');
+      const kept = bars.filter(believed).length, noise = bars.length - kept;
+      head.className = 'head' + (kept ? ' ok' : '');
+      if (!base.length) {
+        head.textContent = 'Nothing here yet';
+        text.textContent = 'Tap the dark to drop some dots. Try a ring of them.';
+      } else if (!bars.length) {
+        head.textContent = 'No holes at any size';
+        text.textContent = 'However big the discs grow, they never close round a gap.';
+      } else {
+        head.textContent = kept ? `I believe in ${many(kept, 'hole', 'holes')}` : "I don't believe in any of these";
+        const kind = kept ? `${many(kept, 'lasts', 'last')} until at least ${doubt.toFixed(1)}× the radius it opened at.`.replace('it opened', kept === 1 ? 'it opened' : 'they opened') : `None lasts until ${doubt.toFixed(1)}× the radius it opened at.`;
+        text.textContent = `${many(bars.length, 'hole opens', 'holes open')} along the way. ${kind}${noise && kept ? ` The other ${noise === 1 ? 'one' : noise} I put down to chance.` : ''}`;
+      }
+    }
+
+    // ---------- dots ----------
+    const dot = (x, y) => {
+      const a = Math.random() * Math.PI * 2, m = Math.sqrt(Math.random());
+      // a hair of jitter, so no four dots share a circle exactly
+      return { x: x + (Math.random() - 0.5) * 0.01, y: y + (Math.random() - 0.5) * 0.01, wx: Math.cos(a) * m, wy: Math.sin(a) * m };
+    };
+    const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+
+    function wordDots(text, n) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      const font = (px) => `600 ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      x.font = font(100);
+      let m = x.measureText(text);
+      const wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      if (!(wide > 0 && tall > 0)) return [];
+      x.font = font(100 * Math.min(W * 0.88 / wide, H * 0.82 / tall));
+      m = x.measureText(text);
+      x.fillText(text, W / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, H / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      const px = x.getImageData(0, 0, W, H).data, ink = [];
+      for (let i = 0; i < W * H; i++) if (px[i * 4 + 3] > 128) ink.push(i);
+      if (!ink.length) return [];
+      const out = []; // Mitchell's best candidate: keep each new dot far from the rest
+      for (let i = 0; i < n; i++) {
+        let pick = null, far = -1;
+        for (let t = 0; t < 40; t++) {
+          const q = ink[Math.floor(Math.random() * ink.length)], qx = q % W, qy = Math.floor(q / W);
+          let near = Infinity;
+          for (const d of out) near = Math.min(near, (d.x - qx) ** 2 + (d.y - qy) ** 2);
+          if (near > far) { far = near; pick = [qx, qy]; }
+        }
+        out.push(dot(pick[0], pick[1]));
+      }
+      return out;
+    }
+
+    function makeDots() {
+      const n = +$('count').value;
+      const ring = (cx, cy, rad, fat) => {
+        const a = Math.random() * Math.PI * 2, q = rad + bell() * fat;
+        return dot(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+      };
+      const each = (f) => Array.from({ length: n }, (_, i) => f(i));
+      base = scene === 'word' ? wordDots($('word').value.trim(), n)
+        : scene === 'ring' ? each(() => ring(W / 2, H / 2, 205, 60))
+        : scene === 'links' ? each((i) => ring(W / 2 + (i % 3 - 1) * 235, H / 2 + (i % 3 === 1 ? 40 : -20), 150, 20))
+        : scene === 'dust' ? each(() => dot(60 + Math.random() * (W - 120), 40 + Math.random() * (H - 80)))
+        : [];
+      compute();
+    }
+    function fresh() {
+      makeDots();
+      if (!base.length) { r = 0; play(false); }
+      else if (calm) { r = bestRadius(); play(false); }
+      else { r = 0; play(true); }
+    }
+    function play(on) {
+      playing = on && base.length > 0;
+      if (playing && r >= rMax * 0.999) r = 0;
+      $('run').textContent = playing ? 'Pause' : 'Grow';
+      dirty = true;
+    }
+
+    // ---------- drawing ----------
+    function layout() {
+      const b = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = b.width; ch = b.height;
+      cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bh = Math.max(170, Math.min(250, ch * 0.3)), pad = 22;
+      const s = Math.min((cw - pad * 2) / W, (ch - bh - 50) / H);
+      view = { s, x: (cw - W * s) / 2, y: 34 + (ch - bh - 50 - H * s) / 2 };
+      barBox = { x: 28, y: ch - bh, w: cw - 56, h: bh - 30, rows: [] };
+      dirty = true;
+    }
+    const X = (p) => view.x + p.x * view.s, Y = (p) => view.y + p.y * view.s;
+    const hue = (i) => 215 + ((i * 0.618034) % 1) * 115;
+
+    function path(t) {
+      g.moveTo(X(P[t.v[0]]), Y(P[t.v[0]]));
+      g.lineTo(X(P[t.v[1]]), Y(P[t.v[1]]));
+      g.lineTo(X(P[t.v[2]]), Y(P[t.v[2]]));
+      g.closePath();
+    }
+
+    function draw() {
+      g.clearRect(0, 0, cw, ch);
+      const uf = finder(P.length);
+      let E = 0, F = 0;
+      for (const e of K.edges) if (e.val <= r) { uf.join(e.a, e.b); E++; }
+      for (const t of K.tris) if (t.val <= r) F++;
+      const lead = P.map((_, i) => uf.find(i)), pieces = new Set(lead).size;
+
+      // open gaps first; the discs then cover all but the gap itself
+      const barOf = new Map(bars.map((b) => [b.tri, b]));
+      const holes = gaps(K, r);
+      g.save();
+      g.beginPath(); g.rect(0, 0, cw, barBox.y - 8); g.clip();
+      for (const h of holes) {
+        const b = barOf.get(h.last), real = b && believed(b);
+        g.fillStyle = g.strokeStyle = b && b === hover ? '#ffd9ee' : real ? '#ff5fb2' : '#5b4a86';
+        g.beginPath(); for (const t of h.tris) path(t);
+        g.fill(); g.lineWidth = 1; g.stroke();
+      }
+      const R = r * view.s;
+      if (R > 0.5) {
+        P.forEach((p, i) => { g.fillStyle = `hsl(${hue(lead[i])} 80% 68%)`; g.beginPath(); g.arc(X(p), Y(p), R + 1.3, 0, 7); g.fill(); });
+        P.forEach((p, i) => { g.fillStyle = `hsl(${hue(lead[i])} 42% 20%)`; g.beginPath(); g.arc(X(p), Y(p), R, 0, 7); g.fill(); });
+      }
+      if ($('showNet').checked) {
+        g.fillStyle = 'rgba(150,150,255,0.13)';
+        g.beginPath(); for (const t of K.tris) if (t.val <= r) path(t); g.fill();
+        g.strokeStyle = 'rgba(190,190,255,0.35)'; g.lineWidth = 1;
+        g.beginPath();
+        for (const e of K.edges) if (e.val <= r) { g.moveTo(X(P[e.a]), Y(P[e.a])); g.lineTo(X(P[e.b]), Y(P[e.b])); }
+        g.stroke();
+      }
+      P.forEach((p, i) => { g.fillStyle = `hsl(${hue(lead[i])} 90% 86%)`; g.beginPath(); g.arc(X(p), Y(p), 2.3, 0, 7); g.fill(); });
+      if (hover) {
+        g.strokeStyle = '#8dffd0'; g.lineWidth = 2.5; g.lineCap = 'round';
+        g.beginPath();
+        for (const e of hover.loop) { g.moveTo(X(P[e.a]), Y(P[e.a])); g.lineTo(X(P[e.b]), Y(P[e.b])); }
+        g.stroke();
+        const x = X(hover.tri), y = Y(hover.tri);
+        g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, 7);
+        g.moveTo(x - 10, y); g.lineTo(x + 10, y); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke();
+      }
+      g.restore();
+      drawBars();
+      $('sR').textContent = r.toFixed(1);
+      $('sP').textContent = pieces;
+      $('sH').textContent = holes.length;
+      $('sX').textContent = P.length - E + F;
+    }
+
+    function drawBars() {
+      const { x, y, w, h } = barBox, at = (v) => x + (v / rMax) * w;
+      g.fillStyle = 'rgba(10,10,18,0.72)'; g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 1;
+      g.beginPath(); g.roundRect(x - 14, y - 4, w + 28, h + 22, 14); g.fill(); g.stroke();
+      g.font = '11px ui-sans-serif, system-ui, sans-serif'; g.textBaseline = 'middle';
+      // pieces: one bar per dot, stacked so thin they make a staircase
+      const ph = 30, py = y + 6;
+      g.fillStyle = 'rgba(124,124,255,0.5)';
+      const n = H0.length;
+      H0.forEach((d, i) => g.fillRect(x, py + ph - (i + 1) * ph / n, at(d) - x, ph / n + 0.3));
+      // holes: longest first
+      const top = py + ph + 8, room = y + h - 2 - top, max = Math.max(4, Math.floor(room / 8));
+      const show = bars.slice(0, max), step = Math.min(17, room / Math.max(1, show.length));
+      barBox.rows = show.map((b, i) => ({ b, y: top + i * step, h: step }));
+      for (const { b, y: by, h: bh } of barBox.rows) {
+        const alive = b.birth <= r && r < b.death;
+        g.globalAlpha = alive || b === hover ? 1 : 0.5;
+        g.fillStyle = b === hover ? '#8dffd0' : believed(b) ? '#ff7cc3' : '#6f5f9c';
+        g.beginPath(); g.roundRect(at(b.birth), by + 1, Math.max(2, at(b.death) - at(b.birth)), Math.max(2.5, bh - 3), 3); g.fill();
+      }
+      g.globalAlpha = 1;
+      g.textAlign = 'right'; g.fillStyle = 'rgba(233,233,240,0.5)';
+      g.fillText('pieces, merging', x + w, py + 7);
+      const extra = bars.length - show.length;
+      g.fillText(bars.length ? `holes, longest first${extra > 0 ? ` (+${extra} shorter)` : ''}` : 'no holes', x + w, y + h - 6);
+      // where we are now
+      const rx = at(r);
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(rx, y); g.lineTo(rx, y + h + 4); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(rx, y + h + 6, 5, 0, 7); g.fill();
+    }
+
+    let was = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - was) / 1000); was = now;
+      if (playing) {
+        r += dt * rMax / 9;
+        if (r >= rMax) { play(false); r = bestRadius(); }
+        dirty = true;
+      }
+      if (dirty && cw > 0) { dirty = false; draw(); }
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- pointer ----------
+    let grab = null; // 'scrub' or { dot, moved }
+    const spot = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    const inBars = (q) => q.y > barBox.y - 8;
+    const nearest = (q, reach) => {
+      let best = -1, d = reach * reach;
+      P.forEach((p, i) => { const m = (X(p) - q.x) ** 2 + (Y(p) - q.y) ** 2; if (m < d) { d = m; best = i; } });
+      return best;
+    };
+    const scrub = (q) => { r = Math.max(0, Math.min(1, (q.x - barBox.x) / barBox.w)) * rMax; dirty = true; };
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      cv.setPointerCapture(e.pointerId);
+      const q = spot(e);
+      if (inBars(q)) { play(false); grab = 'scrub'; scrub(q); return; }
+      const i = nearest(q, e.pointerType === 'touch' ? 16 : 9);
+      const wx = (q.x - view.x) / view.s, wy = (q.y - view.y) / view.s;
+      if (i >= 0) grab = { dot: base[i], moved: false, sx: q.x, sy: q.y };
+      else {
+        if (base.length >= 400) return;
+        const d = dot(wx, wy);
+        d.x -= d.wx * wobble; d.y -= d.wy * wobble;
+        base.push(d);
+        grab = { dot: d, moved: true, sx: q.x, sy: q.y };
+        compute();
+      }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const q = spot(e);
+      if (grab === 'scrub') scrub(q);
+      if (grab && grab.dot) {
+        if (!grab.moved && Math.hypot(q.x - grab.sx, q.y - grab.sy) < 4) return;
+        grab.moved = true;
+        grab.dot.x = (q.x - view.x) / view.s - grab.dot.wx * wobble;
+        grab.dot.y = (q.y - view.y) / view.s - grab.dot.wy * wobble;
+        grab.dot.x += (Math.random() - 0.5) * 0.01;
+        compute();
+        return;
+      }
+      const row = inBars(q) ? barBox.rows.find((o) => q.y >= o.y && q.y < o.y + o.h) : null;
+      const next = row ? row.b : null;
+      if (next !== hover) { hover = next; dirty = true; }
+      cv.style.cursor = inBars(q) ? 'ew-resize' : nearest(q, 9) >= 0 ? 'grab' : 'crosshair';
+    });
+    const drop = (e) => {
+      if (e.type === 'pointerup' && grab && grab.dot && !grab.moved) { base = base.filter((d) => d !== grab.dot); compute(); }
+      grab = null;
+    };
+    cv.addEventListener('pointerup', drop);
+    cv.addEventListener('pointercancel', drop);
+    cv.addEventListener('pointerleave', () => { if (hover && !grab) { hover = null; dirty = true; } });
+
+    // ---------- controls ----------
+    function labels() {
+      $('countVal').textContent = $('count').value;
+      $('wobbleVal').textContent = $('wobble').value;
+      $('doubtVal').textContent = doubt.toFixed(1) + '×';
+      $('word').style.display = scene === 'word' ? '' : 'none';
+      $('count').disabled = scene === 'empty';
+    }
+    function setScene(s) {
+      scene = s;
+      for (const b of $('scene').children) b.classList.toggle('on', b.dataset.s === s);
+      labels(); fresh();
+    }
+    $('scene').addEventListener('click', (e) => { if (e.target.dataset.s) setScene(e.target.dataset.s); });
+    $('word').addEventListener('input', () => { makeDots(); play(false); r = base.length ? bestRadius() : 0; dirty = true; });
+    $('word').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.target.blur(); fresh(); } });
+    $('count').addEventListener('input', () => { labels(); makeDots(); play(false); r = base.length ? bestRadius() : 0; dirty = true; });
+    $('wobble').addEventListener('input', () => { wobble = +$('wobble').value; labels(); compute(); });
+    $('doubt').addEventListener('input', () => { doubt = +$('doubt').value; labels(); tell(); dirty = true; });
+    $('showNet').addEventListener('change', () => { dirty = true; });
+    $('again').addEventListener('click', fresh);
+    $('run').addEventListener('click', () => play(!playing));
+    $('best').addEventListener('click', () => { play(false); if (base.length) r = bestRadius(); dirty = true; });
+
+    const story = $('story');
+    $('openStory').addEventListener('click', () => { story.classList.add('open'); $('closeStory').focus(); });
+    $('closeStory').addEventListener('click', () => { story.classList.remove('open'); $('openStory').focus(); });
+    story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') story.classList.remove('open');
+      if (e.target === $('word') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'h' || e.key === 'H') $('ui').classList.toggle('hidden');
+      if (e.key === ' ' && !story.classList.contains('open') && !['BUTTON', 'INPUT'].includes(e.target.tagName)) { e.preventDefault(); play(!playing); }
+    });
+    new ResizeObserver(layout).observe($('stage'));
+
+    labels();
+    fresh();
+    layout();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
