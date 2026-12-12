@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-12",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Hold On Till Christmas",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.12,
+    "summary": "Uneasy (44): Putin and Zelenskyy back a holiday truce and a 3,404-prisoner swap, but the strikes kept falling on Ukraine. Deaths in Gaza, missiles at Riyadh, Ebola past 13,000, a Milwaukee shooting; a telescope's first light offers a little room.",
+    "palette": {
+      "bg": "#121418",
+      "bg2": "#23262e",
+      "accent": "#c8463c",
+      "accent2": "#9fb7c9",
+      "text": "#eceae6"
+    }
+  },
+  "style": {
+    "genre": "post-punk — xylophone, harmonica, organ, TR-505",
+    "key": "A",
+    "scale": "phrygian",
+    "bpm": 112,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL xylophone, harmonica, 4-inch organ, bell tree; Roland TR-505), sawtooth bass, sine sub-bass, triangle pad"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ ~ bd ~ bd ~, ~ ~ sd ~ ~ ~ sd ~\").bank(\"RolandTR505\").gain(0.42).lpf(7000), s(\"hh*8\").bank(\"RolandTR505\").gain(\"0.14 0.08\").hpf(5000).pan(0.6), s(\"~ ~ ~ ~ ~ ~ ~ [lt ht]\").bank(\"RolandTR505\").gain(0.2).room(0.25).pan(0.35).mask(\"<0 0 0 1>\"), note(\"<[a1 a1 a2 a1 a1 a1 e2 a1] [bb1 bb1 bb2 bb1 bb1 bb1 f2 bb1] [a1 a1 a2 a1 a1 a1 e2 g1] [g1 g1 g2 g1 d2 d2 bb1 g1]>\").s(\"sawtooth\").lpf(sine.range(420,1200).slow(8)).decay(0.12).sustain(0.5).release(0.08).gain(0.26), note(\"<a1 bb1 a1 g1>\").s(\"sine\").gain(0.18), note(\"<[e5 ~ f5 e5 ~ c5 ~ a4] [d5 ~ f5 ~ bb4 ~ d5 ~] [e5 ~ c5 ~ a4 ~ bb4 c5] [d5 ~ bb4 ~ g4 ~ ~ ~]>\").s(\"xylophone_medium_ff\").gain(0.22).room(0.35).pan(0.45).delay(0.3).delaytime(0.402).delayfeedback(0.4).mask(\"<0 1 1 1>/4\"), note(\"<~ [~ ~ ~ ~ f4 ~ e4 ~] ~ [~ ~ ~ ~ d4 ~ bb3 ~]>\").s(\"harmonica_vib\").gain(0.16).room(0.5).pan(0.7).lpf(3000).mask(\"<0 0 1 1>/4\"), note(\"<[a3,c4,e4] [bb3,d4,f4] [a3,c4,e4] [g3,bb3,d4]>\").struct(\"~ x ~ x ~ x ~ x\").s(\"organ_4inch\").clip(0.4).gain(0.1).lpf(sine.range(900,2200).slow(16)).room(0.3), s(\"belltree\").gain(0.1).room(0.6).pan(0.5).mask(\"<1 0 0 0 0 0 0 0>\"), note(\"<[a2,e3] [bb2,f3] [a2,e3] [g2,d3]>\").s(\"triangle\").attack(0.8).release(1.5).lpf(800).gain(0.08).room(0.6))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Two voices on the telephone agree to hold their fire,",
+        "three thousand names to trade across a line of wire.",
+        "But Kyiv woke to a car bomb, and the strikes came in by night;",
+        "a truce is just a promise till it lives to see the light."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "New hands in Jerusalem, and ten more in the ground,",
+        "missiles over Riyadh, and Havana told to leave town.",
+        "Thirteen thousand fevers where the fighting blocks the road;",
+        "a telescope looks outward, past the weight of every load."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Hold on till Christmas, hold on till then,",
+        "count every name that comes home again.",
+        "Not peace, not yet, just a date on the wall;",
+        "hold on till Christmas, and hold on through it all."
+      ]
+    }
+  ]
+}
