@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pull From Both Ends — Experiment 141</title>
+<meta name="description" content="FABRIK inverse kinematics: bend a jointed arm onto a target by pinning one end, dragging the joints after it, then pinning the other end and dragging them back. Aristidou and Lasenby, 2011." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(900px 700px at 66% 52%, #150f2a 0%, #0a0812 55%, #050409 100%);
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 118px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.ok { color: #8dffd0; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+  .status .gaps { display: block; margin-top: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; color: #ff9fd4; line-height: 1.5; word-break: break-word; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; transition: opacity 0.2s ease; }
+  .seg.c2 { grid-template-columns: repeat(2, 1fr); }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.off { opacity: 0.35; pointer-events: none; }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; white-space: nowrap; padding: 8px 2px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.7rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.1rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stat b.pk { color: #ff9fd4; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #cv { cursor: crosshair; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 78vh; min-height: 480px; order: -1; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Pull From Both Ends</h1>
+      <p class="sub">Experiment № 141 · December 12, 2026</p>
+    </div>
+
+    <div class="status" id="status" aria-live="polite"><b class="head">Waking up</b><span></span><i class="gaps"></i></div>
+
+    <div class="controls">
+      <p class="seglabel">The body</p>
+      <div class="seg c2" id="scene">
+        <button data-s="arm" class="on">One arm</button>
+        <button data-s="anemone">Anemone</button>
+      </div>
+      <p class="seglabel">Speed</p>
+      <div class="seg c3" id="speed">
+        <button data-v="live" class="on">Live</button>
+        <button data-v="slow">Slow motion</button>
+        <button data-v="step">Step</button>
+      </div>
+      <div class="row3">
+        <button class="btn main" id="stepBtn" disabled title="Move one joint (Space)">Step ›</button>
+        <button class="btn" id="scramble" title="Fold the arm into a random knot">Scramble</button>
+        <button class="btn" id="reset" title="Put the base back and straighten up">Reset</button>
+      </div>
+      <label class="slider">Links <input type="range" id="links" min="2" max="30" step="1" value="8" /> <span class="val" id="linksVal"></span></label>
+      <label class="slider">Bend limit <input type="range" id="bend" min="5" max="180" step="1" value="180" /> <span class="val" id="bendVal"></span></label>
+      <label class="slider">Round cap <input type="range" id="iters" min="1" max="30" step="1" value="10" /> <span class="val" id="itersVal"></span></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="showReach" checked /> Reach circle</label>
+        <label class="check"><input type="checkbox" id="showTrail" checked /> Tip trails</label>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span id="l1">Rounds</span><b id="s1">0</b></div>
+      <div class="stat"><span id="l2">Gap px</span><b id="s2">0</b></div>
+      <div class="stat"><span id="l3">Reach</span><b id="s3" class="pk">0%</b></div>
+      <div class="stat"><span id="l4">Joints</span><b id="s4">0</b></div>
+    </div>
+
+    <div class="note">
+      <p><b>The problem.</b> A chain of rigid links is bolted down at one end. Where should every joint go so the other end touches the target? Solving for all the angles at once means trigonometry and matrices. FABRIK (Aristidou and Lasenby, 2011) never looks at an angle.</p>
+      <p><b>One round.</b> <b>Backward:</b> put the tip on the target, then slide each joint toward the next one until it sits exactly one link away. Now the base has come loose. <b>Forward:</b> pin the base back and slide the joints the other way. The tip drifts off the target, but by less than before. Repeat until the gap is under half a pixel.</p>
+      <p><b>Bend limit</b> clamps the angle at each joint as it's placed, which is all it takes to turn a floppy chain into a tentacle. <b>Round cap</b> is how many rounds a frame may spend. Live, starting from last frame's pose, it rarely needs more than two.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="trail"></canvas>
+    <canvas id="cv"></canvas>
+  </div>
+</div>
+
+<p class="hint" id="hint">Move to lead the tip · drag the base to move the shoulder · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 141 · The story</p>
+    <h2>Pull From Both Ends</h2>
+
+    <h3>Why I picked it</h3>
+    <p>A lot of these pages have been about something searching: for a path, a minimum, a match. I wanted one with a body. Inverse kinematics is how a game character's hand lands on a door handle, and the textbook answer is Jacobians and matrix inverses, which is roughly what I expected to need. Then I read Andreas Aristidou and Joan Lasenby's 2011 paper, where the whole method is "move this point toward that point until it's one link away", done over and over. I wanted to find out for myself whether that could really be enough.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>Every move is something you could do with a ruler and a pin. Put the tip on the target and the joints follow like a pulled necklace, but now the shoulder has come off its bolt. Bolt it back and pull the other way, and now the hand has slid off the target, only by less. Each half-round breaks the chain at one end to mend it at the other, and the break gets smaller each time. Slow motion is my favourite view: the error gets handed back and forth like a sheet being folded between two people. And the anemone is the same dozen lines of code run eight times with a bend limit, which somehow turns it into a creature.</p>
+
+    <h3>Something you might take away</h3>
+    <p>When a problem pins you down at both ends, you don't always have to satisfy both at once. Satisfy one exactly, let the other slip, then swap, and keep going while the slip shrinks. The other lesson is in the round counter: from a cold, scrambled start it can take a dozen rounds, but once it's close, one or two per frame keep it there. Getting started is usually the expensive part; staying right is cheap.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- FABRIK ----
+  (() => {
+    const stage = document.getElementById('stage');
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const tcv = document.getElementById('trail'), tctx = tcv.getContext('2d');
+    const $ = (id) => document.getElementById(id);
+    const PI = Math.PI, TOL = 0.5;
+    let W = 0, H = 0, dpr = 1;
+
+    const DEFAULTS = { arm: { links: 8, bend: 180 }, anemone: { links: 18, bend: 40 } };
+    const S = {
+      scene: 'arm', speed: 'live',
+      links: 8, bend: 180, iters: 10,
+      showReach: true, showTrail: true,
+    };
+
+    // ---------- geometry helpers ----------
+    function unit(x, y) { const l = Math.hypot(x, y) || 1e-9; return [x / l, y / l]; }
+    // Rotate (dx,dy) toward (rx,ry) so the angle between them is at most `limit`.
+    function clampDir(dx, dy, rx, ry, limit) {
+      if (limit >= PI - 1e-6) return [dx, dy];
+      const a = Math.atan2(rx * dy - ry * dx, rx * dx + ry * dy);
+      if (Math.abs(a) <= limit) return [dx, dy];
+      const s = a < 0 ? -limit : limit, c = Math.cos(s), sn = Math.sin(s);
+      return [rx * c - ry * sn, rx * sn + ry * c];
+    }
+    const limitRad = () => (S.bend >= 180 ? PI : S.bend * PI / 180);
+
+    // ---------- chains ----------
+    function makeChain(rx, ry, baseAng, total, n, taper, curl) {
+      const w = [];
+      let sum = 0;
+      for (let i = 0; i < n; i++) { const v = 1 - taper * i / n; w.push(v); sum += v; }
+      const lens = w.map((v) => v / sum * total);
+      const ch = { root: { x: rx, y: ry }, base: [Math.cos(baseAng), Math.sin(baseAng)], lens, total, p: [] };
+      let x = rx, y = ry, a = baseAng;
+      ch.p.push({ x, y });
+      for (let i = 0; i < n; i++) {
+        a += curl || 0;
+        x += Math.cos(a) * lens[i]; y += Math.sin(a) * lens[i];
+        ch.p.push({ x, y });
+      }
+      return ch;
+    }
+    function relayFrom(ch, angles) {
+      const p = ch.p; p[0].x = ch.root.x; p[0].y = ch.root.y;
+      for (let i = 0; i < ch.lens.length; i++) {
+        p[i + 1].x = p[i].x + Math.cos(angles[i]) * ch.lens[i];
+        p[i + 1].y = p[i].y + Math.sin(angles[i]) * ch.lens[i];
+      }
+    }
+
+    // FABRIK as a generator: yields after every single joint move, so the
+    // same code drives the live solver (run to completion) and slow motion.
+    function* fabrik(ch, tx, ty, maxIter, tol, limit) {
+      const p = ch.p, L = ch.lens, n = p.length;
+      const rx = ch.root.x, ry = ch.root.y;
+      const gaps = [];
+      const gapNow = () => Math.hypot(p[n - 1].x - tx, p[n - 1].y - ty);
+
+      // Out of reach and unconstrained: the classic special case — point straight at it.
+      if (limit >= PI - 1e-6 && Math.hypot(tx - rx, ty - ry) > ch.total) {
+        const snap = p.map((q) => ({ x: q.x, y: q.y }));
+        p[0].x = rx; p[0].y = ry;
+        for (let i = 0; i < n - 1; i++) {
+          const ox = p[i + 1].x, oy = p[i + 1].y;
+          const [ux, uy] = unit(tx - p[i].x, ty - p[i].y);
+          p[i + 1].x = p[i].x + ux * L[i]; p[i + 1].y = p[i].y + uy * L[i];
+          yield { phase: 'straight', i: i + 1, anchor: i, ox, oy, iter: 1, snap: i === 0 ? snap : null, gaps };
+        }
+        gaps.push(gapNow());
+        return { iters: 1, gap: gapNow(), reached: false, unreachable: true, gaps };
+      }
+
+      let it = 0, gap = gapNow();
+      while (gap > tol && it < maxIter) {
+        it++;
+        // Backward: tip onto the target, every joint follows toward the tip.
+        let snap = p.map((q) => ({ x: q.x, y: q.y }));
+        let ox = p[n - 1].x, oy = p[n - 1].y;
+        p[n - 1].x = tx; p[n - 1].y = ty;
+        yield { phase: 'pinTip', i: n - 1, anchor: -1, ox, oy, iter: it, snap, gaps };
+        for (let i = n - 2; i >= 0; i--) {
+          let [ux, uy] = unit(p[i].x - p[i + 1].x, p[i].y - p[i + 1].y);
+          if (i < n - 2) {
+            const [qx, qy] = unit(p[i + 1].x - p[i + 2].x, p[i + 1].y - p[i + 2].y);
+            [ux, uy] = clampDir(ux, uy, qx, qy, limit);
+          }
+          ox = p[i].x; oy = p[i].y;
+          p[i].x = p[i + 1].x + ux * L[i]; p[i].y = p[i + 1].y + uy * L[i];
+          yield { phase: 'back', i, anchor: i + 1, ox, oy, iter: it, gaps };
+        }
+        // Forward: base back on its mount, every joint follows toward the base.
+        snap = p.map((q) => ({ x: q.x, y: q.y }));
+        ox = p[0].x; oy = p[0].y;
+        p[0].x = rx; p[0].y = ry;
+        yield { phase: 'pinRoot', i: 0, anchor: -1, ox, oy, iter: it, snap, gaps };
+        for (let i = 1; i < n; i++) {
+          let [ux, uy] = unit(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+          let qx, qy;
+          if (i === 1) { qx = ch.base[0]; qy = ch.base[1]; }
+          else [qx, qy] = unit(p[i - 1].x - p[i - 2].x, p[i - 1].y - p[i - 2].y);
+          [ux, uy] = clampDir(ux, uy, qx, qy, limit);
+          ox = p[i].x; oy = p[i].y;
+          p[i].x = p[i - 1].x + ux * L[i - 1]; p[i].y = p[i - 1].y + uy * L[i - 1];
+          yield { phase: 'fwd', i, anchor: i - 1, ox, oy, iter: it, gaps };
+        }
+        const prev = gap;
+        gap = gapNow();
+        gaps.push(gap);
+        if (Math.abs(prev - gap) < 1e-4) break; // stuck (constraints or out of reach)
+      }
+      return { iters: it, gap, reached: gap <= tol, unreachable: false, gaps };
+    }
+    function runAll(gen) { let r; while (!(r = gen.next()).done) { /* keep going */ } return r.value; }
+
+    // ---------- scene state ----------
+    let arm = null, tentacles = [];
+    let rootMoved = false;
+    const goal = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+    let lastPointer = -1e9, pointerIn = false;
+    let attention = 0;
+    let lastRes = { iters: 0, gap: 0, reached: true, unreachable: false, gaps: [] };
+    let shownIters = 0;
+    // slow motion
+    let gen = null, ev = null, ghost = null, waitMs = 0, doneAt = 0, slowRes = null;
+    let lastTips = [];
+
+    function armGeom() {
+      const total = Math.min(H * 0.7, W * (W < 600 ? 0.47 : 0.42));
+      return { rx: W / 2, ry: H - Math.max(36, H * 0.07), total };
+    }
+    function buildArm(keepRoot) {
+      const g = armGeom();
+      const rx = keepRoot && arm ? arm.root.x : g.rx, ry = keepRoot && arm ? arm.root.y : g.ry;
+      arm = makeChain(rx, ry, -PI / 2, g.total, S.links, 0.35, 0.05);
+      if (!keepRoot) rootMoved = false;
+    }
+    const K = 8;
+    const phases = Array.from({ length: K }, (_, k) => ({ a: 0.55 + 0.11 * k, b: 0.47 + 0.07 * ((k * 3) % K), f: k * 2.39 }));
+    function anemoneGeom() {
+      const m = Math.min(W, H);
+      return { cx: W / 2, cy: H / 2, rb: m * 0.055, total: m * 0.36 };
+    }
+    function buildAnemone() {
+      const g = anemoneGeom();
+      tentacles = [];
+      for (let k = 0; k < K; k++) {
+        const a = -PI / 2 + k * 2 * PI / K;
+        tentacles.push(makeChain(g.cx + Math.cos(a) * g.rb, g.cy + Math.sin(a) * g.rb, a, g.total, S.links, 0.6, 0.06));
+      }
+    }
+    function rebuild(keepRoot) {
+      tctx.clearRect(0, 0, W, H);
+      lastTips = [];
+      if (S.scene === 'arm') buildArm(keepRoot); else buildAnemone();
+      restartSlow();
+    }
+
+    function resize() {
+      const b = stage.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, b.width); H = Math.max(1, b.height);
+      for (const c of [cv, tcv]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuild(false);
+      const t = performance.now() / 1000;
+      const w = wander(t); goal.x = target.x = w.x; goal.y = target.y = w.y;
+    }
+
+    // where the target drifts when nobody is steering
+    function wander(t) {
+      if (S.scene === 'arm') {
+        const g = { x: arm.root.x, y: arm.root.y }, tot = arm.total;
+        const th = -PI / 2 + 1.25 * Math.sin(t * 0.29) + 0.25 * Math.sin(t * 0.71);
+        const r = tot * (0.72 + 0.36 * Math.sin(t * 0.43 + 1));
+        return { x: g.x + Math.cos(th) * r, y: g.y + Math.sin(th) * r };
+      }
+      const g = anemoneGeom();
+      return { x: g.cx + Math.cos(t * 0.23) * g.total * 0.9, y: g.cy + Math.sin(t * 0.31) * g.total * 0.7 };
+    }
+
+    // ---------- slow motion ----------
+    function restartSlow() {
+      gen = null; ev = null; ghost = null; waitMs = 0; slowRes = null;
+      if (S.scene === 'arm' && S.speed !== 'live') {
+        gen = fabrik(arm, target.x, target.y, S.iters, TOL, limitRad());
+      }
+    }
+    function advance() {
+      if (!gen) return false;
+      const r = gen.next();
+      if (r.done) { gen = null; slowRes = r.value; lastRes = r.value; shownIters = r.value.iters; ev = null; doneAt = performance.now(); return false; }
+      ev = r.value;
+      if (ev.snap) ghost = ev.snap;
+      return true;
+    }
+    function delayFor(e) {
+      if (!e) return 0;
+      const n = arm.p.length;
+      if (e.phase === 'pinTip' || e.phase === 'pinRoot') return 520;
+      return Math.max(45, 1100 / n);
+    }
+
+    // ---------- status ----------
+    const statusEl = $('status'), headEl = statusEl.querySelector('.head'), spanEl = statusEl.querySelector('span'), gapsEl = statusEl.querySelector('.gaps');
+    let lastStatus = '';
+    function setStatus(head, cls, html, gapsTxt) {
+      const key = head + '|' + cls + '|' + html + '|' + (gapsTxt || '');
+      if (key === lastStatus) return;
+      lastStatus = key;
+      headEl.textContent = head; headEl.className = 'head ' + (cls || '');
+      spanEl.innerHTML = html;
+      gapsEl.textContent = gapsTxt || '';
+    }
+    const fmt = (g) => (g >= 100 ? g.toFixed(0) : g >= 10 ? g.toFixed(1) : g.toFixed(2));
+    function gapsLine(gaps) {
+      if (!gaps || !gaps.length) return '';
+      const shown = gaps.slice(-8).map(fmt);
+      return 'gap after each round: ' + (gaps.length > 8 ? '… → ' : '') + shown.join(' → ');
+    }
+    const bendNote = () => (S.bend >= 180 ? '' : ', and no joint bends past <b>' + S.bend + '°</b>');
+
+    function describeResult(r) {
+      if (r.unreachable) {
+        setStatus('Out of reach', 'warn', 'The target is <b>' + Math.round(100 * Math.hypot(target.x - arm.root.x, target.y - arm.root.y) / arm.total) + '%</b> of the arm\'s length away, so FABRIK skips the rounds and points every link straight at it.', '');
+      } else if (r.reached) {
+        setStatus('Touching', 'ok', 'Within half a pixel after <b>' + Math.max(1, r.iters) + '</b> round' + (r.iters === 1 ? '' : 's') + bendNote() + '. Each round broke the chain at one end to mend it at the other.', S.speed === 'live' ? '' : gapsLine(r.gaps));
+      } else {
+        setStatus('As close as it gets', 'warn', 'Still <b>' + fmt(r.gap) + ' px</b> short after <b>' + r.iters + '</b> round' + (r.iters === 1 ? '' : 's') + '. ' + (S.bend < 180 ? 'The bend limit may be holding it back; loosen it, or raise the round cap.' : 'Raise the round cap, or move the target closer.'), S.speed === 'live' ? '' : gapsLine(r.gaps));
+      }
+    }
+    function describeEvent(e) {
+      const g = gapsLine(e.gaps);
+      if (e.phase === 'straight') {
+        setStatus('Out of reach', 'warn', 'The target is farther than the whole arm can stretch, so every link just points straight at it: joint <b>' + e.i + '</b> lines up behind joint ' + e.anchor + '.', '');
+      } else if (e.phase === 'pinTip') {
+        setStatus('Backward pass · round ' + e.iter, '', 'Put the tip <b>right on the target</b>. That stretches the last link out of shape, so every joint behind it must follow.', g);
+      } else if (e.phase === 'back') {
+        setStatus('Backward pass · round ' + e.iter, '', 'Joint <b>' + e.i + '</b> slides along the line toward joint ' + e.anchor + ' until it sits exactly one link away, on the dashed circle' + bendNote() + '.', g);
+      } else if (e.phase === 'pinRoot') {
+        setStatus('Forward pass · round ' + e.iter, '', 'The base got dragged <b>' + fmt(Math.hypot(e.ox - arm.root.x, e.oy - arm.root.y)) + ' px</b> off its mount. Bolt it back, which breaks the chain at the bottom instead.', g);
+      } else {
+        setStatus('Forward pass · round ' + e.iter, '', 'Joint <b>' + e.i + '</b> slides toward joint ' + e.anchor + ' until it\'s one link away. The tip will end up a little off the target, but closer than last round.', g);
+      }
+    }
+
+    // ---------- drawing ----------
+    function colAt(t, a) {
+      const r = Math.round(124 + 131 * t), b = Math.round(255 - 60 * t);
+      return 'rgba(' + r + ',124,' + b + ',' + a + ')';
+    }
+    function drawChain(c, p, w0, w1, alpha, joints) {
+      const n = p.length - 1;
+      c.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < n; i++) {
+          const t = n > 1 ? i / (n - 1) : 0;
+          const w = w0 + (w1 - w0) * t;
+          c.strokeStyle = colAt(t, pass ? alpha : alpha * 0.14);
+          c.lineWidth = pass ? w : w * 2.6;
+          c.beginPath(); c.moveTo(p[i].x, p[i].y); c.lineTo(p[i + 1].x, p[i + 1].y); c.stroke();
+        }
+      }
+      if (joints) {
+        for (let i = 0; i <= n; i++) {
+          const t = n > 0 ? Math.min(1, i / Math.max(1, n - 1)) : 0;
+          const w = w0 + (w1 - w0) * t;
+          c.beginPath(); c.arc(p[i].x, p[i].y, Math.max(2.6, w * 0.42), 0, 2 * PI);
+          c.fillStyle = '#0c0a16'; c.fill();
+          c.lineWidth = 1.6; c.strokeStyle = colAt(t, alpha); c.stroke();
+        }
+      }
+    }
+    function drawTarget(x, y, t, a) {
+      const pulse = 1 + 0.12 * Math.sin(t * 4);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(x, y, 11 * pulse, 0, 2 * PI); ctx.stroke();
+      ctx.globalAlpha = a * 0.25;
+      ctx.beginPath(); ctx.arc(x, y, 20 * pulse, 0, 2 * PI); ctx.stroke();
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArm(t) {
+      const p = arm.p, r = arm.root;
+      // reach circle
+      if (S.showReach) {
+        ctx.save();
+        ctx.setLineDash([3, 7]);
+        ctx.strokeStyle = 'rgba(124,124,255,0.22)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(r.x, r.y, arm.total, 0, 2 * PI); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(124,124,255,0.35)'; ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const ly = r.y - arm.total - 8;
+        if (ly > 14) ctx.fillText('reach', r.x, ly);
+      }
+      // ghost of the pose at the start of this pass
+      if (ghost && S.speed !== 'live') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200,200,230,0.16)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ghost[0].x, ghost[0].y);
+        for (let i = 1; i < ghost.length; i++) ctx.lineTo(ghost[i].x, ghost[i].y);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(200,200,230,0.22)';
+        for (const q of ghost) { ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 2 * PI); ctx.fill(); }
+        ctx.restore();
+      }
+      // mount
+      ctx.save();
+      const mg = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, 34);
+      mg.addColorStop(0, 'rgba(124,124,255,0.32)'); mg.addColorStop(1, 'rgba(124,124,255,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(r.x, r.y, 34, 0, 2 * PI); ctx.fill();
+      ctx.strokeStyle = 'rgba(124,124,255,0.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 15, 0, 2 * PI); ctx.stroke();
+      ctx.restore();
+
+      // slow-motion construction lines
+      if (ev && S.speed !== 'live') {
+        ctx.save();
+        if (ev.anchor >= 0) {
+          const a = p[ev.anchor], L = arm.lens[Math.min(ev.i, ev.anchor)];
+          ctx.setLineDash([4, 5]);
+          ctx.strokeStyle = 'rgba(255,124,195,0.55)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(a.x, a.y, L, 0, 2 * PI); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ev.ox, ev.oy); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255,124,195,0.9)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(ev.ox, ev.oy, 5, 0, 2 * PI); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ev.ox, ev.oy); ctx.lineTo(p[ev.i].x, p[ev.i].y); ctx.stroke();
+        ctx.restore();
+      }
+
+      drawChain(ctx, p, 14, 5, 1, true);
+
+      // highlight active joint
+      if (ev && S.speed !== 'live') {
+        const q = p[ev.i];
+        ctx.save();
+        ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(q.x, q.y, ev.anchor < 0 ? 15 : 9, 0, 2 * PI); ctx.stroke();
+        ctx.restore();
+      }
+
+      // gap to target
+      const tip = p[p.length - 1];
+      const gap = Math.hypot(tip.x - target.x, tip.y - target.y);
+      if (gap > 1.5) {
+        ctx.save();
+        ctx.setLineDash([2, 5]); ctx.strokeStyle = 'rgba(255,124,195,0.45)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+        ctx.restore();
+      }
+      drawTarget(target.x, target.y, t, 1);
+    }
+
+    function drawAnemone(t) {
+      const g = anemoneGeom();
+      const n = tentacles[0].p.length - 1;
+      const w0 = g.rb * 0.55;
+      for (const ch of tentacles) drawChain(ctx, ch.p, w0, 1.4, 0.95, false);
+      for (const ch of tentacles) {
+        const tip = ch.p[ch.p.length - 1];
+        ctx.fillStyle = 'rgba(255,170,220,0.9)';
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.2, 0, 2 * PI); ctx.fill();
+      }
+      // body
+      const bg = ctx.createRadialGradient(g.cx - g.rb * 0.3, g.cy - g.rb * 0.35, g.rb * 0.1, g.cx, g.cy, g.rb * 1.35);
+      bg.addColorStop(0, '#d9c8ff'); bg.addColorStop(0.45, '#8f7cff'); bg.addColorStop(1, '#3a2c7a');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(g.cx, g.cy, g.rb * 1.25, 0, 2 * PI); ctx.fill();
+      // the body glances toward whatever it's reaching for
+      const [lx, ly] = unit(target.x - g.cx, target.y - g.cy);
+      const look = g.rb * 0.28 * Math.min(1, Math.hypot(target.x - g.cx, target.y - g.cy) / g.total);
+      const blink = (Math.sin(t * 0.9) > 0.985) ? 0.15 : 1;
+      for (const s of [-1, 1]) {
+        const ex = g.cx + s * g.rb * 0.42, ey = g.cy - g.rb * 0.12;
+        ctx.fillStyle = '#f4efff';
+        ctx.beginPath(); ctx.ellipse(ex, ey, g.rb * 0.24, g.rb * 0.24 * blink, 0, 0, 2 * PI); ctx.fill();
+        ctx.fillStyle = '#1a1230';
+        ctx.beginPath(); ctx.ellipse(ex + lx * look * 0.5, ey + ly * look * 0.5, g.rb * 0.12, g.rb * 0.12 * blink, 0, 0, 2 * PI); ctx.fill();
+      }
+      if (pointerIn || attention > 0.05) drawTarget(target.x, target.y, t, 0.35 + 0.5 * attention);
+      void n;
+    }
+
+    function trails(chs) {
+      tctx.save();
+      tctx.globalCompositeOperation = 'destination-out';
+      tctx.fillStyle = 'rgba(0,0,0,' + (S.scene === 'arm' ? 0.035 : 0.05) + ')';
+      tctx.fillRect(0, 0, W, H);
+      tctx.restore();
+      if (!S.showTrail) { lastTips = []; return; }
+      tctx.lineCap = 'round';
+      chs.forEach((ch, k) => {
+        const tip = ch.p[ch.p.length - 1];
+        const prev = lastTips[k];
+        if (prev && Math.hypot(prev.x - tip.x, prev.y - tip.y) < 120) {
+          const h = chs.length > 1 ? k / (chs.length - 1) : 1;
+          tctx.strokeStyle = colAt(h, 0.55);
+          tctx.lineWidth = S.scene === 'arm' ? 2 : 1.6;
+          tctx.beginPath(); tctx.moveTo(prev.x, prev.y); tctx.lineTo(tip.x, tip.y); tctx.stroke();
+        }
+        lastTips[k] = { x: tip.x, y: tip.y };
+      });
+    }
+
+    // ---------- stats ----------
+    let statT = 0;
+    function stats(force) {
+      const now = performance.now();
+      if (!force && now - statT < 120) return;
+      statT = now;
+      if (S.scene === 'arm') {
+        const tip = arm.p[arm.p.length - 1];
+        $('l1').textContent = 'Rounds'; $('l2').textContent = 'Gap px'; $('l3').textContent = 'Reach'; $('l4').textContent = 'Joints';
+        $('s1').textContent = shownIters;
+        $('s2').textContent = fmt(Math.hypot(tip.x - target.x, tip.y - target.y));
+        $('s3').textContent = Math.round(100 * Math.hypot(target.x - arm.root.x, target.y - arm.root.y) / arm.total) + '%';
+        $('s4').textContent = arm.p.length;
+      } else {
+        $('l1').textContent = 'Rounds/f'; $('l2').textContent = 'Mean gap'; $('l3').textContent = 'Touching'; $('l4').textContent = 'Joints';
+        $('s1').textContent = anemoneStats.iters.toFixed(1);
+        $('s2').textContent = fmt(anemoneStats.gap);
+        $('s3').textContent = anemoneStats.touching + '/' + K;
+        $('s4').textContent = K * tentacles[0].p.length;
+      }
+    }
+    const anemoneStats = { iters: 0, gap: 0, touching: 0 };
+
+    // ---------- main loop ----------
+    let prevT = performance.now();
+    function frame(now) {
+      const dt = Math.min(64, now - prevT); prevT = now;
+      const t = now / 1000;
+      const idle = now - lastPointer > 3000;
+      attention += ((idle ? 0 : 1) - attention) * 0.04;
+
+      if (S.scene === 'arm') {
+        if (S.speed === 'live') {
+          if (idle) { const w = wander(t); goal.x = w.x; goal.y = w.y; }
+          target.x += (goal.x - target.x) * 0.22; target.y += (goal.y - target.y) * 0.22;
+          const r = runAll(fabrik(arm, target.x, target.y, S.iters, TOL, limitRad()));
+          if (r.iters > 0 || r.unreachable) { lastRes = r; shownIters = r.iters; }
+          else { lastRes = { iters: shownIters, gap: r.gap, reached: true, unreachable: false, gaps: [] }; }
+          describeResult(lastRes);
+        } else {
+          if (gen) {
+            waitMs -= dt;
+            if (S.speed === 'slow') {
+              let guard = 0;
+              while (waitMs <= 0 && gen && guard++ < 8) {
+                if (!advance()) break;
+                waitMs += delayFor(ev);
+                describeEvent(ev);
+              }
+            }
+            if (ev) shownIters = ev.iter;
+          } else if (slowRes) {
+            describeResult(slowRes);
+            if (S.speed === 'slow' && idle && now - doneAt > 1800) {
+              const w = randomTarget();
+              goal.x = target.x = w.x; goal.y = target.y = w.y;
+              restartSlow();
+            }
+          } else if (S.speed === 'step' && !ev) {
+            setStatus('Step mode', '', 'Press <b>Step ›</b> (or Space) to move one joint at a time. Click anywhere to set a new target.', '');
+          }
+        }
+        trails([arm]);
+      } else {
+        // anemone: reach for the pointer when it's around, writhe when it isn't
+        if (idle) { const w = wander(t); goal.x = w.x; goal.y = w.y; }
+        target.x += (goal.x - target.x) * 0.12; target.y += (goal.y - target.y) * 0.12;
+        const g = anemoneGeom();
+        let its = 0, gsum = 0, touch = 0;
+        tentacles.forEach((ch, k) => {
+          const ph = phases[k];
+          const out = unit(ch.root.x - g.cx, ch.root.y - g.cy);
+          const restR = g.total * (0.62 + 0.18 * Math.sin(t * ph.b + ph.f));
+          const rest = { x: ch.root.x + out[0] * restR, y: ch.root.y + out[1] * restR };
+          const a = 0.25 + 0.75 * attention;
+          const wob = g.total * (0.16 + 0.06 * Math.sin(t * 0.7 + ph.f));
+          const tx = rest.x + (target.x - rest.x) * a + Math.cos(t * ph.a + ph.f) * wob;
+          const ty = rest.y + (target.y - rest.y) * a + Math.sin(t * ph.b * 1.3 + ph.f) * wob;
+          const r = runAll(fabrik(ch, tx, ty, S.iters, TOL, limitRad()));
+          its += r.iters; gsum += r.gap; if (r.reached) touch++;
+        });
+        anemoneStats.iters = its / K; anemoneStats.gap = gsum / K; anemoneStats.touching = touch;
+        setStatus(touch >= 6 ? 'Eight arms, one rule' : 'Reaching', touch >= 6 ? 'ok' : '',
+          'Every tentacle runs up to <b>' + S.iters + '</b> round' + (S.iters === 1 ? '' : 's') + ' a frame toward its own wobbling target' + bendNote() + '. ' +
+          (attention > 0.5 ? 'They\'re reaching for you.' : 'Move over it and they\'ll reach for you.'), '');
+        trails(tentacles);
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      if (S.scene === 'arm') drawArm(t); else drawAnemone(t);
+      stats(false);
+      requestAnimationFrame(frame);
+    }
+
+    function randomTarget() {
+      const a = -PI / 2 + (Math.random() * 2 - 1) * 1.3;
+      const r = arm.total * (0.35 + Math.random() * 0.75);
+      let x = arm.root.x + Math.cos(a) * r, y = arm.root.y + Math.sin(a) * r;
+      x = Math.max(20, Math.min(W - 20, x)); y = Math.max(20, Math.min(H - 20, y));
+      return { x, y };
+    }
+
+    // ---------- pointer ----------
+    let dragRoot = false, down = false;
+    function pos(e) { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+    function nearRoot(q) { return S.scene === 'arm' && Math.hypot(q.x - arm.root.x, q.y - arm.root.y) < 24; }
+    function setGoal(q) {
+      goal.x = q.x; goal.y = q.y;
+      if (S.scene === 'arm' && S.speed !== 'live') { target.x = q.x; target.y = q.y; restartSlow(); }
+    }
+    cv.addEventListener('pointerdown', (e) => {
+      const q = pos(e);
+      down = true; lastPointer = performance.now(); pointerIn = true;
+      cv.setPointerCapture(e.pointerId);
+      if (nearRoot(q)) { dragRoot = true; cv.style.cursor = 'grabbing'; return; }
+      setGoal(q);
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const q = pos(e);
+      if (dragRoot) {
+        arm.root.x = Math.max(10, Math.min(W - 10, q.x)); arm.root.y = Math.max(10, Math.min(H - 10, q.y));
+        rootMoved = true; lastPointer = performance.now();
+        if (S.speed !== 'live') restartSlow();
+        return;
+      }
+      cv.style.cursor = nearRoot(q) ? 'grab' : 'crosshair';
+      const live = S.scene !== 'arm' || S.speed === 'live';
+      if ((e.pointerType === 'mouse' && live) || (down && live)) {
+        lastPointer = performance.now(); pointerIn = true;
+        goal.x = q.x; goal.y = q.y;
+      }
+    });
+    const up = () => { down = false; if (dragRoot) { dragRoot = false; cv.style.cursor = 'grab'; } };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', () => { pointerIn = false; });
+
+    // ---------- controls ----------
+    function segInit(id, attr, fn) {
+      const el = $(id);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        fn(b.dataset[attr]);
+      });
+      return el;
+    }
+    function syncControls() {
+      $('links').value = S.links; $('bend').value = S.bend; $('iters').value = S.iters;
+      $('linksVal').textContent = S.links;
+      $('bendVal').textContent = S.bend >= 180 ? 'free' : S.bend + '°';
+      $('itersVal').textContent = S.iters;
+      const arm = S.scene === 'arm';
+      $('speed').classList.toggle('off', !arm);
+      $('stepBtn').disabled = !(arm && S.speed === 'step');
+      $('scramble').disabled = false;
+      $('reset').disabled = false;
+      $('hint').textContent = arm
+        ? (S.speed === 'live' ? 'Move to lead the tip · drag the base to move the shoulder · H hides the panel'
+                              : 'Click to set a target · drag the base · Space steps · H hides the panel')
+        : 'Move over the creature and it reaches for you · H hides the panel';
+    }
+    segInit('scene', 's', (v) => {
+      S.scene = v; S.links = DEFAULTS[v].links; S.bend = DEFAULTS[v].bend;
+      syncControls(); rebuild(false);
+      const w = wander(performance.now() / 1000); goal.x = target.x = w.x; goal.y = target.y = w.y;
+      restartSlow();
+      if (v === 'arm' && S.speed === 'step') { advance(); if (ev) describeEvent(ev); }
+      lastStatus = ''; stats(true);
+    });
+    segInit('speed', 'v', (v) => {
+      S.speed = v; syncControls();
+      goal.x = target.x; goal.y = target.y;
+      restartSlow(); lastStatus = '';
+      if (v === 'step') { advance(); if (ev) describeEvent(ev); }
+    });
+    function step() {
+      if (S.scene !== 'arm' || S.speed !== 'step') return;
+      if (!gen) { if (slowRes) { const w = randomTarget(); target.x = goal.x = w.x; target.y = goal.y = w.y; } restartSlow(); }
+      if (advance()) { describeEvent(ev); shownIters = ev.iter; }
+      else if (slowRes) describeResult(slowRes);
+    }
+    $('stepBtn').addEventListener('click', step);
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' || story.classList.contains('open')) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'BUTTON') return;
+      if (S.scene === 'arm' && S.speed === 'step') { e.preventDefault(); step(); }
+    });
+    $('scramble').addEventListener('click', () => {
+      const chs = S.scene === 'arm' ? [arm] : tentacles;
+      for (const ch of chs) {
+        let a = Math.atan2(ch.base[1], ch.base[0]);
+        const angs = ch.lens.map(() => (a += (Math.random() * 2 - 1) * 1.6));
+        relayFrom(ch, angs);
+      }
+      lastTips = [];
+      restartSlow();
+      if (S.speed === 'step') { advance(); if (ev) describeEvent(ev); }
+    });
+    $('reset').addEventListener('click', () => {
+      rebuild(false);
+      if (S.speed === 'step' && S.scene === 'arm') { advance(); if (ev) describeEvent(ev); }
+    });
+    $('links').addEventListener('input', (e) => { S.links = +e.target.value; syncControls(); rebuild(true); });
+    $('bend').addEventListener('input', (e) => { S.bend = +e.target.value; syncControls(); restartSlow(); });
+    $('iters').addEventListener('input', (e) => { S.iters = +e.target.value; syncControls(); restartSlow(); });
+    $('showReach').addEventListener('change', (e) => { S.showReach = e.target.checked; });
+    $('showTrail').addEventListener('change', (e) => { S.showTrail = e.target.checked; if (!S.showTrail) tctx.clearRect(0, 0, W, H); });
+
+    window.addEventListener('resize', resize);
+    syncControls();
+    resize();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
