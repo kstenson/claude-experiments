@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Four Looks Before a Step — Experiment 142</title>
+<meta name="description" content="Runge–Kutta integration: race Euler, midpoint, RK4 and leapfrog around an orbit, a pendulum and a spring with the same step size, and watch how far each one drifts from the true path." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(900px 700px at 64% 46%, #120f28 0%, #09080f 55%, #050409 100%);
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 122px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; white-space: nowrap; padding: 8px 2px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.66rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.0rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .stat.off { opacity: 0.35; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #cv { cursor: crosshair; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 80vh; min-height: 500px; order: -1; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Four Looks Before a Step</h1>
+      <p class="sub">Experiment № 142 · December 13, 2026</p>
+    </div>
+
+    <div class="status" id="status" aria-live="polite"><b class="head" id="head">Same step, four strategies</b><span id="msg"></span></div>
+
+    <div class="controls">
+      <p class="seglabel">The system</p>
+      <div class="seg c3" id="sys">
+        <button data-v="orbit" class="on">Orbit</button>
+        <button data-v="pendulum">Pendulum</button>
+        <button data-v="spring">Spring</button>
+      </div>
+      <p class="seglabel">Speed</p>
+      <div class="seg c4" id="speed">
+        <button data-v="fast">Fast</button>
+        <button data-v="live" class="on">Live</button>
+        <button data-v="slow">Slow</button>
+        <button data-v="step">Step</button>
+      </div>
+      <div class="row3">
+        <button class="btn main" id="stepBtn" title="Advance one step (Space)">Step ›</button>
+        <button class="btn" id="restart" title="Start again from the same point (R)">Restart</button>
+        <button class="btn" id="random" title="Start from a random point">Random</button>
+      </div>
+      <label class="slider">Step size <input type="range" id="hs" min="0" max="100" step="1" value="50" /> <span class="val" id="hVal"></span></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-m="0" checked /><i class="dot" style="background:#ff7cc3"></i> Euler</label>
+        <label class="check"><input type="checkbox" data-m="1" checked /><i class="dot" style="background:#ffc46b"></i> Midpoint</label>
+        <label class="check"><input type="checkbox" data-m="2" checked /><i class="dot" style="background:#9d9dff"></i> RK4</label>
+        <label class="check"><input type="checkbox" data-m="3" checked /><i class="dot" style="background:#6bffd0"></i> Leapfrog</label>
+        <label class="check"><input type="checkbox" id="showLooks" /> Show the looks</label>
+        <label class="check"><input type="checkbox" id="showTrue" checked /> True path</label>
+        <label class="check" title="Every method gets four slope evaluations per step: Euler and leapfrog take four small steps, midpoint two"><input type="checkbox" id="equal" /> Equal effort</label>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat" id="st0"><span style="color:#ff9fd4">Euler</span><b id="e0">0</b></div>
+      <div class="stat" id="st1"><span style="color:#ffc46b">Midpt</span><b id="e1">0</b></div>
+      <div class="stat" id="st2"><span style="color:#b3b3ff">RK4</span><b id="e2">0</b></div>
+      <div class="stat" id="st3"><span style="color:#6bffd0">Leapfrog</span><b id="e3">0</b></div>
+    </div>
+
+    <div class="note">
+      <p><b>The problem.</b> You know the slope everywhere (how fast a planet is moving, how hard gravity pulls) but not the path. So you walk it: look at the slope, take a step, look again. The stats above are each walker's energy error, which the true path never has.</p>
+      <p><b>Euler</b> looks once, at the start, and trusts it for the whole step. <b>Midpoint</b> uses that look only to peek halfway, then steps with the slope it finds there. <b>RK4</b> (Runge 1895, Kutta 1901) looks four times: at the start, twice at the halfway point, once at the end, and steps with a weighted average, 1-2-2-1. Halve the step and Euler's error halves; RK4's falls sixteenfold.</p>
+      <p><b>Leapfrog</b> is the odd one out: a half kick, a full drift, a half kick. It is only second-order accurate, but it never lets energy drift away, only wobble. Turn on <b>Show the looks</b> in Step mode to see where each method samples.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="bg"></canvas>
+    <canvas id="cv"></canvas>
+  </div>
+</div>
+
+<p class="hint" id="hint">Drag to launch a planet · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 142 · The story</p>
+    <h2>Four Looks Before a Step</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Half the pages in this gallery quietly lean on it. Every orbit, swinging pendulum and fluid here has to turn "this is how fast things change" into "this is where things are next", and I have mostly done that with the bluntest tool there is: multiply the speed by a small time and add it on. That is Euler's method, and it works just well enough that you stop asking. I wanted one page where the integrator is the whole show, so you can watch the blunt tool fail and see what Carl Runge and Martin Kutta did about it around 1900, decades before anyone had a machine to run it on.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>The orbit. Give all four walkers the same planet and the same step, and within a couple of laps Euler's planet is spiralling out into the dark, gaining energy from nowhere on every step, while RK4 sits on the true ellipse so closely you can't see the gap. Then switch on Show the looks and step slowly: RK4's four little arrows fan out around the curve like someone feeling their way along a wall before committing their weight. I also love that the fourth walker, leapfrog, is "worse" by the textbook measure and still the one astronomers trust for a billion years of solar system, because its errors swing back and forth instead of piling up.</p>
+
+    <h3>Something you might take away</h3>
+    <p>Where you look matters more than how often you step. Tick Equal effort and Euler gets four small steps for every one of RK4's, the same number of looks, and it still loses by orders of magnitude, because RK4 spends its looks sampling the curve ahead instead of trusting a stale one. Watch the energy chart for long enough and a second lesson shows up: being very accurate and being stable are different virtues. RK4's tiny error still points one way and grows; leapfrog's bigger error never goes anywhere. Pick the one that matches how long you need to be right.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Runge–Kutta race ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const bg = $('bg'), bctx = bg.getContext('2d');
+    const PI = Math.PI, TAU = PI * 2;
+    let W = 0, H = 0, dpr = 1, CH = 120;
+
+    // ---------- the three systems: all of the form q'' = a(q) ----------
+    const wrapA = (a) => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+    const SYS = {
+      orbit: {
+        dim: 2,
+        accel(q, o) { const r2 = q[0] * q[0] + q[1] * q[1], r = Math.sqrt(r2), k = -1 / (r2 * r); o[0] = k * q[0]; o[1] = k * q[1]; },
+        energy(y) { return 0.5 * (y[2] * y[2] + y[3] * y[3]) - 1 / Math.hypot(y[0], y[1]); },
+        scale(E0) { return Math.max(Math.abs(E0), 0.05); },
+        start: [1, 0, 0, 1.18],
+        view: { x0: -2.75, x1: 1.55, y0: -1.9, y1: 1.9, equal: true },
+        proj(y) { return [y[0], y[1]]; },
+        dead(y) { const r = Math.hypot(y[0], y[1]); return !(r > 0.02 && r < 40); },
+        random() {
+          const r = 0.8 + Math.random() * 0.9, a = Math.random() * TAU, s = Math.sqrt(1 / r) * (1.05 + Math.random() * 0.25);
+          return [r * Math.cos(a), r * Math.sin(a), -s * Math.sin(a), s * Math.cos(a)];
+        },
+        hint: 'Drag to launch a planet (direction and speed) · tap for a circular orbit · H hides the panel',
+      },
+      pendulum: {
+        dim: 1,
+        accel(q, o) { o[0] = -Math.sin(q[0]); },
+        energy(y) { return 0.5 * y[1] * y[1] - Math.cos(y[0]); },
+        scale(E0) { return Math.max(E0 + 1, 0.02); },
+        start: [2.4, 0],
+        view: { x0: -PI, x1: PI, y0: -3.3, y1: 3.3, equal: false },
+        proj(y) { return [y[0], y[1]]; },
+        wrap: true,
+        dead(y) { return !(Math.abs(y[1]) < 1e3 && isFinite(y[0])); },
+        random() { return [(Math.random() * 2 - 1) * 2.9, (Math.random() * 2 - 1) * 1.2]; },
+        hint: 'Tap the phase plane to start the pendulum there (angle across, speed up) · H hides the panel',
+      },
+      spring: {
+        dim: 1,
+        accel(q, o) { o[0] = -q[0]; },
+        energy(y) { return 0.5 * (y[1] * y[1] + y[0] * y[0]); },
+        scale(E0) { return Math.max(E0, 0.01); },
+        start: [1.6, 0],
+        view: { x0: -2.6, x1: 2.6, y0: -2.6, y1: 2.6, equal: true },
+        proj(y) { return [y[0], y[1]]; },
+        dead(y) { return !(Math.abs(y[0]) + Math.abs(y[1]) < 1e3); },
+        random() { const r = 0.6 + Math.random() * 1.4, a = Math.random() * TAU; return [r * Math.cos(a), r * Math.sin(a)]; },
+        hint: 'Tap the phase plane to start the spring there (stretch across, speed up) · H hides the panel',
+      },
+    };
+
+    // ---------- integrators ----------
+    let sys = SYS.orbit, N = 4;
+    const tmpQ = new Float64Array(2), tmpA = new Float64Array(2);
+    function f(y, out) {
+      const d = sys.dim;
+      for (let i = 0; i < d; i++) { out[i] = y[d + i]; tmpQ[i] = y[i]; }
+      sys.accel(tmpQ, tmpA);
+      for (let i = 0; i < d; i++) out[d + i] = tmpA[i];
+    }
+    const K = [0, 1, 2, 3].map(() => new Float64Array(4));
+    const Yt = new Float64Array(4);
+    function euler(y, h) { f(y, K[0]); for (let i = 0; i < N; i++) y[i] += h * K[0][i]; }
+    function midpoint(y, h) {
+      f(y, K[0]);
+      for (let i = 0; i < N; i++) Yt[i] = y[i] + 0.5 * h * K[0][i];
+      f(Yt, K[1]);
+      for (let i = 0; i < N; i++) y[i] += h * K[1][i];
+    }
+    function rk4(y, h) {
+      f(y, K[0]);
+      for (let i = 0; i < N; i++) Yt[i] = y[i] + 0.5 * h * K[0][i];
+      f(Yt, K[1]);
+      for (let i = 0; i < N; i++) Yt[i] = y[i] + 0.5 * h * K[1][i];
+      f(Yt, K[2]);
+      for (let i = 0; i < N; i++) Yt[i] = y[i] + h * K[2][i];
+      f(Yt, K[3]);
+      for (let i = 0; i < N; i++) y[i] += h * (K[0][i] + 2 * K[1][i] + 2 * K[2][i] + K[3][i]) / 6;
+    }
+    function leapfrog(y, h) {
+      // kick (half) · drift (full) · kick (half); velocity Verlet
+      const d = sys.dim;
+      for (let i = 0; i < d; i++) tmpQ[i] = y[i];
+      sys.accel(tmpQ, tmpA);
+      for (let i = 0; i < d; i++) y[d + i] += 0.5 * h * tmpA[i];
+      for (let i = 0; i < d; i++) { y[i] += h * y[d + i]; tmpQ[i] = y[i]; }
+      sys.accel(tmpQ, tmpA);
+      for (let i = 0; i < d; i++) y[d + i] += 0.5 * h * tmpA[i];
+    }
+
+    const M = [
+      { name: 'Euler', color: '#ff7cc3', glow: 'rgba(255,124,195,', looks: 1, step: euler },
+      { name: 'Midpoint', color: '#ffc46b', glow: 'rgba(255,196,107,', looks: 2, step: midpoint },
+      { name: 'RK4', color: '#9d9dff', glow: 'rgba(157,157,255,', looks: 4, step: rk4 },
+      { name: 'Leapfrog', color: '#6bffd0', glow: 'rgba(107,255,208,', looks: 1, step: leapfrog },
+    ];
+    M.forEach((m) => { m.on = true; m.y = new Float64Array(4); m.trail = []; m.hist = []; m.dead = false; m.err = 0; });
+    const REF = { y: new Float64Array(4), trail: [] };
+
+    const S = {
+      sys: 'orbit', speed: 'live', hs: 50, h: 0.05,
+      looks: false, truth: true, equal: false,
+      start: SYS.orbit.start.slice(), t: 0, steps: 0, E0: 0, scale: 1,
+      acc: 0, frame: 0,
+    };
+    const HIST = 700, TRAIL = 9000;
+    const hFromSlider = (v) => 0.005 * Math.pow(100, v / 100);
+
+    function reset(y0) {
+      S.start = y0.slice();
+      N = sys.dim * 2;
+      for (const m of M) {
+        m.y.fill(0); for (let i = 0; i < N; i++) m.y[i] = y0[i];
+        m.trail = [sys.proj(m.y)]; m.hist = []; m.dead = false; m.err = 0;
+      }
+      REF.y.fill(0); for (let i = 0; i < N; i++) REF.y[i] = y0[i];
+      REF.trail = [sys.proj(REF.y)];
+      S.t = 0; S.steps = 0;
+      S.E0 = sys.energy(REF.y); S.scale = sys.scale(S.E0);
+      updateStats(true);
+    }
+
+    function pushTrail(tr, p) {
+      tr.push(p);
+      if (tr.length > TRAIL) tr.splice(0, 1500);
+    }
+
+    function tick() {
+      const h = S.h;
+      for (const m of M) {
+        if (m.dead) { m.hist.push(Infinity); if (m.hist.length > HIST) m.hist.shift(); continue; }
+        const sub = S.equal ? 4 / m.looks : 1, hh = h / sub;
+        for (let s = 0; s < sub; s++) m.step(m.y, hh);
+        if (sys.dead(m.y) || !isFinite(m.y[0] + m.y[1])) { m.dead = true; m.err = Infinity; }
+        else {
+          m.err = Math.abs(sys.energy(m.y) - S.E0) / S.scale;
+          pushTrail(m.trail, sys.proj(m.y));
+        }
+        m.hist.push(m.err); if (m.hist.length > HIST) m.hist.shift();
+      }
+      // the "true" path: RK4 with steps far smaller than anything on the slider
+      const n = Math.max(1, Math.ceil(h / 0.0025)), hr = h / n;
+      for (let s = 0; s < n; s++) rk4(REF.y, hr);
+      pushTrail(REF.trail, sys.proj(REF.y));
+      S.t += h; S.steps++;
+    }
+
+    // ---------- view ----------
+    let tx = { sx: 1, sy: 1, ox: 0, oy: 0 };
+    function computeView() {
+      const v = sys.view, pw = W - 24, ph = H - CH - 28;
+      let sx = pw / (v.x1 - v.x0), sy = ph / (v.y1 - v.y0);
+      if (v.equal) { sx = sy = Math.min(sx, sy); }
+      const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2;
+      tx = { sx, sy, ox: 12 + pw / 2 - cx * sx, oy: 12 + ph / 2 + cy * sy };
+    }
+    const X = (x) => tx.ox + x * tx.sx;
+    const Y = (y) => tx.oy - y * tx.sy;
+    const fromScreen = (px, py) => [(px - tx.ox) / tx.sx, (tx.oy - py) / tx.sy];
+
+    function resize() {
+      const r = stage.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(200, r.width); H = Math.max(200, r.height);
+      CH = Math.round(Math.max(96, Math.min(150, H * 0.2)));
+      for (const c of [cv, bg]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      computeView();
+      drawBackground();
+    }
+
+    // ---------- background: level sets of the true energy ----------
+    function drawBackground() {
+      bctx.clearRect(0, 0, W, H);
+      const ph = H - CH - 16;
+      if (S.sys === 'orbit') {
+        // faint stars and potential rings around the sun
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 160; i++) {
+          bctx.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.18})`;
+          bctx.fillRect(rnd() * W, rnd() * ph, 1.2, 1.2);
+        }
+        bctx.lineWidth = 1;
+        for (let k = 1; k <= 9; k++) {
+          const r = k * 0.35;
+          bctx.strokeStyle = `rgba(124,124,255,${0.07 - k * 0.005})`;
+          bctx.beginPath(); bctx.arc(X(0), Y(0), r * tx.sx, 0, TAU); bctx.stroke();
+        }
+        const g = bctx.createRadialGradient(X(0), Y(0), 0, X(0), Y(0), 0.42 * tx.sx);
+        g.addColorStop(0, 'rgba(255,230,190,0.95)');
+        g.addColorStop(0.18, 'rgba(255,190,120,0.55)');
+        g.addColorStop(1, 'rgba(255,124,195,0)');
+        bctx.fillStyle = g;
+        bctx.beginPath(); bctx.arc(X(0), Y(0), 0.42 * tx.sx, 0, TAU); bctx.fill();
+        return;
+      }
+      // phase plane: shade bands of constant energy at low resolution
+      const q = 3, cw = Math.ceil(W / q), chh = Math.ceil(ph / q);
+      const off = document.createElement('canvas'); off.width = cw; off.height = chh;
+      const o = off.getContext('2d'), img = o.createImageData(cw, chh), d = img.data;
+      const yy = new Float64Array(4);
+      const band = S.sys === 'pendulum' ? 0.25 : 0.18;
+      for (let j = 0; j < chh; j++) {
+        for (let i = 0; i < cw; i++) {
+          const [wx, wy] = fromScreen(i * q + q / 2, j * q + q / 2);
+          yy[0] = wx; yy[1] = wy;
+          const E = sys.energy(yy);
+          // energy change per low-res pixel, so every contour comes out ~1px wide
+          yy[0] = wx + q / tx.sx; const ex = sys.energy(yy) - E;
+          yy[0] = wx; yy[1] = wy + q / tx.sy; const ey = sys.energy(yy) - E;
+          const grad = Math.hypot(ex, ey) / band + 1e-9;
+          let fr = (E / band) % 1; if (fr < 0) fr += 1;
+          const dpx = Math.min(fr, 1 - fr) / grad;
+          const line = E / band < 14 ? Math.exp(-dpx * dpx / 0.5) * Math.min(1, 0.35 / grad) : 0;
+          const k = (j * cw + i) * 4;
+          const tint = Math.max(0, Math.min(1, (E + 1) / 4));
+          d[k] = 110 + 120 * tint; d[k + 1] = 110 - 20 * tint; d[k + 2] = 255 - 40 * tint;
+          d[k + 3] = 8 + 70 * line;
+        }
+      }
+      o.putImageData(img, 0, 0);
+      bctx.imageSmoothingEnabled = true;
+      bctx.drawImage(off, 0, 0, cw * q, chh * q);
+      // axes
+      bctx.strokeStyle = 'rgba(255,255,255,0.10)'; bctx.lineWidth = 1;
+      bctx.beginPath(); bctx.moveTo(0, Y(0)); bctx.lineTo(W, Y(0)); bctx.moveTo(X(0), 0); bctx.lineTo(X(0), ph); bctx.stroke();
+      bctx.fillStyle = 'rgba(255,255,255,0.32)'; bctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+      bctx.textAlign = 'right';
+      bctx.fillText(S.sys === 'pendulum' ? 'angle →' : 'stretch →', W - 14, Y(0) - 6);
+      bctx.textAlign = 'left';
+      bctx.fillText('↑ speed', X(0) + 6, 52);
+      if (S.sys === 'pendulum') {
+        bctx.textAlign = 'center';
+        bctx.fillText('upside down', X(PI) - 40, Y(0) + 16);
+        bctx.fillText('upside down', X(-PI) + 40, Y(0) + 16);
+      }
+    }
+
+    // ---------- drawing ----------
+    function strokeTrail(tr, color, alphaSteps, width) {
+      const n = tr.length;
+      if (n < 2) return;
+      const chunks = alphaSteps.length, wrap = !!sys.wrap;
+      for (let c = 0; c < chunks; c++) {
+        const a = Math.floor(n * c / chunks), b = Math.min(n - 1, Math.floor(n * (c + 1) / chunks));
+        if (b <= a) continue;
+        ctx.globalAlpha = alphaSteps[c];
+        ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath();
+        let px = 0;
+        for (let i = a; i <= b; i++) {
+          const p = tr[i];
+          const x = wrap ? wrapA(p[0]) : p[0];
+          if (i === a || (wrap && Math.abs(x - px) > PI)) ctx.moveTo(X(x), Y(p[1]));
+          else ctx.lineTo(X(x), Y(p[1]));
+          px = x;
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function arrow(x0, y0, x1, y1, color, width, dash) {
+      const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy);
+      if (l < 1) return;
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+      ctx.setLineDash(dash ? [4, 4] : []);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      const ux = dx / l, uy = dy / l, s = Math.min(8, l * 0.4) + width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - ux * s - uy * s * 0.5, y1 - uy * s + ux * s * 0.5);
+      ctx.lineTo(x1 - ux * s + uy * s * 0.5, y1 - uy * s - ux * s * 0.5);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Draw where a method will sample the slope on its next step.
+    function drawLooks(m) {
+      const y = m.y, h = S.equal ? S.h * m.looks / 4 : S.h;
+      const base = sys.proj(y);
+      const bx = sys.wrap ? wrapA(base[0]) : base[0], shift = bx - base[0];
+      const P = (v) => { const p = sys.proj(v); return [X(p[0] + shift), Y(p[1])]; };
+      const pts = [], ks = [];
+      const at = (frac, k) => { const v = new Float64Array(4); for (let i = 0; i < N; i++) v[i] = y[i] + frac * h * (k ? k[i] : 0); return v; };
+      const add = (v, k) => { const p = new Float64Array(4); for (let i = 0; i < N; i++) p[i] = v[i] + h * k[i]; return p; };
+      const k1 = new Float64Array(4), k2 = new Float64Array(4), k3 = new Float64Array(4), k4 = new Float64Array(4);
+      let next;
+      if (m.name === 'Euler') {
+        f(y, k1); pts.push(y); ks.push(k1); next = add(y, k1);
+      } else if (m.name === 'Midpoint') {
+        f(y, k1); const a = at(0.5, k1); f(a, k2);
+        pts.push(y, a); ks.push(k1, k2); next = add(y, k2);
+      } else if (m.name === 'RK4') {
+        f(y, k1); const a = at(0.5, k1); f(a, k2); const b = at(0.5, k2); f(b, k3); const c = at(1, k3); f(c, k4);
+        pts.push(y, a, b, c); ks.push(k1, k2, k3, k4);
+        next = new Float64Array(4);
+        for (let i = 0; i < N; i++) next[i] = y[i] + h * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) / 6;
+      } else {
+        next = Float64Array.from(y); leapfrog(next, h);
+        const [x0, y0] = P(y), [x1, y1] = P(next);
+        arrow(x0, y0, x1, y1, m.color, 2.4, false);
+        return;
+      }
+      ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, y0] = P(pts[i]);
+        const tip = add(pts[i], ks[i]);
+        const [x1, y1] = P(tip);
+        // the look itself is a slope sampled at pts[i]; draw it as a full step's worth of that slope
+        arrow(x0, y0, x1, y1, m.glow + '0.75)', 1.2, true);
+        ctx.fillStyle = m.glow + '0.95)';
+        ctx.beginPath(); ctx.arc(x0, y0, 3.2, 0, TAU); ctx.fill();
+        if (pts.length > 1) { ctx.fillText('k' + (i + 1), x0 + 6, y0 - 6); }
+      }
+      const [x0, y0] = P(y), [x1, y1] = P(next);
+      arrow(x0, y0, x1, y1, m.color, 2.6, false);
+    }
+
+    const supDigits = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+    const sup = (n) => String(n).split('').map((c) => supDigits[c] || c).join('');
+
+    function drawChart() {
+      const x0 = 56, x1 = W - 18, top = H - CH + 8, bot = H - 22, cw = x1 - x0, chh = bot - top;
+      ctx.fillStyle = 'rgba(10,10,18,0.6)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(8, H - CH - 4, W - 16, CH - 4, 12); else ctx.rect(8, H - CH - 4, W - 16, CH - 4);
+      ctx.fill(); ctx.stroke();
+      const LO = -12, HI = 1;
+      const yOf = (v) => {
+        const l = !isFinite(v) ? HI : Math.max(LO, Math.min(HI, Math.log10(Math.max(v, 1e-13))));
+        return bot - (l - LO) / (HI - LO) * chh;
+      };
+      ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      for (let e = LO; e <= HI; e += 3) {
+        const y = bot - (e - LO) / (HI - LO) * chh;
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.36)';
+        ctx.fillText('10' + sup(e), x0 - 6, y + 3);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.fillText('energy error |ΔE/E|, log scale · last ' + HIST + ' steps', x0, H - 8);
+      for (const m of M) {
+        if (!m.on || m.hist.length < 2) continue;
+        const n = m.hist.length;
+        ctx.strokeStyle = m.color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const x = x1 - (n - 1 - i) / (HIST - 1) * cw;
+          const y = yOf(m.hist[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    let drag = null;
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H - CH - 6); ctx.clip();
+
+      if (S.truth) {
+        ctx.setLineDash([5, 6]);
+        strokeTrail(REF.trail.slice(-2500), 'rgba(255,255,255,0.55)', [0.5], 1.2);
+        ctx.setLineDash([]);
+      }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (const m of M) {
+        if (!m.on) continue;
+        strokeTrail(m.trail, m.color, [0.12, 0.22, 0.38, 0.6, 0.9], 1.7);
+      }
+      for (const m of M) {
+        if (!m.on || m.dead) continue;
+        const p = m.trail[m.trail.length - 1];
+        const x = X(sys.wrap ? wrapA(p[0]) : p[0]), y = Y(p[1]);
+        ctx.shadowColor = m.color; ctx.shadowBlur = 14;
+        ctx.fillStyle = m.color;
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      if (S.looks) for (const m of M) if (m.on && !m.dead) drawLooks(m);
+
+      // start marker
+      const sp = sys.proj(S.start);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(X(sp[0]), Y(sp[1]), 8, 0, TAU); ctx.stroke();
+
+      if (drag) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(X(drag.x), Y(drag.y), 5, 0, TAU); ctx.fill();
+        if (Math.hypot(drag.ex - drag.x, drag.ey - drag.y) > 0.04) {
+          arrow(X(drag.x), Y(drag.y), X(drag.ex), Y(drag.ey), 'rgba(255,255,255,0.85)', 2, false);
+          const v = Math.hypot(drag.ex - drag.x, drag.ey - drag.y), r = Math.hypot(drag.x, drag.y);
+          const E = 0.5 * v * v - 1 / r;
+          ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillText(E < 0 ? 'bound orbit' : 'escapes', X(drag.ex) + 10, Y(drag.ey) - 8);
+        }
+      }
+      ctx.restore();
+      drawChart();
+    }
+
+    // ---------- readouts ----------
+    function fmtErr(v) {
+      if (!isFinite(v)) return 'lost';
+      const p = v * 100;
+      if (p >= 100) return Math.round(p).toLocaleString() + '%';
+      if (p >= 10) return p.toFixed(0) + '%';
+      if (p >= 1) return p.toFixed(1) + '%';
+      if (p >= 0.01) return p.toFixed(2) + '%';
+      if (p === 0) return '0%';
+      const e = Math.floor(Math.log10(p));
+      return '10' + sup(e) + '%';
+    }
+    function fmtRatio(r) {
+      if (r < 10) return r.toFixed(1) + '×';
+      if (r < 1e5) return Math.round(Number(r.toPrecision(2))).toLocaleString() + '×';
+      return '10' + sup(Math.round(Math.log10(r))) + '×';
+    }
+    function updateStats(force) {
+      if (!force && S.frame % 8) return;
+      M.forEach((m, i) => {
+        $('e' + i).textContent = fmtErr(m.err);
+        $('st' + i).classList.toggle('off', !m.on);
+      });
+      const head = $('head'), msg = $('msg');
+      const [e, , r, l] = M;
+      const looks = S.equal
+        ? 'Equal effort: four looks each per step, so Euler and leapfrog take four quarter-steps and midpoint two half-steps.'
+        : 'Looks per step: Euler 1, midpoint 2, RK4 4, leapfrog 1.';
+      const tline = `t = <b>${S.t.toFixed(1)}</b> · <b>${S.steps}</b> steps of <b>${S.h.toFixed(3)}</b>. `;
+      if (S.steps < 3) {
+        head.className = 'head';
+        head.textContent = 'Same start, same step';
+        msg.innerHTML = tline + looks;
+        return;
+      }
+      if (e.dead) {
+        head.className = 'head warn';
+        head.textContent = S.sys === 'orbit' ? 'Euler’s planet has left' : 'Euler has run away';
+      } else if (r.err > 0 && e.err > r.err) {
+        head.className = e.err > 0.1 ? 'head warn' : 'head';
+        head.textContent = `RK4 is ${fmtRatio(e.err / r.err)} closer than Euler`;
+      } else {
+        head.className = 'head';
+        head.textContent = 'Neck and neck, for now';
+      }
+      let extra = '';
+      if (!l.dead && !r.dead && l.err > r.err && S.steps > 200) extra = ' Leapfrog trails RK4 here, but watch its line on the chart: it wobbles in place while RK4’s keeps creeping up.';
+      msg.innerHTML = tline + looks + extra;
+    }
+
+    // ---------- loop ----------
+    function frame() {
+      S.frame++;
+      const story = document.getElementById('story');
+      if (!story.classList.contains('open')) {
+        let n = 0;
+        if (S.speed === 'fast') n = 10;
+        else if (S.speed === 'live') n = 2;
+        else if (S.speed === 'slow') { S.acc += 1 / 12; n = Math.floor(S.acc); S.acc -= n; }
+        for (let i = 0; i < n; i++) tick();
+      }
+      updateStats(false);
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- controls ----------
+    function setSeg(id, v) { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); }
+    function setSystem(name) {
+      S.sys = name; sys = SYS[name];
+      setSeg('sys', name);
+      $('hint').textContent = sys.hint;
+      computeView(); drawBackground();
+      reset(sys.start);
+    }
+    $('sys').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSystem(b.dataset.v); });
+    function setSpeed(v) { S.speed = v; setSeg('speed', v); }
+    $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSpeed(b.dataset.v); });
+    function stepOnce() { if (S.speed !== 'step') setSpeed('step'); tick(); updateStats(true); }
+    $('stepBtn').addEventListener('click', stepOnce);
+    $('restart').addEventListener('click', () => reset(S.start));
+    $('random').addEventListener('click', () => reset(sys.random()));
+    const hs = $('hs');
+    function readH() { S.hs = +hs.value; S.h = hFromSlider(S.hs); $('hVal').textContent = S.h.toFixed(3); }
+    hs.addEventListener('input', () => { readH(); reset(S.start); });
+    for (const c of document.querySelectorAll('input[data-m]')) {
+      c.addEventListener('change', () => { M[+c.dataset.m].on = c.checked; updateStats(true); });
+    }
+    $('showLooks').addEventListener('change', (e) => { S.looks = e.target.checked; if (S.looks && S.speed !== 'step') setSpeed('slow'); });
+    $('showTrue').addEventListener('change', (e) => { S.truth = e.target.checked; });
+    $('equal').addEventListener('change', (e) => { S.equal = e.target.checked; reset(S.start); });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || story.classList.contains('open')) return;
+      if (e.code === 'Space') { e.preventDefault(); stepOnce(); }
+      else if (e.key.toLowerCase() === 'r') reset(S.start);
+    });
+
+    // ---------- pointer: set the starting state ----------
+    function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    cv.addEventListener('pointerdown', (e) => {
+      const [px, py] = local(e);
+      if (py > H - CH - 6) return;
+      const [wx, wy] = fromScreen(px, py);
+      if (S.sys === 'orbit') {
+        if (Math.hypot(wx, wy) < 0.18) return;
+        drag = { x: wx, y: wy, ex: wx, ey: wy };
+        cv.setPointerCapture(e.pointerId);
+      } else {
+        reset([wx, wy]);
+      }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const [px, py] = local(e);
+      const [wx, wy] = fromScreen(px, py);
+      drag.ex = wx; drag.ey = wy;
+    });
+    function endDrag() {
+      if (!drag) return;
+      const d = drag; drag = null;
+      let vx = d.ex - d.x, vy = d.ey - d.y;
+      if (Math.hypot(vx, vy) < 0.04) {
+        const r = Math.hypot(d.x, d.y), s = Math.sqrt(1 / r);
+        vx = -s * d.y / r; vy = s * d.x / r;
+      }
+      reset([d.x, d.y, vx, vy]);
+    }
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', () => { drag = null; });
+
+    window.addEventListener('resize', resize);
+    readH();
+    resize();
+    setSystem('orbit');
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
