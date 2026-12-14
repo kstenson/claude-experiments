@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Most of Them Are Wrong — Experiment 143</title>
+<meta name="description" content="A particle filter (Monte Carlo localization): a robot with a few noisy rangefinders works out where it is in a floor plan by scattering guesses, weighing them against what it sees, and cloning the ones that agree." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(900px 700px at 64% 46%, #120f28 0%, #09080f 55%, #050409 100%);
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+  /* ---- Panel ---- */
+  .ui {
+    position: relative; z-index: 10;
+    margin: 18px 0 18px 18px;
+    overflow-y: auto;
+    background: rgba(10, 10, 18, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ui > * { flex-shrink: 0; }
+  .ui.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.4rem; margin: 10px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+
+  .status { min-height: 122px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 11px 13px; }
+  .status b.head { display: block; font-size: 0.98rem; font-weight: 600; color: #a9a9ff; }
+  .status b.head.warn { color: #ff9fd4; }
+  .status span { display: block; margin-top: 5px; font-size: 0.84rem; line-height: 1.55; color: #b9b9ca; }
+  .status span b { color: #e9e9f0; font-weight: 600; }
+
+  .controls { display: grid; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn {
+    background: rgba(124,124,255,0.12); border: 1px solid rgba(124,124,255,0.35); color: #dcdcff;
+    border-radius: 9px; padding: 9px 6px; font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:hover { background: rgba(124,124,255,0.28); }
+  .btn.main { font-weight: 600; background: rgba(124,124,255,0.24); }
+  .seg { display: grid; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.c4 { grid-template-columns: repeat(4, 1fr); }
+  .seg button { background: transparent; border: 0; color: #9a9ab0; font: inherit; font-size: 0.78rem; white-space: nowrap; padding: 8px 2px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid rgba(255,255,255,0.07); }
+  .seg button.on { background: rgba(124,124,255,0.25); color: #fff; font-weight: 600; }
+  .seglabel { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #77778d; margin: 4px 0 -3px; }
+  label.slider { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: #9a9ab0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9a9ab0; cursor: pointer; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  input[type=range], input[type=checkbox] { accent-color: #7c7cff; }
+  input[type=range] { width: 100%; }
+  .val { font-variant-numeric: tabular-nums; color: #c7c7d6; min-width: 3.2em; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { font-size: 0.66rem; color: #8d8da3; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat b { display: block; font-size: 1.0rem; color: #e9e9f0; letter-spacing: 0; text-transform: none; margin-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .stat.off { opacity: 0.35; }
+
+  .note { font-size: 0.78rem; line-height: 1.55; color: #8d8da3; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 12px; }
+  .note b { color: #c7c7d6; font-weight: 600; }
+  .note p + p { margin-top: 8px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story-btn:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid #7c7cff; outline-offset: 2px; }
+
+  /* ---- Stage ---- */
+  .stage { position: relative; min-height: 0; }
+  .stage > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #cv { cursor: crosshair; }
+
+  /* ---- Narrative overlay ---- */
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .story.open { opacity: 1; pointer-events: auto; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.35s ease;
+  }
+  .story.open .story-card { transform: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #7c7cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 26px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .story-card .close:hover { background: rgba(124,124,255,0.3); }
+
+  .hint {
+    position: fixed; top: 14px; right: 24px; z-index: 10;
+    font-size: 0.76rem; color: rgba(255,255,255,0.4); letter-spacing: 0.04em;
+    pointer-events: none; text-align: right; max-width: 60vw;
+  }
+
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .app { grid-template-columns: 1fr; height: auto; }
+    .ui { margin: 12px; overflow: visible; }
+    .stage { height: 80vh; min-height: 500px; order: -1; }
+    .hint { position: static; display: block; max-width: none; text-align: center; padding: 6px 12px 18px; }
+    .story-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ui" id="ui">
+    <div>
+      <a class="back" href="../../index.html">← all experiments</a>
+      <h1>Most of Them Are Wrong</h1>
+      <p class="sub">Experiment № 143 · December 14, 2026</p>
+    </div>
+    <div class="status" id="status" aria-live="polite"><b class="head" id="head">Could be anywhere</b><span id="msg"></span></div>
+    <div class="stats">
+      <div class="stat">Guesses<b id="sN">0</b></div>
+      <div class="stat" title="Effective sample size: how many guesses are really pulling their weight">ESS<b id="sEss">0%</b></div>
+      <div class="stat" title="Distance from the weighted-mean guess to the true robot">Error<b id="sErr">0</b></div>
+      <div class="stat" title="How far, on average, the guesses sit from their own mean">Spread<b id="sSpread">0</b></div>
+    </div>
+    <div class="controls">
+      <p class="seglabel">Speed</p>
+      <div class="seg c4" id="speed">
+        <button data-v="fast">Fast</button>
+        <button data-v="live" class="on">Live</button>
+        <button data-v="slow">Slow</button>
+        <button data-v="step">Step</button>
+      </div>
+      <p class="seglabel">Resampling</p>
+      <div class="seg c3" id="resamp">
+        <button data-v="systematic" class="on" title="One random number, N evenly spaced pointers along the weights">Systematic</button>
+        <button data-v="multinomial" title="N independent weighted draws">Multinomial</button>
+        <button data-v="never" title="Keep reweighting the same guesses forever">Never</button>
+      </div>
+      <div class="row3">
+        <button class="btn main" id="stepBtn" title="Next phase: move, weigh, resample (Space)">Step ›</button>
+        <button class="btn" id="kidnap" title="Teleport the robot somewhere else without telling it (K)">Kidnap</button>
+        <button class="btn" id="scatter" title="Throw every guess back across the floor (R)">Scatter</button>
+      </div>
+      <label class="slider">Guesses <input type="range" id="nS" min="0" max="8" step="1" value="6" /> <span class="val" id="nVal"></span></label>
+      <label class="slider">Rays <input type="range" id="kS" min="1" max="16" step="1" value="6" /> <span class="val" id="kVal"></span></label>
+      <label class="slider">Sensor noise <input type="range" id="sS" min="0.5" max="10" step="0.5" value="2" /> <span class="val" id="sVal"></span></label>
+      <div class="checks">
+        <label class="check" title="Augmented MCL: when the crowd explains the world worse lately than it has on average, throw that share of guesses (up to 30%) back across the floor"><input type="checkbox" id="inject" checked /> Doubt when surprised</label>
+        <label class="check"><input type="checkbox" id="showRays" checked /><i class="dot" style="background:#ff7cc3"></i> Robot's rays</label>
+        <label class="check"><input type="checkbox" id="showBest" /><i class="dot" style="background:#6bffd0"></i> Best guess's view</label>
+        <label class="check"><input type="checkbox" id="showMean" checked /><i class="dot" style="background:#ffc46b"></i> Mean guess</label>
+      </div>
+    </div>
+
+    <div class="note">
+      <p><b>The problem.</b> The robot (pink) has a map and a handful of rangefinders, but no idea where it is or which way it faces. It can only move and measure how far the walls are.</p>
+      <p><b>The trick</b> (Gordon, Salmond and Smith, 1993; Dellaert, Fox, Burgard and Thrun, 1999): keep a crowd of guesses. <b>Move</b> every guess the way the wheels say the robot moved, plus a little slop. <b>Weigh</b> each guess by how well the ranges it would see match the ranges the robot did see. <b>Resample</b>: draw a new crowd from the old one in proportion to weight, so bad guesses die and good ones are cloned.</p>
+      <p>The two rooms are the same room turned half way round. Only the <b>crate</b> in the west room tells them apart, so watch the crowd split in two and wait. Drag the robot somewhere new and <b>Doubt when surprised</b> is what lets it notice.</p>
+    </div>
+
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+  </div>
+</div>
+
+<p class="hint" id="hint">Click to send the robot somewhere · drag the robot to kidnap it · H hides the panel</p>
+
+<div class="story" id="story">
+  <div class="story-card">
+    <p class="kicker">Experiment № 143 · The story</p>
+    <h2>Most of Them Are Wrong</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Back in August I built a Kalman filter here, the tidy way to track something you can't see directly: one best guess and one bell curve of doubt around it. It is beautiful right up until the answer has two shapes, like "I'm in this room, or I'm in the identical room next door". A single bell curve can't say that. It averages the two rooms and confidently puts you in the wall between them. The particle filter is what people reached for when that kept happening, and it is the thing that let robot vacuums and museum tour-guide robots in the late 1990s actually find themselves on a map. I wanted a floor plan that forces the two-room problem, so you can watch it handled honestly.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>How little cleverness there is in it. Nobody solves an equation for where the robot is. You throw a few thousand guesses at the floor, ask each one "if you were right, what would the robot see?", and let the ones with good answers have more children. It's natural selection with a ruler. My favourite moment is when the crowd has split into two equally bright clusters, one in each room, both perfectly consistent with everything seen so far, and the robot trundles past the crate, and one cluster just evaporates in a single round. Then untick Doubt when surprised, press Kidnap, and watch it do the thing I find most human: stay completely sure, together, of the wrong place.</p>
+
+    <h3>Something you might take away</h3>
+    <p>You don't need to know the answer to find it; you need lots of cheap guesses and a fair way to say which ones fit. Two warnings come with it. Switch resampling to Never and the crowd decays into one lucky guess carrying all the weight, so the number of guesses you have is not the number you're using. And a crowd that has agreed with itself for long enough has nobody left to notice the world changed. The fix is to keep an eye on your own surprise: when the crowd suddenly explains what the robot sees worse than it usually does, throw a share of it back across the floor. Tick Doubt when surprised again and a kidnapped robot usually finds itself within a few dozen seconds. Keeping a little room for being wrong is what lets you become right again.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  // ---- Narrative overlay wiring (keep) ----
+  const story = document.getElementById('story');
+  document.getElementById('openStory').addEventListener('click', () => story.classList.add('open'));
+  document.getElementById('closeStory').addEventListener('click', () => story.classList.remove('open'));
+  story.addEventListener('click', (e) => { if (e.target === story) story.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT') return;
+    if (e.key.toLowerCase() === 'h') document.getElementById('ui').classList.toggle('hidden');
+    if (e.key === 'Escape') story.classList.remove('open');
+  });
+
+  // ---- Particle filter (Monte Carlo localization) ----
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const PI = Math.PI, TAU = PI * 2;
+    let W = 0, H = 0, dpr = 1, S = 1, OX = 0, OY = 0;
+
+    // ---------- the map: two rooms that are a half-turn of each other, plus one crate ----------
+    const WX = 120, WY = 80, MAXR = 45, ROBOT_R = 1.6;
+    const box = (x0, y0, x1, y1) => [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
+    const BOXES = [[56, 36, 64, 44], [12, 52, 21, 61]]; // pillar (symmetric), crate (the tie-breaker)
+    const SEGS = [
+      ...box(0, 0, WX, WY),
+      [40, 0, 40, 30], [40, 42, 40, 80],     // west room wall, door at y 30–42
+      [80, 0, 80, 38], [80, 50, 80, 80],     // east room wall, door at y 38–50 (half-turn of the west one)
+      [0, 40, 24, 40], [96, 40, 120, 40],    // shelves, also a half-turn pair
+      ...box(...BOXES[0]),
+      ...box(...BOXES[1]),
+    ];
+    const NS = SEGS.length;
+    const SX1 = new Float64Array(NS), SY1 = new Float64Array(NS), SEX = new Float64Array(NS), SEY = new Float64Array(NS);
+    SEGS.forEach((s, i) => { SX1[i] = s[0]; SY1[i] = s[1]; SEX[i] = s[2] - s[0]; SEY[i] = s[3] - s[1]; });
+
+    function raycast(x, y, dx, dy, maxR) {
+      let t = maxR;
+      for (let i = 0; i < NS; i++) {
+        const ex = SEX[i], ey = SEY[i];
+        const den = dx * ey - dy * ex;
+        if (den > -1e-9 && den < 1e-9) continue;
+        const ax = SX1[i] - x, ay = SY1[i] - y;
+        const tt = (ax * ey - ay * ex) / den;
+        if (tt <= 0 || tt >= t) continue;
+        const u = (ax * dy - ay * dx) / den;
+        if (u >= 0 && u <= 1) t = tt;
+      }
+      return t;
+    }
+    function crosses(x0, y0, x1, y1) {
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+      if (L < 1e-9) return false;
+      return raycast(x0, y0, dx / L, dy / L, L) < L;
+    }
+    function clearance(x, y) { // distance to the nearest wall
+      let best = Infinity;
+      for (let i = 0; i < NS; i++) {
+        const ex = SEX[i], ey = SEY[i], L2 = ex * ex + ey * ey;
+        let u = ((x - SX1[i]) * ex + (y - SY1[i]) * ey) / L2;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const d = Math.hypot(x - SX1[i] - u * ex, y - SY1[i] - u * ey);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+    const inBox = (x, y, pad) => BOXES.some((b) => x > b[0] - pad && x < b[2] + pad && y > b[1] - pad && y < b[3] + pad);
+    function freeSpot(pad) {
+      for (;;) {
+        const x = pad + Math.random() * (WX - 2 * pad), y = pad + Math.random() * (WY - 2 * pad);
+        if (inBox(x, y, pad)) continue;
+        if (pad > 0.5) { // keep the robot itself off the walls
+          let ok = true;
+          for (let k = 0; k < 8 && ok; k++) { const a = k * TAU / 8; if (raycast(x, y, Math.cos(a), Math.sin(a), pad + 0.5) < pad + 0.5) ok = false; }
+          if (!ok) continue;
+        }
+        return [x, y];
+      }
+    }
+
+    let spare = null;
+    function gauss() {
+      if (spare !== null) { const s = spare; spare = null; return s; }
+      let u, v, r;
+      do { u = Math.random() * 2 - 1; v = Math.random() * 2 - 1; r = u * u + v * v; } while (r >= 1 || r === 0);
+      const m = Math.sqrt(-2 * Math.log(r) / r);
+      spare = v * m; return u * m;
+    }
+    const wrapA = (a) => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+
+    // ---------- state ----------
+    const N_STEPS = [100, 200, 300, 500, 800, 1500, 2500, 3500, 5000];
+    const MAXN = 5000;
+    let N = 1500;
+    let px = new Float64Array(MAXN), py = new Float64Array(MAXN), pt = new Float64Array(MAXN);
+    let pw = new Float64Array(MAXN), vis = new Float64Array(MAXN), alive = new Uint8Array(MAXN), fresh = new Uint8Array(MAXN);
+    let qx = new Float64Array(MAXN), qy = new Float64Array(MAXN), qt = new Float64Array(MAXN), qv = new Float64Array(MAXN);
+    const lw = new Float64Array(MAXN), cum = new Float64Array(MAXN);
+
+    const robot = { x: 0, y: 0, th: 0, wander: 0 };
+    let target = null;
+    let K = 6, SIG = 2;
+    let z = new Float64Array(16), zValid = false;
+    const seen = { x: 0, y: 0, th: 0 }; // where the robot was when it last measured
+    let mode = 'live', resamp = 'systematic';
+    let phase = 0; // step mode: 0 = move next, 1 = weigh next, 2 = resample next
+    let tickT = 0, ess = 0, rounds = 0;
+    let est = { x: 0, y: 0, th: 0, spread: 99, err: 99 };
+    let bestI = -1, lastEvent = '';
+    let wSlow = 0, wFast = 0, surprise = 0;
+    const SPEED = { fast: { v: 22, every: 0.12 }, live: { v: 11, every: 0.22 }, slow: { v: 5, every: 0.5 }, step: { v: 11, every: Infinity } };
+
+    function scatterAll() {
+      for (let i = 0; i < N; i++) {
+        const p = freeSpot(0.3);
+        px[i] = p[0]; py[i] = p[1]; pt[i] = Math.random() * TAU - PI;
+        pw[i] = 1 / N; vis[i] = 1; alive[i] = 1;
+      }
+      fresh.fill(0);
+      zValid = false; phase = 0; rounds = 0; lastEvent = ''; wSlow = wFast = surprise = 0;
+      estimate();
+    }
+    function placeRobot(far) {
+      for (let tries = 0; tries < 200; tries++) {
+        const p = freeSpot(3);
+        if (far && Math.hypot(p[0] - robot.x, p[1] - robot.y) < 35) continue;
+        robot.x = p[0]; robot.y = p[1]; robot.th = Math.random() * TAU - PI;
+        return;
+      }
+    }
+
+    // ---------- 1. move: every guess follows the odometry, plus slop ----------
+    function predict(d, dth) {
+      const ad = Math.sqrt(Math.abs(d)), at = Math.sqrt(Math.abs(dth));
+      for (let i = 0; i < N; i++) {
+        if (!alive[i]) continue;
+        const th = pt[i] + dth * 0.5 + gauss() * (0.03 * ad + 0.08 * at);
+        const dd = d + gauss() * 0.16 * ad;
+        const nx = px[i] + Math.cos(th) * dd, ny = py[i] + Math.sin(th) * dd;
+        if (crosses(px[i], py[i], nx, ny) || nx < 0 || ny < 0 || nx > WX || ny > WY) { alive[i] = 0; pw[i] = 0; continue; }
+        px[i] = nx; py[i] = ny;
+        pt[i] = wrapA(th + dth * 0.5 + gauss() * 0.05 * at);
+      }
+    }
+
+    // ---------- 2. weigh: how well would each guess have predicted these ranges? ----------
+    function sense() {
+      for (let k = 0; k < K; k++) {
+        const a = robot.th + k * TAU / K;
+        const r = raycast(robot.x, robot.y, Math.cos(a), Math.sin(a), MAXR);
+        z[k] = Math.min(MAXR, Math.max(0, r + gauss() * SIG));
+      }
+      zValid = true; seen.x = robot.x; seen.y = robot.y; seen.th = robot.th;
+    }
+    function weigh() {
+      sense();
+      // while the crowd is still spread out, judge gently (a tempered likelihood), so near-misses survive long enough to be refined
+      const temper = 0.3 * Math.max(0, est.spread - 3);
+      const sl = Math.sqrt(SIG * SIG + 1.5 * 1.5 + temper * temper), inv = 1 / (2 * sl * sl);
+      const s0 = Math.sqrt(SIG * SIG + 1.5 * 1.5), inv0 = 1 / (2 * s0 * s0);
+      let mx = -Infinity, avgL = 0, wsum = 0;
+      for (let i = 0; i < N; i++) {
+        if (!alive[i] || pw[i] <= 0) { lw[i] = -Infinity; continue; }
+        let ll = Math.log(pw[i]), l0 = 0;
+        for (let k = 0; k < K; k++) {
+          const a = pt[i] + k * TAU / K;
+          const e = raycast(px[i], py[i], Math.cos(a), Math.sin(a), MAXR) - z[k], e2 = e * e;
+          ll += Math.log(Math.exp(-e2 * inv) + 0.015); // floor = room for a bad reading
+          l0 += Math.log(Math.exp(-e2 * inv0) + 0.015);
+        }
+        avgL += pw[i] * Math.exp(l0 / K); wsum += pw[i];
+        lw[i] = ll; if (ll > mx) mx = ll;
+      }
+      if (mx === -Infinity) { scatterAll(); lastEvent = 'Every guess had walked into a wall, so I threw a fresh crowd across the floor.'; return; }
+      // surprise (augmented MCL, Thrun, Burgard and Fox): compare how well the crowd explains the world lately vs. in the long run
+      avgL /= wsum;
+      if (wSlow === 0) { wSlow = wFast = avgL; } else { wSlow += 0.02 * (avgL - wSlow); wFast += 0.25 * (avgL - wFast); }
+      surprise = Math.max(0, Math.min(0.3, 1 - wFast / wSlow));
+      let sum = 0;
+      fresh.fill(0);
+      for (let i = 0; i < N; i++) { const w = lw[i] === -Infinity ? 0 : Math.exp(lw[i] - mx); pw[i] = w; sum += w; }
+      let s2 = 0, best = 0; bestI = -1;
+      for (let i = 0; i < N; i++) { pw[i] /= sum; s2 += pw[i] * pw[i]; vis[i] = pw[i] * N; if (pw[i] > best) { best = pw[i]; bestI = i; } }
+      ess = 1 / s2;
+      rounds++;
+      estimate();
+    }
+
+    // ---------- 3. resample: a new crowd drawn from the old one, in proportion to weight ----------
+    function resample() {
+      if (resamp === 'never') return;
+      let c = 0;
+      for (let i = 0; i < N; i++) { c += pw[i]; cum[i] = c; }
+      const total = c;
+      let j = 0;
+      oldBest = bestI; newBest = -1;
+      if (resamp === 'systematic') {
+        const step = total / N; let u = Math.random() * step;
+        for (let i = 0; i < N; i++) {
+          while (j < N - 1 && cum[j] < u) j++;
+          copyTo(i, j); u += step;
+        }
+      } else {
+        for (let i = 0; i < N; i++) {
+          const u = Math.random() * total; let lo = 0, hi = N - 1;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
+          copyTo(i, lo);
+        }
+      }
+      [px, qx] = [qx, px]; [py, qy] = [qy, py]; [pt, qt] = [qt, pt]; [vis, qv] = [qv, vis];
+      for (let i = 0; i < N; i++) { pw[i] = 1 / N; alive[i] = 1; }
+      if ($('inject').checked && surprise > 0.01) {
+        const m = Math.round(N * surprise);
+        for (let n = 0; n < m; n++) {
+          const i = (Math.random() * N) | 0; if (i === newBest) continue;
+          const p = freeSpot(0.3);
+          px[i] = p[0]; py[i] = p[1]; pt[i] = Math.random() * TAU - PI; vis[i] = 0.4; fresh[i] = 1;
+        }
+      }
+      bestI = newBest;
+      estimate();
+    }
+    let oldBest = -1, newBest = -1;
+    function copyTo(i, j) {
+      if (j === oldBest && newBest < 0) newBest = i; // clone with a tiny jitter so clones are visible as a cloud
+      qx[i] = px[j] + gauss() * 0.12; qy[i] = py[j] + gauss() * 0.12; qt[i] = pt[j] + gauss() * 0.01; qv[i] = vis[j];
+      if (inBox(qx[i], qy[i], 0) || crosses(px[j], py[j], qx[i], qy[i])) { qx[i] = px[j]; qy[i] = py[j]; }
+    }
+
+    function estimate() {
+      // the estimate ignores newcomers that haven't been weighed yet
+      let sw = 0, sx = 0, sy = 0, sc = 0, ss = 0;
+      for (let i = 0; i < N; i++) { const w = alive[i] && !fresh[i] ? pw[i] : 0; sw += w; sx += w * px[i]; sy += w * py[i]; sc += w * Math.cos(pt[i]); ss += w * Math.sin(pt[i]); }
+      if (sw <= 0) return;
+      const mx = sx / sw, my = sy / sw;
+      let v = 0;
+      for (let i = 0; i < N; i++) { const w = alive[i] && !fresh[i] ? pw[i] : 0; v += w * ((px[i] - mx) ** 2 + (py[i] - my) ** 2); }
+      est = { x: mx, y: my, th: Math.atan2(ss, sc), spread: Math.sqrt(v / sw), err: Math.hypot(mx - robot.x, my - robot.y) };
+      if (resamp === 'never' || !zValid) {
+        let s2 = 0; for (let i = 0; i < N; i++) { const w = alive[i] ? pw[i] / sw : 0; s2 += w * w; }
+        ess = 1 / s2;
+      }
+    }
+
+    // ---------- the robot: wanders, avoids walls, or heads for your click ----------
+    function drive(dt, v) {
+      const fx = Math.cos(robot.th), fy = Math.sin(robot.th);
+      const front = raycast(robot.x, robot.y, fx, fy, 30);
+      let turn = 0;
+      if (target) {
+        const want = Math.atan2(target[1] - robot.y, target[0] - robot.x);
+        turn = Math.max(-1, Math.min(1, wrapA(want - robot.th) * 2));
+        if (Math.hypot(target[0] - robot.x, target[1] - robot.y) < 2.5) target = null;
+      } else {
+        robot.wander += (Math.random() - 0.5) * 3 * dt;
+        robot.wander *= 0.98;
+        turn = Math.max(-0.6, Math.min(0.6, robot.wander));
+      }
+      let speed = v;
+      if (front < 9) {
+        if (!robot.away) {
+          const l = raycast(robot.x, robot.y, Math.cos(robot.th + 0.9), Math.sin(robot.th + 0.9), 30);
+          const r = raycast(robot.x, robot.y, Math.cos(robot.th - 0.9), Math.sin(robot.th - 0.9), 30);
+          robot.away = l > r ? 1 : -1; // pick a side once, so it doesn't dither in corners
+        }
+        const urgency = 1 - (front - 2) / 7;
+        if (!target || front < 4) turn = robot.away * Math.max(Math.abs(turn), urgency * 1.3);
+        speed *= Math.max(0, Math.min(1, (front - 2.6) / 6));
+      } else robot.away = 0;
+      let dth = turn * 2.6 * dt;
+      robot.th = wrapA(robot.th + dth);
+      let d = speed * dt;
+      const nx = robot.x + Math.cos(robot.th) * d, ny = robot.y + Math.sin(robot.th) * d;
+      const c0 = clearance(robot.x, robot.y), c1 = clearance(nx, ny);
+      if (d === 0 || crosses(robot.x, robot.y, nx, ny) || (c1 < ROBOT_R && c1 < c0 - 1e-6)) {
+        if (d !== 0) { // grazing a wall: turn toward open space
+          const a = robot.th, cl = clearance(robot.x + Math.cos(a + 0.7), robot.y + Math.sin(a + 0.7)), cr = clearance(robot.x + Math.cos(a - 0.7), robot.y + Math.sin(a - 0.7));
+          const s = cl >= cr ? 1 : -1, kick = 3 * dt * s;
+          robot.th = wrapA(robot.th + kick); dth += kick; robot.wander = 0.6 * s;
+        }
+        d = 0;
+      } else { robot.x = nx; robot.y = ny; }
+      return [d, dth];
+    }
+    function moveAndPredict(dt, v) {
+      const [d, dth] = drive(dt, v);
+      if (d !== 0 || dth !== 0) predict(d, dth);
+    }
+
+    function stepPhase() {
+      if (phase === 0) {
+        let gone = 0;
+        for (let n = 0; n < 60 && gone < 5; n++) { const [d, dth] = drive(1 / 30, 11); if (d || dth) predict(d, dth); gone += d; }
+        estimate(); phase = 1;
+      } else if (phase === 1) { weigh(); phase = resamp === 'never' ? 0 : 2; }
+      else { resample(); phase = 0; }
+    }
+
+    // ---------- drawing ----------
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const r = stage.getBoundingClientRect();
+      W = Math.max(10, r.width); H = Math.max(10, r.height);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      const m = Math.min(46, Math.max(16, Math.min(W, H) * 0.06));
+      S = Math.min((W - 2 * m) / WX, (H - 2 * m) / WY);
+      OX = (W - S * WX) / 2; OY = (H - S * WY) / 2;
+    }
+    const X = (x) => OX + x * S, Y = (y) => OY + y * S;
+    const BUCKETS = ['rgba(110,110,200,0.38)', 'rgba(124,124,255,0.6)', 'rgba(157,157,255,0.8)', 'rgba(200,190,255,0.92)', 'rgba(245,235,255,1)'];
+
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      // floor
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      ctx.fillRect(X(0), Y(0), WX * S, WY * S);
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = 10; gx < WX; gx += 10) { ctx.moveTo(X(gx), Y(0)); ctx.lineTo(X(gx), Y(WY)); }
+      for (let gy = 10; gy < WY; gy += 10) { ctx.moveTo(X(0), Y(gy)); ctx.lineTo(X(WX), Y(gy)); }
+      ctx.stroke();
+      // boxes
+      BOXES.forEach((b, i) => {
+        ctx.fillStyle = i === 1 ? 'rgba(255,196,107,0.16)' : 'rgba(255,255,255,0.07)';
+        ctx.fillRect(X(b[0]), Y(b[1]), (b[2] - b[0]) * S, (b[3] - b[1]) * S);
+      });
+      ctx.fillStyle = 'rgba(255,196,107,0.65)'; ctx.font = `${Math.max(9, S * 1.7)}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('crate', X((BOXES[1][0] + BOXES[1][2]) / 2), Y(BOXES[1][3]) + 4);
+      // walls
+      ctx.strokeStyle = '#c7c7d6'; ctx.lineWidth = Math.max(2, S * 0.45); ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const s of SEGS) { ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3])); }
+      ctx.stroke();
+
+      // particles, bucketed by how bright their lineage's last weight was
+      const ticks = N <= 800;
+      const base = Math.max(1.4, S * 0.32);
+      for (let b = 0; b < BUCKETS.length; b++) {
+        ctx.fillStyle = BUCKETS[b];
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          if (!alive[i]) continue;
+          const v = vis[i];
+          const bi = v < 0.3 ? 0 : v < 1 ? 1 : v < 2.5 ? 2 : v < 6 ? 3 : 4;
+          if (bi !== b) continue;
+          const r = base * (0.7 + Math.min(2.2, Math.sqrt(v) * 0.55));
+          const x = X(px[i]), y = Y(py[i]);
+          ctx.rect(x - r / 2, y - r / 2, r, r);
+        }
+        ctx.fill();
+      }
+      if (ticks) {
+        ctx.strokeStyle = 'rgba(157,157,255,0.45)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          if (!alive[i]) continue;
+          const x = X(px[i]), y = Y(py[i]);
+          ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(pt[i]) * S * 1.6, y + Math.sin(pt[i]) * S * 1.6);
+        }
+        ctx.stroke();
+      }
+
+      // best guess's view
+      if ($('showBest').checked && bestI >= 0 && alive[bestI]) {
+        const bx = px[bestI], by = py[bestI];
+        ctx.strokeStyle = 'rgba(107,255,208,0.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        for (let k = 0; k < K; k++) {
+          const a = pt[bestI] + k * TAU / K, c = Math.cos(a), s = Math.sin(a);
+          const r = raycast(bx, by, c, s, MAXR);
+          ctx.moveTo(X(bx), Y(by)); ctx.lineTo(X(bx + c * r), Y(by + s * r));
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#6bffd0';
+        ctx.beginPath(); ctx.arc(X(bx), Y(by), Math.max(3, S * 0.8), 0, TAU); ctx.fill();
+      }
+
+      // robot rays (measured)
+      if ($('showRays').checked && zValid) {
+        ctx.strokeStyle = 'rgba(255,124,195,0.4)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let k = 0; k < K; k++) {
+          const a = seen.th + k * TAU / K;
+          ctx.moveTo(X(seen.x), Y(seen.y)); ctx.lineTo(X(seen.x + Math.cos(a) * z[k]), Y(seen.y + Math.sin(a) * z[k]));
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#ff7cc3';
+        for (let k = 0; k < K; k++) {
+          const a = seen.th + k * TAU / K;
+          ctx.beginPath(); ctx.arc(X(seen.x + Math.cos(a) * z[k]), Y(seen.y + Math.sin(a) * z[k]), 2.4, 0, TAU); ctx.fill();
+        }
+      }
+
+      // target
+      if (target) {
+        const tx = X(target[0]), ty = Y(target[1]), q = 6;
+        ctx.strokeStyle = 'rgba(255,124,195,0.8)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(tx - q, ty - q); ctx.lineTo(tx + q, ty + q); ctx.moveTo(tx + q, ty - q); ctx.lineTo(tx - q, ty + q); ctx.stroke();
+      }
+
+      // mean guess
+      if ($('showMean').checked) {
+        const ex = X(est.x), ey = Y(est.y), r = Math.max(6, S * 2.2);
+        ctx.strokeStyle = 'rgba(255,196,107,0.9)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ex, ey, r, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(est.th) * r * 1.6, ey + Math.sin(est.th) * r * 1.6); ctx.stroke();
+      }
+
+      // the robot
+      const rx = X(robot.x), ry = Y(robot.y), rr = Math.max(5, ROBOT_R * S);
+      ctx.fillStyle = 'rgba(255,124,195,0.18)';
+      ctx.beginPath(); ctx.arc(rx, ry, rr * 2.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff7cc3';
+      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(robot.th) * rr * 1.5, ry + Math.sin(robot.th) * rr * 1.5); ctx.stroke();
+    }
+
+    // ---------- status ----------
+    const fmt = (v) => v >= 100 ? v.toFixed(0) : v.toFixed(1);
+    let lastUI = 0;
+    function updateUI(force) {
+      const now = performance.now();
+      if (!force && now - lastUI < 150) return;
+      lastUI = now;
+      let alv = 0; for (let i = 0; i < N; i++) alv += alive[i];
+      $('sN').textContent = alv.toLocaleString();
+      $('sEss').textContent = Math.round(100 * Math.min(ess, N) / N) + '%';
+      $('sErr').textContent = fmt(est.err);
+      $('sSpread').textContent = fmt(est.spread);
+      const head = $('head'), msg = $('msg');
+      let h, m, warn = false;
+      if (resamp === 'never' && rounds > 3 && ess / N < 0.05) {
+        h = 'One lucky guess'; warn = true;
+        m = `Without resampling nobody is ever cloned or culled, so the weight piles onto a few survivors. You have <b>${N.toLocaleString()}</b> guesses but are really using about <b>${Math.max(1, Math.round(ess))}</b>.`;
+      } else if (est.spread > 22) {
+        h = 'Could be anywhere';
+        m = `Guesses cover the whole floor. Each one is a complete answer, a spot and a heading; ${rounds ? 'the ones that fit are brightest.' : 'none of them has been checked yet.'}`;
+      } else if (est.spread > 5) {
+        h = 'A few rival stories';
+        m = 'Clusters survive wherever the walls look the way the robot sees them. The rooms are twins turned half way round, so expect two until the robot gets a look at the crate.' + (est.spread > 12 ? ' The ring sits between them: an average of two answers is neither.' : '');
+      } else if (est.err <= 6) {
+        h = 'Found it';
+        m = `Off by <b>${fmt(est.err)}</b>. Most new guesses still die every round, but now they are only ever born near the truth. Try <b>Kidnap</b>, with and without <b>Doubt when surprised</b>.`;
+      } else {
+        h = 'Confidently wrong'; warn = true;
+        m = 'Every guess agrees, and the robot is somewhere else. Nobody is left near the truth to vote for it.' + ($('inject').checked ? (surprise > 0.01 ? ` Surprise is at <b>${Math.round(surprise * 100)}%</b>, so that share of the crowd is thrown back across the floor each round.` : ' It has not been surprised: the view has never fitted much better than this, so nothing seems off. Try <b>Scatter</b>, or drive it past the crate.') : ' Tick <b>Doubt when surprised</b> to let it notice.');
+      }
+      if (mode === 'step') m += ` <b>Next: ${['move', 'weigh', 'resample'][phase]}.</b>`;
+      if (lastEvent) { m = lastEvent + ' ' + m; }
+      head.textContent = h; head.classList.toggle('warn', warn);
+      msg.innerHTML = m;
+    }
+
+    // ---------- controls ----------
+    function seg(id, fn) {
+      const el = $(id);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        fn(b.dataset.v);
+      });
+    }
+    seg('speed', (v) => { mode = v; tickT = 0; if (v !== 'step') phase = 0; updateUI(true); });
+    seg('resamp', (v) => { resamp = v; if (v === 'never' && phase === 2) phase = 0; lastEvent = ''; updateUI(true); });
+    function doStep() {
+      if (mode !== 'step') { $('speed').querySelector('[data-v="step"]').click(); }
+      lastEvent = '';
+      stepPhase(); updateUI(true);
+    }
+    $('stepBtn').addEventListener('click', doStep);
+    function doKidnap() { placeRobot(true); target = null; zValid = false; lastEvent = ''; updateUI(true); }
+    $('kidnap').addEventListener('click', doKidnap);
+    $('scatter').addEventListener('click', () => { scatterAll(); updateUI(true); });
+
+    function setN(newN) {
+      // redraw the crowd at the new size from the current belief, so changing N doesn't forget anything
+      let total = 0;
+      for (let i = 0; i < N; i++) { const w = alive[i] ? pw[i] : 0; total += w; cum[i] = total; }
+      if (total <= 0) { N = newN; scatterAll(); return; }
+      const step = total / newN; let u = Math.random() * step, j = 0;
+      for (let i = 0; i < newN; i++) {
+        while (j < N - 1 && cum[j] < u) j++;
+        qx[i] = px[j]; qy[i] = py[j]; qt[i] = pt[j]; qv[i] = vis[j]; u += step;
+      }
+      [px, qx] = [qx, px]; [py, qy] = [qy, py]; [pt, qt] = [qt, pt]; [vis, qv] = [qv, vis];
+      N = newN; fresh.fill(0);
+      for (let i = 0; i < N; i++) { pw[i] = 1 / N; alive[i] = 1; }
+      if (phase === 2) phase = 0;
+      ess = N; estimate();
+    }
+    const nS = $('nS'), kS = $('kS'), sS = $('sS');
+    function readSliders(init) {
+      const n = N_STEPS[+nS.value];
+      $('nVal').textContent = n.toLocaleString();
+      if (!init && n !== N) setN(n); else if (init) N = n;
+      K = +kS.value; $('kVal').textContent = K;
+      SIG = +sS.value; $('sVal').textContent = SIG.toFixed(1);
+      updateUI(true);
+    }
+    nS.addEventListener('input', () => readSliders(false));
+    kS.addEventListener('input', () => { if (phase === 2) phase = 0; zValid = false; readSliders(false); });
+    sS.addEventListener('input', () => readSliders(false));
+    ['inject', 'showRays', 'showBest', 'showMean'].forEach((id) => $(id).addEventListener('change', () => updateUI(true)));
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || story.classList.contains('open')) return;
+      if (e.key === ' ') { e.preventDefault(); doStep(); }
+      else if (e.key.toLowerCase() === 'k') doKidnap();
+      else if (e.key.toLowerCase() === 'r') { scatterAll(); updateUI(true); }
+    });
+
+    // pointer: click = go there, drag the robot = kidnap it
+    let dragging = false;
+    const toWorld = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - OX) / S, (e.clientY - r.top - OY) / S]; };
+    cv.addEventListener('pointerdown', (e) => {
+      const [x, y] = toWorld(e);
+      if (Math.hypot(x - robot.x, y - robot.y) < Math.max(4, 14 / S)) { dragging = true; cv.setPointerCapture(e.pointerId); target = null; return; }
+      if (x > 1 && y > 1 && x < WX - 1 && y < WY - 1 && !inBox(x, y, 1)) { target = [x, y]; }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const [x, y] = toWorld(e);
+      const cx = Math.max(2.5, Math.min(WX - 2.5, x)), cy = Math.max(2.5, Math.min(WY - 2.5, y));
+      if (!inBox(cx, cy, 2)) { robot.x = cx; robot.y = cy; }
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false; zValid = false;
+      // nudge off any wall it was dropped on
+      for (let k = 0; k < 8; k++) {
+        const a = k * TAU / 8;
+        const r = raycast(robot.x, robot.y, Math.cos(a), Math.sin(a), ROBOT_R + 0.6);
+        if (r < ROBOT_R + 0.6) { robot.x -= Math.cos(a) * (ROBOT_R + 0.6 - r); robot.y -= Math.sin(a) * (ROBOT_R + 0.6 - r); }
+      }
+      lastEvent = ''; updateUI(true);
+    };
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+
+    // ---------- loop ----------
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (mode !== 'step' && !dragging && !story.classList.contains('open')) {
+        const sp = SPEED[mode];
+        moveAndPredict(dt, sp.v);
+        tickT += dt;
+        if (tickT >= sp.every) {
+          tickT = 0;
+          weigh(); resample();
+          if (lastEvent && rounds > 6) lastEvent = '';
+        }
+        estimate();
+      } else if (dragging) estimate();
+      draw();
+      updateUI(false);
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', () => { resize(); draw(); });
+    readSliders(true);
+    placeRobot(false);
+    scatterAll();
+    resize();
+    updateUI(true);
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
