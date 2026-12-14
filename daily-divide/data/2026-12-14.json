@@ -1,0 +1,325 @@
+{
+  "date": "2026-12-14",
+  "topic": "Banks fight a 10% cap on credit card rates: relief from 22% interest on record debt, or a price control that cuts off credit?",
+  "question": "As banks lobby against a 10% cap that incoming Democrats and President Trump both say they back, whose checkable claims about what a cap would do hold up?",
+  "summary": "Banks are lobbying hard against a cap on credit card interest rates that could pass in 2027, the AP reported Saturday. Trump told Fox News on Nov. 21 that he 'would do it' with Democrats. Elizabeth Warren, the incoming Senate Banking chair, says 'I got the bill.' Senate Republican leaders and free-market groups oppose it. They are joined by the bank lobby, which warns that most accounts could be closed or restricted.\n\nThe coalition does not split cleanly by party. Here 'left' means cap backers: most Democrats, plus Trump, Sen. Josh Hawley and Rep. Anna Paulina Luna. 'Right' means cap opponents: GOP leaders, free-market groups and banks.\n\nThe backers are right on the basics. The average rate on cards charged interest was 22.36% in August, balances hit $1.29 trillion, and issuers' margins over the prime rate reached a record in 2023. Their headline '$100 billion' in savings is a gross figure. The same study finds a $73 billion net saving after rewards cuts, plus less lending below a 600 credit score. Trump's January claim that banks ignoring his deadline would be 'in violation of the law' was false. Opponents are right that rate caps ration risky borrowers; Arkansas shows it. Their headline numbers, such as '80%' of accounts, come from industry-funded studies we could not check. How much lost credit is worth how much saved interest is a values question.",
+  "needle": -4,
+  "verdict": "Leans slightly left, meaning toward the cap's backers, by a small margin. Their core facts are solid: rates near record levels, record nominal debt and record margins over prime. But they quote the gross $100 billion rather than the net, and Trump claimed a law that does not exist. Opponents are right that caps shrink credit for riskier borrowers. Yet their largest estimates of the harm come from the industry and are disputed by independent modeling. The meter does not decide whether that trade-off is worth it.",
+  "weights": {
+    "factualAccuracy": 0.6,
+    "reasoningHonesty": 0.4
+  },
+  "verificationNote": "Read directly: the New York Fed's Q3 2026 household debt release, the Federal Reserve's G.19 release, the CFPB's 2024 APR-margin analysis, the Vanderbilt Policy Accelerator paper (PDF, text extracted), the Fed's Arkansas working paper page, the NCUA's 2026 press release, AP (via PBS and ABC), CNBC, NBC, Al Jazeera, PolitiFact, Fox News, Fox Business, Roll Call, Newsweek, PYMNTS, Credit Union Daily, ABA Banking Journal and Holland & Knight. The Hill, congress.gov, govtrack and Warren's Senate press page returned 403 errors; U.S. News timed out. A Washington Examiner column was paywalled and not used. Industry studies, including the Electronic Payments Coalition's 80% figure and Unleash Prosperity's figures, were read only as reported. The Vanderbilt paper cites a wrong House bill number for the 2019 Sanders/Ocasio-Cortez bill, so we cite press coverage for that bill instead.",
+  "sides": {
+    "left": {
+      "label": "Cap backers (Warren and most Democrats, plus Trump, Sen. Hawley and Rep. Luna)",
+      "framing": "Card issuers charge more than 20% on a record pile of debt, and their margins have climbed beyond what risk explains. A 10% cap would put about $100 billion a year back in families' pockets, and banks can absorb it because swipe fees pay much of their way.",
+      "factualAccuracy": 64,
+      "reasoningHonesty": 55,
+      "score": 60,
+      "strongestPoint": "The price facts are on official record. The Fed puts the rate on cards charged interest at 22.36%, and the CFPB found margins over prime at a record 14.3% 'despite lower charge-off rates.'",
+      "weakestPoint": "Backers tout the gross $100 billion while their own source nets it to $73 billion and expects less lending below a 600 credit score. Trump's 'violation of the law' threat had no law behind it."
+    },
+    "right": {
+      "label": "Cap opponents (Senate GOP leaders, free-market groups, the bank and credit union lobbies)",
+      "framing": "A 10% cap is a price control. It cannot cover the cost of lending to riskier borrowers, so banks would cut limits, close accounts and shrink rewards, pushing working families toward pricier and less regulated lenders.",
+      "factualAccuracy": 58,
+      "reasoningHonesty": 54,
+      "score": 56,
+      "strongestPoint": "Evidence from Arkansas, where a 17% constitutional cap applies, shows nonprime borrowers there hold less consumer debt. The Fed authors call it 'rate-based rationing of risky consumers.'",
+      "weakestPoint": "The scariest numbers, such as 80% of accounts 'closed or severely restricted', come from industry groups and clash with independent modeling. The case rarely addresses record margins that risk does not explain."
+    }
+  },
+  "facts": [
+    {
+      "claim": "Trump said banks that missed his Jan. 20 deadline for a 10% cap would be 'in violation of the law.'",
+      "side": "left",
+      "verdict": "false",
+      "confidence": "high",
+      "evidence": "PolitiFact: asked what happens if banks don't comply, Trump said, 'then they're in violation of the law.' Rated False: no law capping rates at 10% existed, and no executive order had been issued. CNBC: bankers got no 'formal or written guidance.'",
+      "explanation": "Trump is on the pro-cap side here. No federal law caps card rates, and experts say only Congress could impose one. Warren wrote in Fox News that the deadline 'has come and gone' without the big banks cutting rates.",
+      "source": "PolitiFact",
+      "url": "https://politifact.com/factchecks/2026/jan/12/donald-trump/trump-credit-card-interest-rate-10-percent-law/",
+      "corroboration": [
+        {
+          "source": "CNBC",
+          "url": "https://www.cnbc.com/2026/01/14/trump-credit-card-cap-banks-fend-off-controls.html"
+        },
+        {
+          "source": "Fox News (Warren op-ed)",
+          "url": "https://www.foxnews.com/opinion/sen-elizabeth-warren-president-trumps-broken-promise-credit-cards.amp"
+        }
+      ]
+    },
+    {
+      "claim": "Card issuers charge interest rates of '20 to 30%,' near record highs.",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "high",
+      "evidence": "Federal Reserve G.19: in August 2026 the bank rate on credit card plans was 21.19% for all accounts and 22.36% for accounts assessed interest. AP: rates 'remain near the highest levels since regulators began tracking them in the mid-1990s.'",
+      "explanation": "Averages sit in the low 20s, so '20 to 30%' describes the range, not the typical rate. AP reports the median at about 22.2%. NBC reports a record high in mid-2024, with rates slightly lower since.",
+      "source": "Federal Reserve, G.19 Consumer Credit release",
+      "url": "https://www.federalreserve.gov/releases/g19/current/default.htm",
+      "corroboration": [
+        {
+          "source": "AP (via PBS)",
+          "url": "https://www.pbs.org/newshour/politics/banks-balk-as-trump-pushes-for-1-year-10-cap-on-credit-card-interest-rates"
+        },
+        {
+          "source": "NBC News",
+          "url": "https://www.nbcnews.com/business/consumer/trump-credit-card-interest-rate-cap-rcna253679"
+        }
+      ]
+    },
+    {
+      "claim": "Americans carry record credit card debt of about $1.29 trillion.",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "high",
+      "evidence": "New York Fed, Q3 2026: 'Credit card balances rose by $22 billion and stood at $1.29 trillion.' Card flow into serious delinquency was 6.87%, down from 7.05% a year earlier.",
+      "explanation": "Balances are a record in nominal dollars. Adjusted for inflation, AP calls them the highest since the Great Recession, not an all-time high. Serious delinquency on cards eased slightly over the year, so the debt is large but not visibly worsening.",
+      "source": "Federal Reserve Bank of New York",
+      "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261110",
+      "corroboration": [
+        {
+          "source": "AP (via PBS)",
+          "url": "https://www.pbs.org/newshour/economy/banks-scramble-to-block-a-credit-card-rate-cap-as-washington-eyes-a-crackdown"
+        }
+      ]
+    },
+    {
+      "claim": "A 10% cap would save Americans about $100 billion a year.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "Vanderbilt Policy Accelerator: 'A 10% cap would save much more—a massive $100 billion per year,' but banks 'would likely need to reduce rewards... by as much as $27 billion,' with lending cuts 'for customers with FICO scores below 600. On net, consumers would collectively save $73 billion.'",
+      "explanation": "The $100 billion is gross interest saved. The study's own net figure is $73 billion. It is a model built on pre-2025 bank data, not an observed result. The same study finds a 15% cap saves $48 billion with no cut in rewards or lending.",
+      "source": "Vanderbilt Policy Accelerator, 'Capping Credit Card Rates' (2025)",
+      "url": "https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/412/2025/10/01144344/Capping-Credit-Card-Rates.pdf",
+      "corroboration": [
+        {
+          "source": "Al Jazeera",
+          "url": "https://www.aljazeera.com/news/2026/1/13/trump-wants-a-10-cap-on-credit-card-interest-rates-would-that-work"
+        },
+        {
+          "source": "AP (via ABC News)",
+          "url": "https://abcnews.com/Business/wireStory/banks-scramble-block-credit-card-rate-cap-washington-138883956"
+        }
+      ]
+    },
+    {
+      "claim": "Issuers' margins over the prime rate are at a record, beyond what credit risk explains.",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "CFPB (Feb. 2024): 'APR margin for revolving accounts is now at 14.3 percent, the highest point in recent history,' up 4.3 points since 2013, raised 'despite lower charge-off rates.' Issuers earned 'an estimated $25 billion in additional interest revenue.'",
+      "explanation": "The figures are 2023 data from a Biden-era CFPB, an interested regulator. The Consumer Bankers Association disputed the framing. We found no newer margin data, so the record may not describe today exactly, though the Fed's G.19 rates remain above 21%.",
+      "source": "Consumer Financial Protection Bureau",
+      "url": "https://www.consumerfinance.gov/about-us/blog/credit-card-interest-rate-margins-at-all-time-high/",
+      "corroboration": [
+        {
+          "source": "Vanderbilt Policy Accelerator",
+          "url": "https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/412/2025/10/01144344/Capping-Credit-Card-Rates.pdf"
+        }
+      ]
+    },
+    {
+      "claim": "A 10% cap would close or severely restrict more than 80% of card accounts.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "low",
+      "evidence": "Al Jazeera: the Electronic Payments Coalition said more than 80% of accounts could be 'closed or severely restricted.' Sen. Tim Scott: a 10% cap would 'eliminate credit opportunities' for those below a 750 score. Vanderbilt: lending cuts only 'below 600.'",
+      "explanation": "Both estimates are models, and the 80% figure comes from a group representing card issuers and networks. Independent modeling finds much narrower credit losses. All sides agree some borrowers would lose access; the size is unsettled.",
+      "source": "Al Jazeera",
+      "url": "https://www.aljazeera.com/news/2026/1/13/trump-wants-a-10-cap-on-credit-card-interest-rates-would-that-work",
+      "corroboration": [
+        {
+          "source": "ABA Banking Journal",
+          "url": "http://bankingjournal.aba.com/2026/07/scott-vought-warn-against-price-controls-on-credit-bank-products/"
+        },
+        {
+          "source": "Vanderbilt Policy Accelerator",
+          "url": "https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/412/2025/10/01144344/Capping-Credit-Card-Rates.pdf"
+        }
+      ]
+    },
+    {
+      "claim": "Interest-rate caps ration credit away from riskier borrowers, as Arkansas shows.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "Federal Reserve working paper (Elliehausen, Hannon, Miller, rev. 2023): 'nonprime consumers in Arkansas are less likely to have consumer debt,' with 'much lower use of consumer finance loans'; this 'suggests rate-based rationing of risky consumers.'",
+      "explanation": "Arkansas's 17% cap is the best U.S. test, and it supports the direction of the claim. Banks there are mostly exempt from the cap by federal law, and the findings cover consumer loans broadly, not cards specifically. A 10% national cap would bind far harder.",
+      "source": "Federal Reserve Board, FEDS working paper 2021-045",
+      "url": "https://federalreserve.gov/econres/feds/a-new-look-at-the-effects-of-the-interest-rate-ceiling-in-arkansas.htm",
+      "corroboration": [
+        {
+          "source": "Al Jazeera",
+          "url": "https://www.aljazeera.com/news/2026/1/13/trump-wants-a-10-cap-on-credit-card-interest-rates-would-that-work"
+        }
+      ]
+    },
+    {
+      "claim": "A 10% cap would end card rewards, jeopardizing nearly $50 billion a year.",
+      "side": "right",
+      "verdict": "mostly-false",
+      "confidence": "medium",
+      "evidence": "Fox Business: 37 free-market groups wrote that nearly $50 billion in rewards would be 'placed in immediate jeopardy,' and that 'interchange fees directly fund' rewards. Vanderbilt: a 10% cap cuts rewards 'by as much as $27 billion,' only below a 760 credit score.",
+      "explanation": "The groups' own letter ties rewards to swipe fees, which a rate cap does not touch. Independent modeling expects partial cuts, not an end to rewards. Banks could still choose deeper cuts, so some loss is likely.",
+      "source": "Fox Business",
+      "url": "https://foxbusiness.com/politics/free-market-groups-warn-credit-card-interest-rate-cap-would-end-rewards-cut-credit-access",
+      "corroboration": [
+        {
+          "source": "Vanderbilt Policy Accelerator",
+          "url": "https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/412/2025/10/01144344/Capping-Credit-Card-Rates.pdf"
+        },
+        {
+          "source": "AP (via PBS)",
+          "url": "https://www.pbs.org/newshour/economy/banks-scramble-to-block-a-credit-card-rate-cap-as-washington-eyes-a-crackdown"
+        }
+      ]
+    },
+    {
+      "claim": "Credit unions already live under a federal rate cap and do fine.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "high",
+      "evidence": "NCUA (Feb. 2026): the Board continued 'a temporary 18-percent interest rate ceiling' to Sept. 10, 2027. The statutory 15% ceiling can be raised when rates 'threaten the safety and soundness of individual credit unions.'",
+      "explanation": "Credit unions are capped, which shows caps can coexist with card lending. But the cap is 18%, not 10%, and their regulator keeps it above the 15% default for safety. America's Credit Unions opposes the 10% cap.",
+      "source": "National Credit Union Administration",
+      "url": "https://ncua.gov/newsroom/press-release/2026/ncua-board-extends-loan-interest-rate-ceiling",
+      "corroboration": [
+        {
+          "source": "Credit Union Daily",
+          "url": "https://thecudaily.com/trump-says-hell-work-with-dems-on-card-apr-cap-warren-says-shes-ready-to-go/"
+        }
+      ]
+    }
+  ],
+  "powerLens": {
+    "thesis": "Would each side hold its view if the cap's champion were from the other party? In 2019, during Trump's first term, Sanders and Ocasio-Cortez proposed a 15% cap. Conservative commentary dismissed it, and Sanders conceded it would not pass a Republican Senate. In 2026 a Republican president is pushing a stricter 10% cap. Some on the right now back it, and Democrats are courting his support.",
+    "precedent": {
+      "case": "Loan Shark Prevention Act (Sanders and Ocasio-Cortez, May 2019)",
+      "what": "A bill capping card rates at 15%. A Fox News op-ed said it would end credit options 'for millions of Americans.' Sanders conceded it was unlikely to move in a Republican Senate.",
+      "mirror": "Today's proposal is tighter, at 10%, and its loudest backer is a Republican president. Part of the right's coalition has followed him, while Democrats now cite 'the President's stated goals.'",
+      "source": "Roll Call",
+      "url": "https://rollcall.com/2019/05/09/ocasio-cortez-bernie-sanders-promote-cap-on-credit-card-interest-rates/",
+      "corroboration": [
+        {
+          "source": "Fox News (opinion, 2019)",
+          "url": "https://www.foxnews.com/opinion/gregory-angelo-alexandria-ocasio-cortez-bernie-sanders-americans"
+        }
+      ]
+    },
+    "flips": [
+      {
+        "who": "Right (Trump and his allies)",
+        "then": "2019: Conservative commentary called the 15% cap's sponsors 'the infamous socialists' and said 'Putting a cap on loans will only hurt Americans.'",
+        "now": "2026: Trump says of a 10% cap with Democrats, 'I would do it.' GOP Sen. Roger Marshall praised the push to rein in 'greedy credit card companies.'",
+        "source": "Fox News (opinion, 2019)",
+        "url": "https://www.foxnews.com/opinion/gregory-angelo-alexandria-ocasio-cortez-bernie-sanders-americans",
+        "corroboration": [
+          {
+            "source": "AP (via PBS)",
+            "url": "https://www.pbs.org/newshour/politics/banks-balk-as-trump-pushes-for-1-year-10-cap-on-credit-card-interest-rates"
+          }
+        ]
+      },
+      {
+        "who": "Left (Democrats)",
+        "then": "February 2026: Warren wrote in Fox News of 'President Trump's broken promise on credit cards' and faulted his administration for sidelining the CFPB.",
+        "now": "Warren pressed Trump's CFPB chief to act, writing 'your own actions are directly undermining the President's stated goals.' After the midterms, with Trump's backing, she said, 'I got the bill. I'm ready to go.' This is a shift from distrust to alliance, milder than the right's.",
+        "source": "PYMNTS",
+        "url": "https://www.pymnts.com/credit-cards/2026/sen-warren-accuses-cfpb-of-harming-trumps-affordability-push/",
+        "corroboration": [
+          {
+            "source": "Fox News (Warren op-ed)",
+            "url": "https://www.foxnews.com/opinion/sen-elizabeth-warren-president-trumps-broken-promise-credit-cards.amp"
+          },
+          {
+            "source": "Newsweek",
+            "url": "https://newsweek.com/elizabeth-warren-trump-10-percent-credit-card-rate-cap-12684647"
+          }
+        ]
+      }
+    ],
+    "longRun": "The durable split here is populist versus market-liberal, not left versus right. Opponents such as Thune, Tillis and Scott have been consistent, as have backers such as Sanders and Hawley. What shifts with power is the middle of each party, which follows its leader. When a future president drops the issue, expect much of today's Republican support and some of the Democratic urgency to fade.",
+    "appliedToScore": "Backers lose some reasoning credit for leaning on a gross figure and an empty legal threat. Opponents lose some for presenting industry estimates as settled. Neither side gets credit for professed principle. The needle rests on the rates, debt, margin and credit-rationing evidence."
+  },
+  "pattern": {
+    "thesis": "The cap fits a wider pattern of setting prices by presidential demand rather than by statute, alongside a retreat from the rules that already exist. Judging it alone hides the gap between announced price targets and enforcement.",
+    "campaigns": [
+      {
+        "where": "Credit cards, January 2026",
+        "what": "Trump demanded a voluntary one-year 10% cap by Jan. 20; banks did not comply, and he then asked Congress to act.",
+        "authorization": "No law; voluntary demand",
+        "source": "PolitiFact",
+        "url": "https://politifact.com/factchecks/2026/jan/12/donald-trump/trump-credit-card-interest-rate-10-percent-law/",
+        "corroboration": [
+          {
+            "source": "Fox News (Warren op-ed)",
+            "url": "https://www.foxnews.com/opinion/sen-elizabeth-warren-president-trumps-broken-promise-credit-cards.amp"
+          }
+        ]
+      },
+      {
+        "where": "Prescription drugs, May 2025",
+        "what": "Executive Order 14297 set 'most-favored-nation' price targets, sought first through voluntary compliance, with rulemaking threatened as a fallback.",
+        "authorization": "Executive order",
+        "source": "Federal Register (EO 14297)",
+        "url": "https://www.govinfo.gov/content/pkg/FR-2025-05-15/html/2025-08876.htm",
+        "corroboration": [
+          {
+            "source": "KFF",
+            "url": "https://www.kff.org/quick-take/will-president-trumps-executive-order-lower-drug-prices/"
+          }
+        ]
+      },
+      {
+        "where": "Credit card late fees, April 2025",
+        "what": "Trump's CFPB joined the banks' motion to vacate the Biden-era rule cutting the late-fee safe harbor 'from $32 to $8.'",
+        "authorization": "Vacated by consent judgment",
+        "source": "Holland & Knight",
+        "url": "https://www.hklaw.com/en/insights/publications/2025/04/cfpb-credit-card-late-fees-rule-vacated-by-texas-district-court",
+        "corroboration": [
+          {
+            "source": "Goodwin Procter",
+            "url": "https://www.goodwinlaw.com/en/insights/blogs/2025/05/cfpb-agrees-to-eliminate-$8-cap-on-credit-card-late-fees"
+          }
+        ]
+      }
+    ],
+    "takeaway": "The recurring question is whether 'affordability' price targets are backed by law and enforcement or stay announcements. The 'one-off' tell: coverage of the cap that omits both the missed January deadline and the scrapped late-fee rule."
+  },
+  "notAdjudicable": [
+    "Whether lower interest for most borrowers is worth reduced credit for the riskiest, which weighs one group's gain against another's loss.",
+    "Whether government should set the price of credit at all, a question of economic liberty versus consumer protection.",
+    "Whether card rewards for good-credit customers are a fair perk or an unfair cross-subsidy, a judgment about fairness.",
+    "What counts as a 'fair' or 'usurious' rate, which is a moral line, not an empirical one."
+  ],
+  "biasWatch": "The bias here is messenger-driven judgment: people rate a cap by who proposes it. Conservatives who called a 15% cap socialist in 2019 now hear a 10% cap as standing up for workers because Trump says it. Some progressives discount a president's promise that matches their own bill. The tell: an argument about a cap that would flip if the sponsor's party changed. A second tell is a headline number with no source type, such as '$100 billion saved' with no 'net', or '80% of accounts' with no 'industry-funded'.",
+  "sources_consulted": [
+    "Federal Reserve Bank of New York",
+    "Federal Reserve G.19 release",
+    "Federal Reserve FEDS working paper (Arkansas)",
+    "Consumer Financial Protection Bureau",
+    "National Credit Union Administration",
+    "Federal Register (EO 14297)",
+    "Vanderbilt Policy Accelerator",
+    "AP (via PBS and ABC News)",
+    "CNBC",
+    "NBC News",
+    "Al Jazeera",
+    "PolitiFact",
+    "Fox News",
+    "Fox Business",
+    "Roll Call",
+    "Newsweek",
+    "PYMNTS",
+    "Credit Union Daily",
+    "ABA Banking Journal",
+    "Holland & Knight",
+    "KFF",
+    "Goodwin Procter"
+  ]
+}
