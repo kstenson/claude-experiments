@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-14",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Hold the Crossing",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.18,
+    "summary": "Uneasy (41): an earthquake in Gansu killed at least 61, miners were feared trapped in West Bengal, Iran claimed a strike on Kuwait, and Sudan and Ukraine suffered on. Somalia's airline flew again and California opened a vast wildlife crossing.",
+    "palette": {
+      "bg": "#0e1013",
+      "bg2": "#22262b",
+      "accent": "#c9a24a",
+      "accent2": "#6f9a8a",
+      "text": "#e9e6df"
+    }
+  },
+  "style": {
+    "genre": "industrial — balafon, bowed vibraphone, anvil, HR-16",
+    "key": "B",
+    "scale": "phrygian",
+    "bpm": 112,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL balafon, bowed vibraphone, anvil, brake drum, tubular bells; Alesis HR-16), sawtooth bass, sine sub"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ bd ~ ~ bd ~ bd ~ ~ bd ~ ~ bd ~\").bank(\"AlesisHR16\").gain(0.5).lpf(5000), s(\"~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~\").bank(\"AlesisHR16\").gain(0.38).room(0.3), s(\"hh*8\").bank(\"AlesisHR16\").gain(\"0.14 0.08\").hpf(7000).pan(sine.range(0.3,0.7).slow(6)), s(\"anvil(3,8,2)\").gain(0.16).hpf(500).room(0.35).pan(0.3).mask(\"<0 1>\"), s(\"~ brakedrum ~ ~ ~ brakedrum ~ brakedrum\").n(\"<0 3 5 8>\").gain(0.14).hpf(800).pan(0.7), note(\"<[b1 ~ b1 ~ b1 ~ c2 ~] [c2 ~ c2 ~ c2 ~ b1 ~] [a1 ~ a1 ~ a1 ~ b1 ~] [c2 ~ c2 ~ d2 ~ c2 ~]>\").s(\"sawtooth\").lpf(sine.range(250,900).slow(8)).decay(0.15).sustain(0.5).release(0.1).gain(0.2), note(\"<b0 c1 a0 c1>\").s(\"sine\").gain(0.22), note(\"<[b3,d4,fs4] [c4,e4,g4] [a3,c4,e4] [c4,e4,g4]>\").s(\"vibraphone_bowed\").attack(0.3).release(1.5).gain(0.2).room(0.6).lpf(sine.range(1200,3000).slow(16)), note(\"b4 d5 fs4 ~ c5 b4 ~ fs4 b4 ~ d5 ~ e5 d5 c5 ~\").s(\"balafon_hard\").gain(0.2).pan(0.45).delay(0.25).delaytime(0.402).delayfeedback(0.3).mask(\"<0 1 1 1>/4\"), note(\"<~ [fs5 ~ ~ e5 ~ ~ d5 ~] ~ [g5 ~ ~ fs5 ~ ~ e5 c5]>\").s(\"vibraphone_bowed\").gain(0.16).room(0.55).pan(0.6).mask(\"<0 0 1 1>/4\"), note(\"<b4 ~ ~ ~>\").s(\"tubularbells2\").gain(0.14).room(0.7).mask(\"<1 0 1 1>/4\"))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "The hills of Gansu shook the kettles from the shelf,",
+        "sixty-one went quiet as the roofs gave up themselves.",
+        "In Bengal a shaft is holding forty men below,",
+        "and everyone above it waits for word to come up slow."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "A drone above Kuwait, a drone above Darfur,",
+        "Kyiv in the dark again and nobody is sure.",
+        "The summit saves its handshakes for the cameras and the press,",
+        "the heat sits down on Brisbane like a weight upon the chest."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "But a plane lifts out of Mogadishu after thirty-five,",
+        "a lion walks a bridge across the ten-lane drive.",
+        "Hold the crossing, hold the line,",
+        "some things still get through."
+      ]
+    }
+  ]
+}
