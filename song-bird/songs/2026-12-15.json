@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-15",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "A Day for Quiet",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.16,
+    "summary": "Uneasy (42): Ukraine and Russia confirmed holiday ceasefires, but past truces frayed. Israel struck the Bekaa Valley, Gansu's earthquake toll reached 62, and rescuers fought toward about 50 trapped miners in India. Venezuela announced more than 1,000 pardons.",
+    "palette": {
+      "bg": "#14100f",
+      "bg2": "#2d211d",
+      "accent": "#e08a4f",
+      "accent2": "#7fa7a0",
+      "text": "#f1e8dd"
+    }
+  },
+  "style": {
+    "genre": "dark cumbia — folk harp, soprano recorder, guiro, TR-707",
+    "key": "F#",
+    "scale": "melodic minor",
+    "bpm": 96,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL folk harp, soprano recorder, FM piano, guiro, conga, woodblock, mark trees; Roland TR-707), triangle bass"
+  ],
+  "pattern": "stack(s(\"bd ~ ~ ~ bd ~ ~ bd, ~ ~ ~ rim ~ ~ rim ~\").bank(\"RolandTR707\").gain(0.45).lpf(6000), s(\"~ ~ sd ~ ~ ~ sd ~\").bank(\"RolandTR707\").gain(0.2).room(0.25).mask(\"<0 1 1 1>/4\"), s(\"guiro:1 ~ guiro:1 guiro:1 guiro:1 ~ guiro:1 guiro:1\").gain(\"0.22 0.1 0.12 0.12\").hpf(900).pan(0.65), s(\"~ conga ~ ~ ~ conga conga ~\").n(\"<2 6 10 14>\").gain(0.24).pan(0.35).room(0.2), s(\"woodblock(3,8,2)\").n(\"<1 4>\").gain(0.14).pan(0.75).mask(\"<0 1>/4\"), note(\"<[fs2 ~ cs2 ~ fs2 ~ a2 cs2] [fs2 ~ cs2 ~ a2 ~ gs2 fs2] [b1 ~ fs2 ~ b1 ~ ds2 fs2] [cs2 ~ gs2 ~ cs2 ~ f2 gs2]>\").s(\"triangle\").lpf(sine.range(400,1000).slow(12)).decay(0.25).sustain(0.45).release(0.12).gain(0.42), note(\"<[a3,cs4,fs4] [a3,cs4,fs4] [b3,ds4,fs4] [b3,cs4,f4]>\").struct(\"~ x ~ x ~ x ~ x\").s(\"fmpiano\").clip(0.5).gain(0.16).lpf(sine.range(1200,2600).slow(16)).pan(0.4), note(\"<[fs4 a4 cs5 ~ a4 cs5 fs5 ~] [f5 ~ cs5 a4 ~ gs4 fs4 ~] [b4 ds5 fs5 ~ ds5 ~ b4 a4] [gs4 ~ b4 cs5 ~ f5 gs5 ~]>\").s(\"folkharp\").gain(0.34).room(0.35).delay(0.22).delaytime(0.469).delayfeedback(0.3).pan(0.55).mask(\"<0 1 1 1>/4\"), note(\"<[cs5 ~ ~ a4 ~ ~ fs4 ~] ~ [ds5 ~ ~ fs5 ~ ~ ds5 b4] [cs5 ~ ~ ~ ~ ~ ~ ~]>\").s(\"recorder_soprano_sus\").attack(0.04).release(0.25).gain(0.16).room(0.5).pan(0.45).mask(\"<0 0 1 1>/4\"), s(\"marktrees\").n(\"<0 1>\").gain(0.1).room(0.6).mask(\"<1 0 0 0 0 0 0 0>\"))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "They've named a day for quiet, the twenty-fourth, they say;",
+        "the guns have till the evening to put themselves away.",
+        "We've heard the word before now, we've seen how it can bend,",
+        "so leave the lamp in the window, but don't call it the end."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Sixty-two lost in Gansu, the dust still coming down.",
+        "In India they're reaching for fifty underground,",
+        "the air itself against them, and still they're going in.",
+        "Bombs fall on the Bekaa. Tell me when the quiet begins."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Step soft, step soft, there's a door ajar,",
+        "a thousand names are pardoned, however far they are.",
+        "Step soft, step soft, it may not hold,",
+        "but somebody lit it against the cold."
+      ]
+    }
+  ]
+}
