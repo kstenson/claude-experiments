@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Only Its Shadows — Experiment 144</title>
+<meta name="description" content="Filtered back-projection, the idea behind the CT scan: rebuild the inside of a thing from nothing but its shadows." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head bench" "ctl bench";
+    gap: 0 28px;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .head { grid-area: head; }
+  .ctl { grid-area: ctl; display: grid; gap: 16px; align-content: start; margin-top: 18px; }
+  .bench {
+    grid-area: bench;
+    --side: min(calc((100vw - 290px - 94px) / 2), calc(100vh - 270px), 620px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, var(--side)));
+    justify-content: center;
+    align-content: center;
+    gap: 14px 18px;
+  }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.6rem; margin: 12px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.92rem; line-height: 1.55; color: #c7c7d6; margin-top: 12px; }
+
+  figure { min-width: 0; }
+  figure.wide { grid-column: 1 / -1; }
+  figcaption {
+    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+    font-size: 0.82rem; color: #9a9ab0; margin-bottom: 6px; min-height: 1.3em;
+  }
+  figcaption b { color: #e9e9f0; font-weight: 600; white-space: nowrap; }
+  figcaption span { text-align: right; font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; border-radius: 16px; background: #0a0a13; }
+  #scan, #rebuild { aspect-ratio: 1; }
+  #scan { touch-action: none; cursor: crosshair; }
+  #rebuild, #sino { touch-action: pan-y; cursor: crosshair; }
+  #sino { height: 120px; border-radius: 12px; }
+  .status { grid-column: 1 / -1; font-size: 0.88rem; line-height: 1.5; color: #c7c7d6; min-height: 3em; }
+
+  .group > .label { display: flex; justify-content: space-between; font-size: 0.82rem; color: #9a9ab0; margin-bottom: 7px; }
+  .label output { color: #e9e9f0; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips button {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .chips button:hover { border-color: rgba(124,124,255,0.7); }
+  .chips button[aria-pressed="true"] { background: rgba(124,124,255,0.26); border-color: #7c7cff; }
+  .chips button.go { background: #7c7cff; border-color: #7c7cff; color: #08081a; font-weight: 650; min-width: 108px; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; height: 24px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.82);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  .story.open { opacity: 1; visibility: visible; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+  }
+  .story-card .kicker { font-size: 0.82rem; color: #9a9ab0; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 1rem; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 12px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; cursor: pointer;
+  }
+
+  @media (max-width: 860px) {
+    .page { display: flex; flex-direction: column; gap: 18px; padding: 18px; }
+    .bench { --side: 100%; grid-template-columns: minmax(0, 1fr); }
+    .ctl { margin-top: 0; }
+    #sino { height: 110px; }
+    .story-card { padding: 28px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .story { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Only Its Shadows</h1>
+    <p class="sub">Experiment № 144 · December 15, 2026</p>
+    <p class="lede">A CT scanner never sees inside you. It takes flat shadows from many angles, smears each one back the way it came, and lets them add up to a picture.</p>
+  </header>
+
+  <main class="bench">
+    <figure>
+      <figcaption><b>The object</b><span id="capScan"></span></figcaption>
+      <canvas id="scan" tabindex="0" role="img" aria-label="The object inside the scanner ring. Draw inside the circle, drag the ring to turn it, or use the left and right arrow keys."></canvas>
+    </figure>
+    <figure>
+      <figcaption><b>Rebuilt from shadows</b><span id="capRebuild"></span></figcaption>
+      <canvas id="rebuild" role="img" aria-label="The picture rebuilt by adding up the smeared shadows"></canvas>
+    </figure>
+    <figure class="wide">
+      <figcaption><b>Every shadow taken</b><span>a column per angle</span></figcaption>
+      <canvas id="sino" role="img" aria-label="All the shadows side by side, one column for each angle"></canvas>
+    </figure>
+    <p class="status" id="status"></p>
+  </main>
+
+  <section class="ctl" aria-label="Controls">
+    <div class="chips">
+      <button class="go" id="play">Pause</button>
+      <button id="step">One view</button>
+      <button id="wipe">Start over</button>
+    </div>
+    <div class="group">
+      <div class="label"><label for="views">Angles in half a turn</label><output id="viewsOut">180</output></div>
+      <input type="range" id="views" min="0" max="8" step="1" value="8" />
+    </div>
+    <div class="group">
+      <div class="label"><span>Before smearing each shadow</span></div>
+      <div class="chips" id="filterChips">
+        <button data-f="1" aria-pressed="true">Sharpen it</button>
+        <button data-f="0" aria-pressed="false">Leave it alone</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>In the scanner</span></div>
+      <div class="chips" id="objChips">
+        <button data-o="head">Head</button>
+        <button data-o="walnut">Walnut</button>
+        <button data-o="parcel">Parcel</button>
+        <button data-o="empty">Nothing</button>
+        <button data-o="mystery">Mystery</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>Draw with</span></div>
+      <div class="chips" id="penChips">
+        <button data-p="1" aria-pressed="true">Bone</button>
+        <button data-p="0.35" aria-pressed="false">Flesh</button>
+        <button data-p="0" aria-pressed="false">Eraser</button>
+        <button id="hide" aria-pressed="false">Hide object</button>
+      </div>
+    </div>
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </section>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 144 · The story</p>
+    <h2 id="storyTitle">Only Its Shadows</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Yesterday's robot had to work out where it was from a few noisy distances. I wanted to stay with the feeling of knowing something only indirectly, and the CT scan is the best example I know. In 1917 Johann Radon proved that a flat shape can be recovered exactly from its totals along every straight line. It went mostly unnoticed for decades. Then, in 1971, Godfrey Hounsfield's machine scanned its first patient, and a surgeon could see a slice of a living brain without opening the skull.</p>
+    <p>What runs here is filtered back-projection, the fast recipe worked out by Bracewell and Riddle in 1967 and by Ramachandran and Lakshminarayanan in 1971. Hounsfield's first scanner solved the same puzzle a slower way, by repeated correction.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>Smearing sounds far too crude to work. A shadow has forgotten how deep everything was, so you spread it evenly over every depth it could have come from, which is nearly all wrong. Do that from enough angles and the wrong parts thin out while the right ones pile up. Press "Leave it alone" and you get exactly that: the right picture, lost in fog.</p>
+    <p>The cure for the fog is my favourite part. Before smearing, you give each shadow a dark dip beside every edge, and those dips cancel the haze the other smears leave behind. You take a little away around every edge so that the sum comes out right. Try it at 8 angles, where you can still see each smear as a streak, then drag up to 180.</p>
+
+    <h3>Something you might take away</h3>
+    <p>One view of a thing can be honest and still tell you almost nothing. The answer wasn't in any single shadow; it was in how they disagreed. When you can't look inside something, more of the same view won't help much. Move round it and look again.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  const story = document.getElementById('story');
+  const openBtn = document.getElementById('openStory');
+  const closeBtn = document.getElementById('closeStory');
+  const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); openBtn.focus(); } };
+  openBtn.addEventListener('click', () => { story.classList.add('open'); closeBtn.focus(); });
+  closeBtn.addEventListener('click', closeStory);
+  story.addEventListener('click', (e) => { if (e.target === story) closeStory(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStory(); });
+
+  (() => {
+    /* CORE-START: geometry is an N x N grid, one detector per pixel width, origin at the centre */
+    const N = 129, C = (N - 1) / 2, RAD = 62;
+
+    // Shadow of the image at angle th: total density along each of N parallel lines.
+    // Line j sits at distance t = j - C along (cos, sin) and runs along (-sin, cos).
+    function project(img, th, out) {
+      const c = Math.cos(th), s = Math.sin(th);
+      for (let j = 0; j < N; j++) {
+        const t = j - C;
+        let sum = 0;
+        if (Math.abs(t) < RAD) {
+          const half = Math.ceil(Math.sqrt(RAD * RAD - t * t));
+          let x = t * c + half * s + C, y = t * s - half * c + C;
+          for (let u = -half; u <= half; u++, x -= s, y += c) {
+            const xi = Math.floor(x), yi = Math.floor(y);
+            if (xi < 0 || yi < 0 || xi >= N - 1 || yi >= N - 1) continue;
+            const fx = x - xi, fy = y - yi, p = yi * N + xi;
+            sum += (img[p] * (1 - fx) + img[p + 1] * fx) * (1 - fy)
+                 + (img[p + N] * (1 - fx) + img[p + N + 1] * fx) * fy;
+          }
+        }
+        out[j] = sum;
+      }
+    }
+
+    // Ramachandran-Lakshminarayanan kernel: 1/4 at 0, -1/(pi n)^2 at odd n, 0 at even n.
+    const kernel = new Float64Array(N);
+    kernel[0] = 0.25;
+    for (let n = 1; n < N; n += 2) kernel[n] = -1 / (Math.PI * Math.PI * n * n);
+    function sharpen(p, out) {
+      for (let j = 0; j < N; j++) {
+        let sum = p[j] * kernel[0];
+        for (let n = 1; n < N; n += 2) {
+          if (j - n >= 0) sum += p[j - n] * kernel[n];
+          if (j + n < N) sum += p[j + n] * kernel[n];
+        }
+        out[j] = sum;
+      }
+    }
+
+    // Add one shadow to the picture, spread evenly along the lines it came from.
+    function smear(q, th, acc) {
+      const c = Math.cos(th), s = Math.sin(th);
+      for (let y = 0; y < N; y++) {
+        const dy = y - C, w = Math.floor(Math.sqrt(Math.max(0, RAD * RAD - dy * dy)));
+        for (let x = C - w; x <= C + w; x++) {
+          const t = (x - C) * c + dy * s + C, i = Math.floor(t), f = t - i;
+          acc[y * N + x] += q[i] * (1 - f) + (i + 1 < N ? q[i + 1] * f : 0);
+        }
+      }
+    }
+
+    // Pearson correlation inside the circle; null when either picture is flat.
+    function likeness(a, b) {
+      let n = 0, sa = 0, sb = 0, aa = 0, bb = 0, ab = 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if ((x - C) ** 2 + (y - C) ** 2 > RAD * RAD) continue;
+        const u = a[y * N + x], v = b[y * N + x];
+        n++; sa += u; sb += v; aa += u * u; bb += v * v; ab += u * v;
+      }
+      const va = aa - sa * sa / n, vb = bb - sb * sb / n;
+      return va < 1e-6 || vb < 1e-6 ? null : (ab - sa * sb / n) / Math.sqrt(va * vb);
+    }
+    /* CORE-END */
+
+    const $ = (id) => document.getElementById(id);
+    const VIEWS = [4, 8, 12, 18, 30, 45, 60, 90, 180];
+    const TAU = Math.PI * 2;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const img = new Float32Array(N * N);
+    const acc = new Float64Array(N * N);
+    const shown = new Float32Array(N * N);
+    let V = 180, filterOn = true, pen = 1, hidden = false, mysteryName = null, objKey = 'head';
+    let raw = [], sharp = [], taken = [], count = 0;
+    let angle = 0;            // where the scanner points; runs past 180 degrees when turned by hand
+    let playing = true, carry = 0;
+    let hoverView = -1, hoverPix = null;
+    let sceneDirty = true, imgDirty = false, lastCost = 0, lastLive = 0;
+
+    // ---------- objects ----------
+    const tmp = document.createElement('canvas');
+    tmp.width = tmp.height = N;
+    const tg = tmp.getContext('2d', { willReadFrequently: true });
+    const tone = (v) => { const g = Math.round(v * 255); return `rgb(${g},${g},${g})`; };
+    const ell = (x, y, a, b, r, v) => { tg.fillStyle = tone(v); tg.beginPath(); tg.ellipse(x, y, a, b, r, 0, TAU); tg.fill(); };
+    const line = (w, v, f) => { tg.lineWidth = w; tg.strokeStyle = tone(v); tg.lineCap = tg.lineJoin = 'round'; tg.beginPath(); f(tg); tg.stroke(); };
+    const OBJECTS = {
+      head() {
+        ell(0, 0, .70, .90, 0, 1); ell(0, 0, .62, .82, 0, .34);
+        ell(-.19, -.08, .10, .30, .28, .10); ell(.19, -.08, .10, .30, -.28, .10);
+        ell(0, .42, .16, .12, 0, .5); ell(-.34, .38, .07, .07, 0, .72);
+        ell(.33, .46, .045, .045, 0, .72); ell(.40, -.42, .05, .08, .5, .55);
+        line(.02, .6, (g) => { g.moveTo(0, -.8); g.lineTo(0, -.42); });
+      },
+      walnut() {
+        const ring = (r, wob, v) => {
+          tg.fillStyle = tone(v); tg.beginPath();
+          for (let i = 0; i <= 240; i++) {
+            const a = i / 240 * TAU, q = r + wob * (Math.sin(a * 9) + .6 * Math.sin(a * 14 + 1));
+            tg.lineTo(Math.cos(a) * q, Math.sin(a) * q * .92);
+          }
+          tg.fill();
+        };
+        ring(.86, .02, .95); ring(.75, .02, .04);
+        line(.035, .6, (g) => { g.moveTo(0, -.68); g.lineTo(0, .68); });
+        for (const s of [-1, 1]) {
+          for (const [x, y, r] of [[.34, -.36, .2], [.46, -.08, .19], [.4, .25, .2], [.22, .44, .13], [.24, .02, .15]]) ell(s * x, y, r, r * .95, 0, .45);
+          line(.045, .06, (g) => { g.moveTo(s * .2, -.3); g.bezierCurveTo(s * .6, -.3, s * .1, 0, s * .52, .04); g.bezierCurveTo(s * .6, .2, s * .2, .12, s * .3, .4); });
+        }
+      },
+      parcel() {
+        line(.03, .3, (g) => g.rect(-.66, -.5, 1.32, 1.0));
+        line(.03, .3, (g) => { g.moveTo(-.66, -.5); g.lineTo(-.2, -.34); g.moveTo(.66, -.5); g.lineTo(.2, -.34); });
+        line(.075, 1, (g) => { g.arc(-.36, .12, .13, 0, TAU); g.moveTo(-.22, .09); g.lineTo(.34, -.04); g.moveTo(.32, -.03); g.lineTo(.35, .1); g.moveTo(.2, 0); g.lineTo(.23, .1); });
+        ell(.42, .3, .1, .1, 0, .8); ell(.2, .33, .07, .07, 0, .8); ell(-.02, .34, .085, .085, 0, .55);
+      },
+      empty() {}
+    };
+    const MYSTERIES = {
+      'a teacup'() {
+        line(.09, .7, (g) => g.ellipse(.42, -.02, .2, .19, 0, 0, TAU));
+        tg.fillStyle = tone(.95); tg.beginPath(); tg.moveTo(-.56, -.34); tg.lineTo(.42, -.34); tg.bezierCurveTo(.42, .36, .2, .42, -.07, .42); tg.bezierCurveTo(-.34, .42, -.56, .36, -.56, -.34); tg.fill();
+        tg.fillStyle = tone(.3); tg.beginPath(); tg.moveTo(-.47, -.2); tg.lineTo(.33, -.2); tg.bezierCurveTo(.32, .28, .14, .33, -.07, .33); tg.bezierCurveTo(-.28, .33, -.46, .28, -.47, -.2); tg.fill();
+        line(.07, .95, (g) => { g.moveTo(-.6, .55); g.lineTo(.46, .55); });
+      },
+      'a fish'() {
+        tg.fillStyle = tone(.35); tg.beginPath(); tg.moveTo(.4, 0); tg.lineTo(.82, -.32); tg.lineTo(.72, 0); tg.lineTo(.82, .32); tg.fill();
+        ell(-.14, 0, .64, .34, 0, .35);
+        line(.035, 1, (g) => { g.moveTo(-.4, 0); g.lineTo(.7, 0); for (let i = 0; i < 7; i++) { const x = -.28 + i * .12, h = .22 - Math.abs(i - 1.5) * .024; g.moveTo(x, -h); g.lineTo(x + .05, 0); g.lineTo(x, h); } });
+        ell(-.54, -.06, .07, .07, 0, 1);
+      },
+      'an anchor'() {
+        line(.1, 1, (g) => { g.arc(0, -.6, .12, 0, TAU); g.moveTo(0, -.46); g.lineTo(0, .68); g.moveTo(-.28, -.26); g.lineTo(.28, -.26); g.moveTo(-.58, .2); g.quadraticCurveTo(-.46, .66, 0, .68); g.quadraticCurveTo(.46, .66, .58, .2); });
+        line(.07, 1, (g) => { g.moveTo(-.68, .36); g.lineTo(-.58, .17); g.lineTo(-.42, .3); g.moveTo(.68, .36); g.lineTo(.58, .17); g.lineTo(.42, .3); });
+      },
+      'a snowman'() {
+        line(.035, .9, (g) => { g.moveTo(-.3, -.04); g.lineTo(-.72, -.28); g.moveTo(.3, -.04); g.lineTo(.72, -.28); });
+        ell(0, .46, .4, .38, 0, .4); ell(0, -.06, .28, .26, 0, .4); ell(0, -.42, .2, .19, 0, .4);
+        tg.fillStyle = tone(1); tg.fillRect(-.27, -.62, .54, .06); tg.fillRect(-.16, -.88, .32, .28);
+        ell(-.07, -.45, .03, .03, 0, 1); ell(.07, -.45, .03, .03, 0, 1);
+        for (const y of [-.14, .02, .34, .52]) ell(0, y, .035, .035, 0, 1);
+      }
+    };
+    function loadObject(key) {
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.fillStyle = '#000'; tg.fillRect(0, 0, N, N);
+      tg.setTransform(RAD, 0, 0, RAD, N / 2, N / 2);
+      if (key === 'mystery') {
+        const names = Object.keys(MYSTERIES).filter((n) => n !== mysteryName);
+        mysteryName = names[Math.floor(Math.random() * names.length)];
+        MYSTERIES[mysteryName]();
+      } else { mysteryName = null; OBJECTS[key](); }
+      const d = tg.getImageData(0, 0, N, N).data;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x;
+        img[i] = Math.hypot(x - C, y - C) <= RAD - 1.5 ? d[i * 4] / 255 : 0;
+      }
+      objKey = key;
+      setHidden(key === 'mystery');
+      wipe();
+      setPlaying(true);
+      for (const b of $('objChips').children) b.setAttribute('aria-pressed', b.dataset.o === key);
+    }
+
+    // ---------- scanning ----------
+    const thetaOf = (k) => k * Math.PI / V;
+    const mod = (a, n) => ((a % n) + n) % n;
+    function wipe() {
+      raw = new Array(V); sharp = new Array(V); taken = new Array(V).fill(false);
+      count = 0; carry = 0; hoverView = -1; acc.fill(0); angle = 0; sceneDirty = true;
+    }
+    function measure(k) {
+      raw[k] = raw[k] || new Float64Array(N); sharp[k] = sharp[k] || new Float64Array(N);
+      project(img, thetaOf(k), raw[k]); sharpen(raw[k], sharp[k]);
+    }
+    function take(k) {
+      if (taken[k]) return;
+      measure(k); taken[k] = true; count++;
+      smear(filterOn ? sharp[k] : raw[k], thetaOf(k), acc);
+      sceneDirty = true;
+    }
+    function resum() {
+      acc.fill(0);
+      for (let k = 0; k < V; k++) if (taken[k]) smear(filterOn ? sharp[k] : raw[k], thetaOf(k), acc);
+      sceneDirty = true;
+    }
+    function retakeAll() {   // the object changed under the beam: refresh every view already taken
+      const t0 = performance.now();
+      for (let k = 0; k < V; k++) if (taken[k]) measure(k);
+      resum();
+      lastCost = performance.now() - t0; lastLive = performance.now(); imgDirty = false;
+    }
+    function takeNext() {
+      const from = mod(Math.round(angle / Math.PI * V), V);
+      for (let i = 0; i < V; i++) {
+        const k = (from + i) % V;
+        if (!taken[k]) { angle = turnTo(thetaOf(k)); take(k); return true; }
+      }
+      return false;
+    }
+    // the half-turn equivalent of th nearest to where the scanner already points, going forward
+    function turnTo(th) { return angle + mod(th - angle + 1e-9, Math.PI) - 1e-9; }
+    function setPlaying(on) {
+      playing = on && count < V;
+      $('play').textContent = playing ? 'Pause' : count >= V ? 'Scan again' : 'Scan';
+      $('step').disabled = false;
+      sceneDirty = true;
+    }
+    function setHidden(h) {
+      hidden = h;
+      $('hide').textContent = h ? 'Reveal object' : 'Hide object';
+      $('hide').setAttribute('aria-pressed', h);
+      sceneDirty = true;
+    }
+
+    // ---------- colours ----------
+    const LUT = new Uint8Array(256 * 3);
+    const STOPS = [[0, 9, 9, 17], [.12, 24, 22, 52], [.38, 88, 82, 176], [.72, 190, 182, 250], [1, 255, 248, 238]];
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255; let s = 0;
+      while (s < STOPS.length - 2 && v > STOPS[s + 1][0]) s++;
+      const a = STOPS[s], b = STOPS[s + 1], f = (v - a[0]) / (b[0] - a[0]);
+      for (let c = 0; c < 3; c++) LUT[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f;
+    }
+    function makeLayer(w, h) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      return { c, g, d: g.createImageData(w, h) };
+    }
+    const objLayer = makeLayer(N, N), recLayer = makeLayer(N, N);
+    let sinoLayer = null;
+    function put(d, i, v) {
+      const q = Math.max(0, Math.min(255, Math.round(v * 255))) * 3;
+      d[i * 4] = LUT[q]; d[i * 4 + 1] = LUT[q + 1]; d[i * 4 + 2] = LUT[q + 2]; d[i * 4 + 3] = 255;
+    }
+    function paintLayer(L, src) { for (let i = 0; i < N * N; i++) put(L.d.data, i, src[i]); L.g.putImageData(L.d, 0, 0); }
+
+    // ---------- drawing ----------
+    const cvS = $('scan'), cvR = $('rebuild'), cvG = $('sino');
+    const ctxS = cvS.getContext('2d'), ctxR = cvR.getContext('2d'), ctxG = cvG.getContext('2d');
+    function fit(cv, ctx) {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      return [w, h];
+    }
+    const geoS = () => { const w = cvS.clientWidth; return { c: w / 2, r: w * .335, k: w * .335 / RAD }; };
+    const geoR = () => { const w = cvR.clientWidth; return { c: w / 2, r: w * .46, k: w * .46 / RAD }; };
+    function drawDisc(ctx, layer, g) {
+      ctx.save(); ctx.beginPath(); ctx.arc(g.c, g.c, g.r, 0, TAU); ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      const s = N * g.k; ctx.drawImage(layer.c, g.c - s / 2, g.c - s / 2, s, s);
+      ctx.restore();
+    }
+    const beam = new Float64Array(N), beamSharp = new Float64Array(N);
+
+    function drawScan() {
+      const [w] = fit(cvS, ctxS), g = geoS(), ctx = ctxS;
+      const th = hoverView >= 0 ? thetaOf(hoverView) : angle;
+      // ring
+      const ringR = w * .455;
+      ctx.lineWidth = w * .028; ctx.strokeStyle = '#1b1b2c'; ctx.beginPath(); ctx.arc(g.c, g.c, ringR, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.1)';
+      for (let i = 0; i < 72; i++) {
+        const a = i / 72 * TAU, r0 = ringR - w * .006, r1 = ringR + w * .006;
+        ctx.beginPath(); ctx.moveTo(g.c + Math.cos(a) * r0, g.c + Math.sin(a) * r0); ctx.lineTo(g.c + Math.cos(a) * r1, g.c + Math.sin(a) * r1); ctx.stroke();
+      }
+      // object
+      if (hidden) {
+        ctx.save(); ctx.beginPath(); ctx.arc(g.c, g.c, g.r, 0, TAU); ctx.fillStyle = '#12121e'; ctx.fill(); ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 6;
+        for (let i = -w; i < w; i += 18) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + w, w); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(233,233,240,.7)'; ctx.font = `600 ${g.r * .6}px ui-sans-serif, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('?', g.c, g.c); ctx.restore();
+      } else { paintLayer(objLayer, img); drawDisc(ctx, objLayer, g); }
+      ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g.c, g.c, g.r, 0, TAU); ctx.stroke();
+      // beam, in a frame where x runs along the detector and y along the rays
+      project(img, th, beam); sharpen(beam, beamSharp);
+      ctx.save(); ctx.translate(g.c, g.c); ctx.rotate(th);
+      const r = g.r, det = r * 1.06;
+      for (let j = 2; j < N - 2; j += 5) {
+        const x = (j - C) * g.k;
+        ctx.strokeStyle = 'rgba(150,150,255,.20)'; ctx.beginPath(); ctx.moveTo(x, -det); ctx.lineTo(x, det); ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-r * .32, -ringR); ctx.lineTo(r * .32, -ringR); ctx.stroke();
+      ctx.strokeStyle = '#7c7cff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r, det); ctx.lineTo(r, det); ctx.stroke();
+      // the shadow as a graph standing on the detector
+      const hgt = (w * .5 - det) * .84;
+      ctx.beginPath(); ctx.moveTo(-r, det);
+      for (let j = 1; j < N - 1; j++) ctx.lineTo((j - C) * g.k, det + beam[j] / 95 * hgt);
+      ctx.lineTo(r, det); ctx.closePath();
+      ctx.fillStyle = 'rgba(124,124,255,.4)'; ctx.fill(); ctx.strokeStyle = '#b9b9ff'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    }
+
+    function currentPicture() {
+      // sharpened: pi x the average view is the density itself. Unsharpened: scale to the brightest pixel.
+      if (hoverView >= 0 && taken[hoverView]) {
+        shown.fill(0); smear(filterOn ? sharp[hoverView] : raw[hoverView], thetaOf(hoverView), shown);
+        let m = 1e-9; for (const v of shown) if (v > m) m = v;
+        for (let i = 0; i < shown.length; i++) shown[i] *= .8 / m;
+        return;
+      }
+      // A part-finished scan overshoots, so its exposure is turned down until the peaks fit.
+      let m = 1e-9; for (const v of acc) if (v > m) m = v;
+      const s = !count ? 0 : filterOn ? Math.min(Math.PI / count, 1.15 / m) : 1 / m;
+      for (let i = 0; i < shown.length; i++) shown[i] = acc[i] * s;
+    }
+    function drawRebuild() {
+      fit(cvR, ctxR); const g = geoR(), ctx = ctxR;
+      currentPicture(); paintLayer(recLayer, shown); drawDisc(ctx, recLayer, g);
+      ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g.c, g.c, g.r, 0, TAU); ctx.stroke();
+      if (hoverPix) {
+        ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.c + hoverPix.x * g.k, g.c + hoverPix.y * g.k, 6, 0, TAU); ctx.stroke();
+      }
+    }
+    function drawSino() {
+      const [w, h] = fit(cvG, ctxG), ctx = ctxG;
+      if (!sinoLayer || sinoLayer.c.width !== V) sinoLayer = makeLayer(V, N);
+      const d = sinoLayer.d.data; let m = 20;
+      for (let k = 0; k < V; k++) if (taken[k]) for (const v of raw[k]) if (v > m) m = v;
+      for (let k = 0; k < V; k++) for (let j = 0; j < N; j++) {
+        const i = j * V + k;
+        if (taken[k]) put(d, i, raw[k][j] / m); else { d[i * 4] = 14; d[i * 4 + 1] = 14; d[i * 4 + 2] = 24; d[i * 4 + 3] = 255; }
+      }
+      sinoLayer.g.putImageData(sinoLayer.d, 0, 0);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(sinoLayer.c, 0, 0, w, h);
+      if (hoverPix) {
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ff7cc3'; ctx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const a = i / 180 * Math.PI, t = hoverPix.x * Math.cos(a) + hoverPix.y * Math.sin(a);
+          ctx.lineTo((i / 180 * V + .5) / (V + 1) * w, (t + C + .5) / N * h);
+        }
+        ctx.stroke();
+      } else {
+        const k = hoverView >= 0 ? hoverView : mod(Math.round(angle / Math.PI * V), V), cw = w / V;
+        ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 1.5; ctx.strokeRect(k * cw + (cw < 6 ? cw / 2 - 1.5 : .75), .75, cw < 6 ? 3 : cw - 1.5, h - 1.5);
+      }
+    }
+    function drawText() {
+      $('capScan').textContent = hidden ? 'hidden, but still being scanned' : 'draw inside, drag the ring to turn';
+      if (hoverView >= 0) $('capRebuild').textContent = 'one shadow, smeared';
+      else {
+        const l = count ? likeness(img, shown) : null;
+        $('capRebuild').textContent = l === null ? 'match —' : `match ${Math.max(0, l).toFixed(2)} of 1`;
+      }
+      let s;
+      if (hoverPix) s = `This spot traces the pink curve through the shadows. Its brightness comes from averaging the ${count === V ? V : count + ' taken'} ${filterOn ? 'sharpened ' : ''}readings on that curve.`;
+      else if (hoverView >= 0) s = `The shadow at ${(hoverView * 180 / V).toFixed(0)}°, smeared back on its own. It knows how much was in the way, but not how deep.`;
+      else if (count === 0) s = 'No shadows yet. Press Scan, or drag the ring around the object to take them by hand.';
+      else if (count < V) s = `${count} of ${V} shadows taken. Each one is smeared back across the picture the way it came.`;
+      else if (mysteryName && hidden) s = 'All the shadows are in. What do you think it is? Press Reveal object to check.';
+      else if (mysteryName) s = `It was ${mysteryName}. Draw on it, or pick Mystery again for another.`;
+      else if (!filterOn) s = 'Smeared as they came, the shadows pile up in the right places but fog everything around them. Press Sharpen it to clear the fog.';
+      else if (V < 30) s = `With ${V} angles the smears haven't cancelled out, so you can see them as streaks. Add more angles, or draw on the object and watch the picture follow.`;
+      else s = 'Draw on the object and the picture follows. Point at the picture or the shadows to see how one spot, or one angle, fits in.';
+      if ($('status').textContent !== s) $('status').textContent = s;
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(.1, (now - last) / 1000); last = now;
+      if (imgDirty && now - lastLive > lastCost * 2) retakeAll();
+      if (playing && !dragging) {
+        if (calm) while (takeNext());
+        else { carry += dt * V / Math.min(9, 3 + V / 20); while (carry >= 1 && takeNext()) carry--; }
+        if (count >= V) setPlaying(false);
+      }
+      if (sceneDirty) { sceneDirty = false; drawScan(); drawRebuild(); drawSino(); drawText(); }
+      requestAnimationFrame(frame);
+    }
+
+    // ---------- input ----------
+    let dragging = null, prev = null;
+    const local = (cv, e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    function dab(x, y) {
+      const R = 4.5;
+      for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(N - 1, y + R + 1); j++)
+        for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(N - 1, x + R + 1); i++) {
+          if (Math.hypot(i - C, j - C) > RAD - 1.5) continue;
+          const a = Math.min(1, Math.max(0, R + .5 - Math.hypot(i - x, j - y)));
+          const p = j * N + i;
+          // move toward the pen's density, never back away from it as dabs overlap
+          const want = img[p] + (pen - img[p]) * a;
+          if (Math.abs(pen - want) < Math.abs(pen - img[p])) img[p] = want;
+        }
+      imgDirty = true; sceneDirty = true;
+    }
+    function stroke(a, b) {
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+      for (let i = 1; i <= n; i++) dab(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n);
+    }
+    function turnBy(delta) {
+      const from = angle; angle += delta;
+      const a = Math.min(from, angle) / Math.PI * V, b = Math.max(from, angle) / Math.PI * V;
+      for (let k = Math.ceil(a - 1e-6); k <= b + 1e-6; k++) take(mod(k, V));
+      sceneDirty = true;
+      setPlaying(playing);
+    }
+    cvS.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      const g = geoS(), [x, y] = local(cvS, e), dx = x - g.c, dy = y - g.c;
+      cvS.setPointerCapture(e.pointerId); hoverPix = null; hoverView = -1;
+      if (Math.hypot(dx, dy) <= g.r) {
+        dragging = 'draw'; if (hidden) setHidden(false);
+        prev = [dx / g.k + C, dy / g.k + C]; dab(...prev);
+      } else { dragging = 'turn'; setPlaying(false); prev = Math.atan2(dy, dx); turnBy(0); }
+    });
+    cvS.addEventListener('pointermove', (e) => {
+      const g = geoS(), [x, y] = local(cvS, e), dx = x - g.c, dy = y - g.c;
+      if (!dragging) { cvS.style.cursor = Math.hypot(dx, dy) <= g.r ? 'crosshair' : 'grab'; return; }
+      if (dragging === 'draw') { const p = [dx / g.k + C, dy / g.k + C]; stroke(prev, p); prev = p; }
+      else { const a = Math.atan2(dy, dx); turnBy(mod(a - prev + Math.PI, TAU) - Math.PI); prev = a; }
+    });
+    const drop = () => { dragging = null; };
+    cvS.addEventListener('pointerup', drop); cvS.addEventListener('pointercancel', drop); cvS.addEventListener('lostpointercapture', drop);
+    cvS.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); setPlaying(false); turnBy((e.key === 'ArrowRight' ? 1 : -1) * Math.PI / V);
+    });
+
+    function overRebuild(e) {
+      const g = geoR(), [x, y] = local(cvR, e), px = (x - g.c) / g.k, py = (y - g.c) / g.k;
+      hoverPix = count && Math.hypot(px, py) <= RAD ? { x: px, y: py } : null; sceneDirty = true;
+    }
+    function overSino(e) {
+      const [x] = local(cvG, e), k = Math.max(0, Math.min(V - 1, Math.floor(x / cvG.clientWidth * V)));
+      hoverView = taken[k] ? k : -1; sceneDirty = true;
+    }
+    const leave = () => { hoverPix = null; hoverView = -1; sceneDirty = true; };
+    for (const ev of ['pointerdown', 'pointermove']) { cvR.addEventListener(ev, overRebuild); cvG.addEventListener(ev, overSino); }
+    for (const cv of [cvR, cvG]) for (const ev of ['pointerleave', 'pointercancel']) cv.addEventListener(ev, leave);
+
+    $('play').addEventListener('click', () => {
+      if (playing) return setPlaying(false);
+      if (count >= V) wipe();
+      setPlaying(true);
+    });
+    $('step').addEventListener('click', () => { if (count >= V) wipe(); takeNext(); setPlaying(false); });
+    $('wipe').addEventListener('click', () => { wipe(); setPlaying(false); });
+    $('views').addEventListener('input', (e) => {
+      V = VIEWS[+e.target.value]; $('viewsOut').textContent = V;
+      wipe(); while (takeNext()); setPlaying(false);
+    });
+    $('filterChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      filterOn = b.dataset.f === '1'; resum();
+      for (const c of $('filterChips').children) c.setAttribute('aria-pressed', c === b);
+    });
+    $('objChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) loadObject(b.dataset.o); });
+    $('penChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'hide') return setHidden(!hidden);
+      pen = +b.dataset.p;
+      for (const c of $('penChips').querySelectorAll('[data-p]')) c.setAttribute('aria-pressed', c === b);
+    });
+    new ResizeObserver(() => { sceneDirty = true; }).observe(document.querySelector('.bench'));
+
+    loadObject('head');
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
