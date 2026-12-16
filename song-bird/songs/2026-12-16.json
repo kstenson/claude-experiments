@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-16",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Lay One More Place",
+  "mood": {
+    "label": "Uneasy",
+    "score": -0.18,
+    "summary": "Uneasy (41): Russia and Ukraine began their largest prisoner swap of the war, 500 from each side. Attackers killed at least 10 in Balochistan, four trapped miners were found dead in India, and hunger threatened South Sudan. A small trial reported slower Huntington's progression.",
+    "palette": {
+      "bg": "#0f1418",
+      "bg2": "#1f2b33",
+      "accent": "#e0b45c",
+      "accent2": "#8cb3c4",
+      "text": "#eef0ea"
+    }
+  },
+  "style": {
+    "genre": "winter waltz — marimba, chromatic harmonica, pipe organ, frame drum",
+    "key": "C#",
+    "scale": "dorian",
+    "bpm": 76,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL marimba, Super 64 chromatic harmonica, tenor recorder, quiet pipe organ and pedals, hand chimes, frame drum, cajon, cabasa), sine sub-bass"
+  ],
+  "pattern": "stack(s(\"framedrum ~ ~ ~ ~ framedrum framedrum ~ ~ ~ ~ ~\").n(\"<0 4 2 6>\").gain(\"0.5 0.5 0.5 0.5 0.5 0.25 0.4 0.4 0.4 0.4 0.4 0.4\").room(0.3), s(\"~ ~ cajon ~ cajon ~ ~ ~ cajon ~ cajon ~\").n(\"<3 7>\").gain(0.16).pan(0.6).room(0.25).mask(\"<0 1 1 1>/4\"), s(\"cabasa*6\").n(\"<0 2>\").gain(\"[0.12 0.06 0.06]*2\").hpf(2500).pan(0.35).mask(\"<0 1>/4\"), note(\"<cs2 e2 fs2 cs2 gs1 b1 fs2 cs2>\").s(\"pipeorgan_quiet_pedal\").attack(0.08).release(0.5).lpf(900).gain(0.3), note(\"<cs2 e2 fs2 cs2 gs1 b1 fs2 cs2>\").s(\"sine\").attack(0.05).release(0.4).gain(0.16), note(\"<[cs3 gs3 cs4 e4 cs4 gs3] [e3 b3 e4 gs4 e4 b3] [fs3 cs4 fs4 as4 fs4 cs4] [cs3 gs3 cs4 e4 cs4 gs3] [gs3 ds4 gs4 b4 gs4 ds4] [b2 fs3 b3 ds4 b3 fs3] [fs3 cs4 fs4 as4 fs4 cs4] [cs3 gs3 cs4 ds4 cs4 gs3]>\").s(\"marimba\").gain(\"0.42 0.26 0.28 0.34 0.26 0.28\").room(0.35).pan(sine.range(0.35,0.55).slow(8)).off(1/12, x => x.gain(0.1).pan(0.75)), note(\"<[e3,gs3,cs4] [e3,gs3,b3] [fs3,as3,cs4] [e3,gs3,cs4] [ds3,gs3,b3] [ds3,fs3,b3] [cs3,fs3,as3] [e3,gs3,cs4]>\").s(\"pipeorgan_quiet\").attack(0.5).release(1).lpf(sine.range(900,2200).slow(16)).gain(0.12).room(0.6), note(\"<[gs4@3 b4 as4 gs4 e4@4 ~@2] [b4@3 gs4 fs4 e4 gs4@4 ~@2] [as4@3 cs5 b4 as4 fs4@4 ~@2] [gs4@8 ~@4] [ds5@3 b4 as4 gs4 b4@4 ~@2] [fs4@3 as4 b4 cs5 ds5@4 ~@2] [cs5@3 as4 gs4 fs4 as4@3 gs4 fs4 ds4] [e4@2 ds4 cs4@7 ~@2]>\").s(\"super64_vib\").attack(0.04).release(0.25).gain(0.24).lpf(4200).room(0.45).delay(0.18).delaytime(0.395).delayfeedback(0.25).pan(0.42).mask(\"<0 1 1 1>/4\"), note(\"<~ ~ ~ [~@6 cs4@3 ds4 e4 gs4] [b3@6 ds4@6] [ds4@6 b3@6] [fs4@6 cs4@6] [gs4@9 ~@3]>\").s(\"recorder_tenor_sus\").attack(0.06).release(0.3).gain(0.15).room(0.55).pan(0.66).mask(\"<0 1>/4\"), note(\"<[gs5 ~ ~ cs5 ~ ~] ~ [~ ~ ~ as4 ~ cs5] ~ [ds5 ~ ~ b4 ~ ~] ~ ~ [cs5 ~ ~ ~ ~ ~]>\").s(\"handchimes\").gain(0.14).room(0.65).pan(0.7))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Five hundred one way, five hundred the other,",
+        "the largest exchange of the war.",
+        "Set out the bowls, put one next to another;",
+        "they say there'll be thousands more."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "Ten on a highway in Balochistan,",
+        "four in the coal, found too late.",
+        "Millions may hunger in South Sudan;",
+        "who sets down a cup and a plate?"
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Lay one more place, lay one more place",
+        "for the ones who are nearly in sight.",
+        "Lay one more place for the ones who won't come,",
+        "and leave it there all through the night.",
+        "Slow is a mercy, a small trial tells us;",
+        "slow is how some things come right."
+      ]
+    }
+  ]
+}
