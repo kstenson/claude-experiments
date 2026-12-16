@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Twice Is Nothing — Experiment 145</title>
+<meta name="description" content="Gaussian elimination solves the Lights Out puzzle on a board of any shape, or proves that nobody can." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head bench" "ctl bench";
+    gap: 0 28px;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .head { grid-area: head; }
+  .ctl { grid-area: ctl; display: grid; gap: 16px; align-content: start; margin-top: 18px; }
+  .bench {
+    grid-area: bench;
+    --side: min(calc((100vw - 290px - 94px) / 2), calc(100vh - 210px), 620px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, var(--side)));
+    justify-content: center;
+    align-content: start;
+    padding-top: 28px;
+    gap: 14px 18px;
+  }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.6rem; margin: 12px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.92rem; line-height: 1.55; color: #c7c7d6; margin-top: 12px; }
+
+  figure { min-width: 0; }
+  figcaption {
+    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+    font-size: 0.82rem; color: #9a9ab0; margin-bottom: 6px; min-height: 1.3em;
+  }
+  figcaption b { color: #e9e9f0; font-weight: 600; white-space: nowrap; }
+  figcaption span { text-align: right; font-variant-numeric: tabular-nums; }
+
+  #board {
+    aspect-ratio: 1; display: grid; gap: var(--gap); padding: 10px;
+    border-radius: 16px; background: #0a0a13;
+    user-select: none; -webkit-user-select: none;
+  }
+  #board.paint { touch-action: none; }
+  #board button {
+    position: relative; min-width: 0; min-height: 0; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 18%;
+    background: #1d1d30;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  #board button.lit {
+    background: #a9a2ff; border-color: #cfcaff;
+    box-shadow: 0 0 calc(var(--cell) * 0.28) rgba(124,124,255,0.55);
+  }
+  #board button.off { background: transparent; border: 1px dashed transparent; box-shadow: none; }
+  #board.carving button.off { border-color: rgba(255,255,255,0.16); }
+  #board:not(.carving) button.off { cursor: default; }
+  #board button.plan::after {
+    content: ""; position: absolute; inset: 31%; border-radius: 50%;
+    background: #ff4fae; box-shadow: 0 0 0 max(1px, calc(var(--cell) * 0.05)) #0a0a13;
+  }
+  #board button.ring { outline: max(2px, calc(var(--cell) * 0.06)) solid #fff; outline-offset: -1px; }
+  #board button.proof { outline: max(2px, calc(var(--cell) * 0.06)) solid #ff7cc3; outline-offset: -1px; }
+  #board button:focus-visible { outline: 3px solid #ff7cc3; outline-offset: 1px; z-index: 1; }
+
+  #matrix { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #0a0a13; cursor: crosshair; touch-action: pan-y; }
+  .status { grid-column: 1 / -1; font-size: 0.92rem; line-height: 1.5; color: #e9e9f0; min-height: 6em; }
+  .status .peek { display: block; color: #9a9ab0; }
+
+  .group > .label { display: flex; justify-content: space-between; font-size: 0.82rem; color: #9a9ab0; margin-bottom: 7px; }
+  .label output { color: #e9e9f0; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips button {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .chips button:hover { border-color: rgba(124,124,255,0.7); }
+  .chips button[aria-pressed="true"] { background: rgba(124,124,255,0.26); border-color: #7c7cff; }
+  .chips button.go { background: #7c7cff; border-color: #7c7cff; color: #08081a; font-weight: 650; min-width: 148px; }
+  .chips button[aria-disabled="true"] { opacity: 0.42; cursor: default; }
+  input[type=range] { width: 100%; accent-color: #7c7cff; height: 24px; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.82);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  .story.open { opacity: 1; visibility: visible; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+  }
+  .story-card .kicker { font-size: 0.82rem; color: #9a9ab0; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 1rem; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 12px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; cursor: pointer;
+  }
+
+  @media (max-width: 860px) {
+    .page { display: flex; flex-direction: column; gap: 18px; padding: 18px; }
+    /* flatten both columns so the main buttons sit right under the board */
+    .bench, .ctl { display: contents; }
+    .bench figure { order: 1; }
+    .ctl > .chips { order: 2; }
+    .status { order: 3; }
+    .bench figure:last-of-type { order: 4; }
+    .ctl > .group, .ctl > .story-btn { order: 5; }
+    .story-card { padding: 28px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .story, #board button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Twice Is Nothing</h1>
+    <p class="sub">Experiment № 145 · December 16, 2026</p>
+    <p class="lede">Pressing a button flips its light and the lights beside it. Turn them all off. Order never matters and a second press undoes the first, so each button is a plain yes or no, and algebra can find them all.</p>
+  </header>
+
+  <main class="bench">
+    <figure>
+      <figcaption><b>The board</b><span id="capBoard"></span></figcaption>
+      <div id="board" role="group" aria-label="The board of lights. Arrow keys move, Enter or Space presses."></div>
+    </figure>
+    <figure>
+      <figcaption><b>The equations</b><span id="capMatrix"></span></figcaption>
+      <canvas id="matrix" tabindex="0" role="img" aria-label="One row per light, one column per button, and a last column saying whether the light is on. Up and down arrow keys read a row aloud in the text below."></canvas>
+    </figure>
+    <p class="status"><span id="status" aria-live="polite"></span><span class="peek" id="peek" aria-live="polite"></span></p>
+  </main>
+
+  <section class="ctl" aria-label="Controls">
+    <div class="chips">
+      <button class="go" id="play">Untangle it</button>
+      <button id="step">One column</button>
+      <button id="again">Start over</button>
+      <button id="showPlan" aria-pressed="true">Show answer</button>
+      <button id="quiet">Press a quiet pattern</button>
+    </div>
+    <div class="group">
+      <div class="label"><span>Set the lights</span></div>
+      <div class="chips">
+        <button id="allLit">All on</button>
+        <button id="scramble">Scramble</button>
+        <button id="random">Coin flips</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>Tapping the board will</span></div>
+      <div class="chips" id="toolChips">
+        <button data-t="press" aria-pressed="true">Press</button>
+        <button data-t="light" aria-pressed="false">Flip one light</button>
+        <button data-t="carve" aria-pressed="false">Carve</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>Shape</span></div>
+      <div class="chips" id="shapeChips">
+        <button data-s="square" aria-pressed="true">Square</button>
+        <button data-s="diamond" aria-pressed="false">Diamond</button>
+        <button data-s="heart" aria-pressed="false">Heart</button>
+        <button data-s="ring" aria-pressed="false">Ring</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><label for="size">Size</label><output id="sizeOut">5 × 5</output></div>
+      <input type="range" id="size" min="3" max="16" step="1" value="5" />
+    </div>
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </section>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 145 · The story</p>
+    <h2 id="storyTitle">Twice Is Nothing</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Lights Out was a handheld toy from 1995: five rows of five glowing buttons, each one meddling with its neighbours. Played by feel it's maddening, because fixing one corner wrecks another. I like it because it hides one of the oldest procedures in mathematics. The Nine Chapters, a Chinese text about two thousand years old, solves tangled equations by subtracting one column of counting rods from another until a single unknown is left. We call it Gaussian elimination, after a man who came much later.</p>
+    <p>Here the only numbers are 0 and 1, and 1 + 1 = 0. Adding a row to another means flipping some bits, and doing it twice does nothing, just like the buttons.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>When the board can't be solved, the method doesn't shrug. It hands you the reason: a set of lights that every button touches an even number of times. If an odd number of those are on, no amount of pressing will ever fix it. Try "Coin flips" on the 5 × 5 board, where three positions in four are hopeless, and look for the pink rings.</p>
+    <p>And yet if every light starts on, there is always an answer, on any shape at all. Klaus Sutner proved it in 1989. Carve the strangest board you can and try to beat him.</p>
+
+    <h3>Something you might take away</h3>
+    <p>Once the equations are untangled, flip any light you like. The new answer appears at once, with no work redone. Nearly all the effort went into understanding how the buttons are wired, and hardly any into tonight's particular mess. When the same kind of trouble keeps coming back with a different face, it's worth solving the wiring once.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  const story = document.getElementById('story');
+  const openBtn = document.getElementById('openStory');
+  const closeBtn = document.getElementById('closeStory');
+  const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); openBtn.focus(); } };
+  openBtn.addEventListener('click', () => { story.classList.add('open'); closeBtn.focus(); });
+  closeBtn.addEventListener('click', closeStory);
+  story.addEventListener('click', (e) => { if (e.target === story) closeStory(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStory(); });
+
+  (() => {
+    /* CORE-START: linear algebra over {0, 1}, with each row packed into 32-bit words */
+    const getBit = (v, i) => (v[i >> 5] >>> (i & 31)) & 1;
+    const flipBit = (v, i) => { v[i >> 5] ^= 1 << (i & 31); };
+    const xorInto = (a, b) => { for (let w = 0; w < a.length; w++) a[w] ^= b[w]; };
+    const popcount = (x) => {
+      x -= (x >>> 1) & 0x55555555;
+      x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+      return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+    };
+    const weight = (v) => { let s = 0; for (const x of v) s += popcount(x); return s; };
+    const parityOfAnd = (a, b) => { let x = 0; for (let w = 0; w < a.length; w++) x ^= a[w] & b[w]; return popcount(x) & 1; };
+    const bitsOf = (v, n) => { const out = []; for (let i = 0; i < n; i++) if (getBit(v, i)) out.push(i); return out; };
+
+    // touch[i] lists the buttons that flip light i, itself included.
+    // Every row remembers `from`, the set of original light equations added up to
+    // make it, so its right-hand side can be read off any lights at any time.
+    class Elimination {
+      constructor(touch) {
+        const n = this.n = touch.length;
+        this.words = Math.max(1, Math.ceil(n / 32));
+        this.rows = touch.map((list, i) => {
+          const row = { eq: new Uint32Array(this.words), from: new Uint32Array(this.words) };
+          for (const b of list) flipBit(row.eq, b);
+          flipBit(row.from, i);
+          return row;
+        });
+        this.col = 0;        // next button to isolate
+        this.pivots = [];    // pivots[r] = the button that row r decides
+        this.spare = [];     // buttons no row could claim
+      }
+      get done() { return this.col >= this.n; }
+      // Isolate one button: find a row that mentions it, and cancel it everywhere else.
+      step() {
+        const c = this.col++, r = this.pivots.length;
+        let p = r;
+        while (p < this.n && !getBit(this.rows[p].eq, c)) p++;
+        if (p >= this.n) { this.spare.push(c); return { col: c, row: -1, changed: [] }; }
+        [this.rows[r], this.rows[p]] = [this.rows[p], this.rows[r]];
+        const changed = [];
+        for (let i = 0; i < this.n; i++) {
+          if (i === r || !getBit(this.rows[i].eq, c)) continue;
+          xorInto(this.rows[i].eq, this.rows[r].eq);
+          xorInto(this.rows[i].from, this.rows[r].from);
+          changed.push(i);
+        }
+        this.pivots.push(c);
+        return { col: c, row: r, changed };
+      }
+      rhs(r, lights) { return parityOfAnd(this.rows[r].from, lights); }
+      // Index of a row reading "0 = 1", or -1. Only meaningful once done.
+      contradiction(lights) {
+        for (let r = this.pivots.length; r < this.n; r++) if (this.rhs(r, lights)) return r;
+        return -1;
+      }
+      // One pattern per spare button: presses that leave every light as it was.
+      quietPatterns() {
+        return this.spare.map((s) => {
+          const v = new Uint32Array(this.words);
+          flipBit(v, s);
+          this.pivots.forEach((b, r) => { if (getBit(this.rows[r].eq, s)) flipBit(v, b); });
+          return v;
+        });
+      }
+      // Fewest presses: try the basic answer plus every combination of quiet patterns,
+      // walking the combinations in Gray-code order so each differs by one XOR.
+      solve(lights, quiet, maxSpare = 16) {
+        if (this.contradiction(lights) >= 0) return null;
+        const x = new Uint32Array(this.words);
+        this.pivots.forEach((b, r) => { if (this.rhs(r, lights)) flipBit(x, b); });
+        if (quiet.length > maxSpare) return { x, fewest: false };
+        let best = x.slice(), bw = weight(x);
+        for (let g = 1; g < 2 ** quiet.length; g++) {
+          xorInto(x, quiet[31 - Math.clz32(g & -g)]);
+          const w = weight(x);
+          if (w < bw) { bw = w; best = x.slice(); }
+        }
+        return { x: best, fewest: true };
+      }
+    }
+
+    // Lists, for each cell of the board, the cells it touches: itself and its
+    // neighbours up, down, left and right. ids maps grid squares to cells (-1 = carved away).
+    function wiring(N, on) {
+      const ids = new Int32Array(N * N).fill(-1), cells = [];
+      for (let g = 0; g < N * N; g++) if (on[g]) { ids[g] = cells.length; cells.push(g); }
+      const touch = cells.map((g) => {
+        const x = g % N, y = (g / N) | 0, out = [ids[g]];
+        if (x > 0 && on[g - 1]) out.push(ids[g - 1]);
+        if (x < N - 1 && on[g + 1]) out.push(ids[g + 1]);
+        if (y > 0 && on[g - N]) out.push(ids[g - N]);
+        if (y < N - 1 && on[g + N]) out.push(ids[g + N]);
+        return out;
+      });
+      return { ids, cells, touch };
+    }
+    /* CORE-END */
+
+    const $ = (id) => document.getElementById(id);
+    const boardEl = $('board'), canvas = $('matrix'), ctx = canvas.getContext('2d');
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : w.endsWith('s') ? 'es' : 's'}`;
+
+    let N = 5, on, ids, cells, touch, n;   // board
+    let lights;                            // bitset over cells
+    let elim, quiet, last;                 // elimination, quiet patterns, last step taken
+    let plan = null, bad = -1;             // current answer, or the contradicting row
+    let presses = 0, tool = 'press', shape = 'square', showPlan = true;
+    let running = null, timer = 0, queue = [], quietIdx = 0, note = '';
+    let peek = null;                       // { row } or { cell } being read
+    let btns = [], roving = 0;
+
+    const where = (c) => { const g = cells[c]; return `${g % N + 1} across, ${(g / N | 0) + 1} down`; };
+
+    // ---- Setting up ----
+    function shapeMask(name) {
+      const m = new Uint8Array(N * N), c = (N - 1) / 2;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const dx = x - c, dy = y - c;
+        let v = true;
+        if (name === 'diamond') v = Math.abs(dx) + Math.abs(dy) <= c + 0.5;
+        if (name === 'ring') v = Math.max(Math.abs(dx), Math.abs(dy)) > c - Math.max(1, Math.round(N / 4));
+        if (name === 'heart') {
+          const u = Math.abs(dx) / (N / 2) * 1.16, w = 0.2 - dy / (N / 2) * 1.12;
+          v = (u * u + w * w - 1) ** 3 - u * u * w ** 3 <= 0;
+        }
+        m[y * N + x] = v ? 1 : 0;
+      }
+      return m;
+    }
+
+    function rewire() {
+      stop();
+      ({ ids, cells, touch } = wiring(N, on));
+      n = cells.length;
+      restart();
+    }
+    function restart() {
+      stop();
+      elim = new Elimination(touch);
+      quiet = []; last = null; quietIdx = 0; peek = null; note = '';
+    }
+    function setLights(f) {
+      stop();
+      lights = new Uint32Array(Math.max(1, Math.ceil(n / 32)));
+      for (let i = 0; i < n; i++) if (f(i)) flipBit(lights, i);
+      presses = 0; note = '';
+    }
+    function newBoard() {
+      on = shapeMask(shape);
+      buildButtons();
+      rewire();
+      setLights(() => true);
+      render();
+    }
+    function buildButtons() {
+      boardEl.textContent = '';
+      boardEl.style.gridTemplateColumns = boardEl.style.gridTemplateRows = `repeat(${N}, minmax(0, 1fr))`;
+      boardEl.style.setProperty('--gap', N > 10 ? '3px' : N > 7 ? '5px' : '8px');
+      btns = Array.from({ length: N * N }, (_, g) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.g = g; b.tabIndex = -1;
+        boardEl.appendChild(b);
+        return b;
+      });
+      roving = 0;
+      sizeCells();
+    }
+    const sizeCells = () => boardEl.style.setProperty('--cell', (boardEl.clientWidth / N) + 'px');
+
+    // ---- Playing ----
+    function press(c) { for (const l of touch[c]) flipBit(lights, l); presses++; }
+
+    function stop() { clearTimeout(timer); running = null; queue = []; }
+    function schedule(ms, fn) { clearTimeout(timer); timer = setTimeout(fn, ms); }
+
+    function stepColumn() {
+      if (elim.done) return;
+      last = elim.step();
+      note = '';
+      if (elim.done) { quiet = elim.quietPatterns(); }
+    }
+    function runElim() {
+      running = 'elim';
+      const tick = () => {
+        stepColumn();
+        if (elim.done) running = null;
+        else schedule(Math.min(260, Math.max(22, 8000 / n)), tick);
+        render();
+      };
+      tick();
+    }
+    function runPresses(kind, list) {
+      running = kind; queue = list.slice(); note = ''; peek = null;
+      const total = list.length, before = lights.slice();
+      const tick = () => {
+        press(queue.shift());
+        if (queue.length) schedule(Math.min(320, Math.max(40, 6000 / total)), tick);
+        else {
+          running = null;
+          if (kind === 'quiet' && before.every((w, i) => w === lights[i])) note = `${plural(total, 'press')}, and every light is back as it was. That's a quiet pattern: add it to any answer and you get another.`;
+        }
+        render();
+      };
+      render();
+      schedule(kind === 'quiet' ? 900 : 350, tick);
+    }
+
+    // ---- Drawing ----
+    function render() {
+      bad = -1; plan = null;
+      if (elim.done) {
+        bad = elim.contradiction(lights);
+        if (bad < 0) plan = elim.solve(lights, quiet);
+      }
+      const lit = weight(lights);
+      const hold = running === 'quiet';
+
+      // what the reader is pointing at
+      let rings = null, peekText = '', ringClass = 'ring';
+      if (hold) rings = new Set(queue);
+      else if (peek && peek.row !== undefined && peek.row < n) {
+        const r = peek.row, row = elim.rows[r], bs = bitsOf(row.eq, n), odd = elim.rhs(r, lights);
+        if (bs.length) {
+          rings = new Set(bs);
+          peekText = bs.length === 1
+            ? `Row ${r + 1} is down to one button, ${where(bs[0])}: ${odd ? 'press it' : 'leave it'}.`
+            : `Row ${r + 1} says: of the ${bs.length} ringed buttons, press an ${odd ? 'odd' : 'even'} number.`;
+        } else {
+          const ls = bitsOf(row.from, n);
+          rings = new Set(ls); ringClass = 'proof';
+          peekText = `Row ${r + 1} cancelled out. Every button flips an even number of the ringed lights, so an odd count among them can never reach zero. Right now ${ls.filter((l) => getBit(lights, l)).length} of them are on.`;
+        }
+      } else if (peek && peek.cell !== undefined && peek.cell < n && tool === 'press' && bad < 0) {
+        const c = peek.cell, r = elim.done ? elim.pivots.indexOf(c) : -1;
+        if (r >= 0) {
+          const ls = bitsOf(elim.rows[r].from, n);
+          rings = new Set(ls);
+          peekText = `A rule for this button, ${where(c)}: press it when an odd number of the ringed lights are on.${quiet.length ? ' It finds an answer, though not always the shortest.' : ''}`;
+        } else if (elim.done) {
+          peekText = `This button, ${where(c)}, is a spare: press it or don't, and the others can make up for it.`;
+        } else rings = new Set(touch[c]);
+      }
+      if (!rings && bad >= 0) { rings = new Set(bitsOf(elim.rows[bad].from, n)); ringClass = 'proof'; }
+
+      const dots = plan && showPlan && !hold ? plan.x : null;
+      boardEl.classList.toggle('carving', tool === 'carve');
+      boardEl.classList.toggle('paint', tool !== 'press');
+      for (let g = 0; g < N * N; g++) {
+        const c = ids[g], b = btns[g];
+        const L = c >= 0 && getBit(lights, c), P = c >= 0 && dots && getBit(dots, c), R = c >= 0 && rings && rings.has(c);
+        b.className = (c < 0 ? 'off' : '') + (L ? ' lit' : '') + (P ? ' plan' : '') + (R ? ' ' + ringClass : '');
+        b.tabIndex = g === roving ? 0 : -1;
+        b.setAttribute('aria-label', `${g % N + 1} across, ${(g / N | 0) + 1} down, ${c < 0 ? 'no light' : L ? 'on' : 'off'}${P ? ', in the answer' : ''}`);
+      }
+
+      drawMatrix();
+
+      $('capBoard').textContent = `${lit} of ${n} lit · ${plural(presses, 'press')}`;
+      $('capMatrix').textContent = elim.col === 0 ? `${plural(n, 'light')}, ${plural(n, 'button')}`
+        : elim.done ? (quiet.length ? `untangled · ${plural(quiet.length, 'spare button')}` : 'untangled')
+        : `${elim.col} of ${n} columns`;
+
+      const st = $('status');
+      st.setAttribute('aria-live', running ? 'off' : 'polite');
+      st.textContent = statusText(lit);
+      $('peek').textContent = peekText;
+
+      // buttons
+      const play = $('play');
+      const idle = !running && elim.done && (bad >= 0 || lit === 0);
+      play.textContent = running ? 'Pause' : !elim.done ? (elim.col ? 'Keep untangling' : 'Untangle it') : bad >= 0 ? 'No answer exists' : lit === 0 ? 'All dark' : 'Press the answer';
+      play.setAttribute('aria-disabled', idle);
+      $('step').setAttribute('aria-disabled', elim.done);
+      $('quiet').setAttribute('aria-disabled', !elim.done || !quiet.length || !!running);
+      $('showPlan').setAttribute('aria-pressed', showPlan);
+      for (const b of $('toolChips').children) b.setAttribute('aria-pressed', b.dataset.t === tool);
+      for (const b of $('shapeChips').children) b.setAttribute('aria-pressed', b.dataset.s === shape);
+      $('size').value = N; $('sizeOut').textContent = `${N} × ${N}`;
+    }
+
+    function statusText(lit) {
+      if (note) return note;
+      if (running === 'quiet') return `Pressing the ${queue.length} ringed buttons. Watch the lights wander off and come home.`;
+      if (lit === 0 && presses > 0) return `All dark after ${plural(presses, 'press')}.`;
+      if (!elim.done) {
+        if (!last) return 'Each row is one light, marked with the buttons that flip it. The last column says whether it is on. Try it by hand, or untangle the rows until each names a single button.';
+        const name = `button ${last.col + 1} (${where(last.col)})`;
+        if (last.row < 0) return `No unused row mentions ${name}. It's a spare: the others can always cover for it.`;
+        const k = last.changed.length;
+        return `Row ${last.row + 1} claims ${name}. ` + (k ? `It's added to the ${k === 1 ? 'one other row' : k + ' other rows'} mentioning that button, so there it cancels.` : 'No other row mentions it.');
+      }
+      if (bad >= 0) {
+        const ls = bitsOf(elim.rows[bad].from, n), k = ls.filter((l) => getBit(lights, l)).length;
+        return `Impossible, and here's why. Every button flips an even number of the pink-ringed lights. Right now ${k} of them ${k === 1 ? 'is' : 'are'} on, an odd number, and no press can make it even.`;
+      }
+      if (lit === 0) return 'Everything is dark already. Flip a light or scramble the board.';
+      const w = weight(plan.x);
+      const how = plan.fewest ? (quiet.length ? `${plural(w, 'press')}, the fewest possible` : `${plural(w, 'press')}, and it's the only answer`) : `${plural(w, 'press')} will do it`;
+      return showPlan ? `Solved: ${how}. Press the dotted buttons in any order. Flip any light and the answer updates with no new work.`
+        : `Solved: ${how}. The answer is hidden, so it's your move.`;
+    }
+
+    function layout() {
+      const W = canvas.clientWidth, pad = 12;
+      const s = Math.min(44, (W - 2 * pad) / (n + 1.6));
+      return { W, s, x0: (W - s * (n + 1.6)) / 2, y0: (W - s * n) / 2 };
+    }
+    function drawMatrix() {
+      const { W, s, x0, y0 } = layout();
+      if (!W) return;
+      const dpr = window.devicePixelRatio || 1, px = Math.round(W * dpr);
+      if (canvas.width !== px) canvas.width = canvas.height = px;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, W);
+      const gap = s > 14 ? 2 : s > 6 ? 1 : s > 3.4 ? 0.5 : 0, d = s - gap;
+      const spare = new Set(elim.spare), pivotCol = new Map(elim.pivots.map((c, r) => [c, r]));
+      const changed = new Set(!elim.done && last ? last.changed : []);
+      const cur = !elim.done && last ? last.row : -1;
+
+      ctx.fillStyle = 'rgba(255,124,195,0.13)';
+      for (const c of spare) ctx.fillRect(x0 + c * s, y0, d, n * s);
+      if (!elim.done && last && last.row >= 0) { ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0 + last.col * s, y0, d, n * s); }
+
+      for (let r = 0; r < n; r++) {
+        const row = elim.rows[r], y = y0 + r * s;
+        if (s > 7) {
+          ctx.fillStyle = 'rgba(255,255,255,0.035)';
+          for (let c = 0; c < n; c++) ctx.fillRect(x0 + c * s, y, d, d);
+        }
+        for (let c = 0; c < n; c++) {
+          if (!getBit(row.eq, c)) continue;
+          ctx.fillStyle = r === cur ? '#ffffff' : pivotCol.get(c) === r ? '#d9d6ff' : spare.has(c) ? '#c9659d' : changed.has(r) ? '#9a9aff' : '#5b5bd6';
+          ctx.fillRect(x0 + c * s, y, d, d);
+        }
+        const v = elim.rhs(r, lights);
+        ctx.fillStyle = v ? '#ff4fae' : 'rgba(255,255,255,0.07)';
+        ctx.fillRect(x0 + (n + 0.6) * s, y, d, d);
+      }
+      const mark = peek && peek.row !== undefined ? peek.row : bad >= 0 ? bad : -1;
+      if (mark >= 0 && mark < n) {
+        ctx.strokeStyle = bad === mark ? '#ff7cc3' : '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x0 - 3, y0 + mark * s - 2, s * (n + 1.6) + 5 - gap, Math.max(s, 3) + 4 - gap);
+      }
+    }
+
+    // ---- Board input ----
+    let painting = null;
+    function paint(g) {
+      if (tool === 'light') {
+        const c = ids[g];
+        if (c < 0 || getBit(lights, c) === painting.to) return;
+        flipBit(lights, c); presses = 0; note = '';
+      } else {
+        if (on[g] === painting.to) return;
+        if (!painting.to && n === 1) return;           // keep at least one light
+        const was = new Set(bitsOf(lights, n).map((c) => cells[c]));
+        on[g] = painting.to;
+        if (painting.to) was.add(g);
+        shape = '';
+        rewire();
+        setLights((i) => was.has(cells[i]));
+      }
+      render();
+    }
+    const startValue = (g) => (tool === 'light' ? (ids[g] >= 0 ? 1 - getBit(lights, ids[g]) : 1) : 1 - on[g]);
+    function tapCell(g) {
+      if (tool === 'press') {
+        if (ids[g] < 0) return;
+        stop(); note = '';
+        press(ids[g]);
+        render();
+      } else { painting = { to: startValue(g) }; if (tool === 'light') stop(); paint(g); painting = null; }
+    }
+    const cellAt = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY); return b && b.parentNode === boardEl ? +b.dataset.g : -1; };
+
+    boardEl.addEventListener('pointerdown', (e) => {
+      const g = cellAt(e);
+      if (g < 0 || e.button) return;
+      roving = g;
+      if (tool === 'press') return;
+      if (tool === 'light') stop();
+      painting = { to: startValue(g) };
+      boardEl.setPointerCapture(e.pointerId);
+      paint(g);
+    });
+    boardEl.addEventListener('pointermove', (e) => {
+      const g = cellAt(e);
+      if (painting) { if (g >= 0) paint(g); return; }
+      if (e.pointerType !== 'mouse' || tool !== 'press') return;
+      const c = g >= 0 ? ids[g] : -1, next = c >= 0 ? { cell: c } : null;
+      if ((peek && peek.cell) !== (next && next.cell)) { peek = next; render(); }
+    });
+    const endPaint = () => { painting = null; };
+    boardEl.addEventListener('pointerup', endPaint);
+    boardEl.addEventListener('pointercancel', endPaint);
+    boardEl.addEventListener('pointerleave', () => { if (!painting && peek) { peek = null; render(); } });
+    boardEl.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      // With the paint tools the pointer already did the work; detail 0 means a keyboard click.
+      if (b && (tool === 'press' || e.detail === 0)) tapCell(+b.dataset.g);
+    });
+    boardEl.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d || !e.target.dataset.g) return;
+      e.preventDefault();
+      roving = +e.target.dataset.g;
+      const x = Math.min(N - 1, Math.max(0, roving % N + d[0])), y = Math.min(N - 1, Math.max(0, (roving / N | 0) + d[1]));
+      roving = y * N + x;
+      render();
+      btns[roving].focus();
+    });
+
+    // ---- Equation input ----
+    const rowAt = (e) => {
+      const { s, y0 } = layout(), r = Math.floor((e.clientY - canvas.getBoundingClientRect().top - y0) / s);
+      return r >= 0 && r < n ? r : -1;
+    };
+    function peekRow(r) { const next = r >= 0 ? { row: r } : null; if ((peek && peek.row) !== (next && next.row)) { peek = next; render(); } }
+    canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') peekRow(rowAt(e)); });
+    canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') peekRow(-1); });
+    canvas.addEventListener('click', (e) => peekRow(rowAt(e)));
+    canvas.addEventListener('blur', () => peekRow(-1));
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const r = peek && peek.row !== undefined ? peek.row + (e.key === 'ArrowDown' ? 1 : -1) : 0;
+      peekRow(Math.min(n - 1, Math.max(0, r)));
+    });
+
+    // ---- Controls ----
+    const onClick = (id, fn) => $(id).addEventListener('click', (e) => { if (e.currentTarget.getAttribute('aria-disabled') !== 'true') fn(); });
+    onClick('play', () => {
+      if (running) { stop(); render(); }
+      else if (!elim.done) runElim();
+      else runPresses('answer', bitsOf(plan.x, n));
+    });
+    onClick('step', () => { stop(); stepColumn(); render(); });
+    onClick('again', () => { restart(); setLights(() => true); render(); });
+    onClick('showPlan', () => { showPlan = !showPlan; render(); });
+    onClick('quiet', () => {
+      const combos = 2 ** Math.min(quiet.length, 20) - 1, pick = quietIdx++ % combos + 1;
+      const v = new Uint32Array(elim.words);
+      quiet.forEach((q, i) => { if (i < 20 && (pick >> i) & 1) xorInto(v, q); });
+      runPresses('quiet', bitsOf(v, n));
+    });
+    // New lights keep the untangled equations: only the last column changes.
+    onClick('allLit', () => { setLights(() => true); render(); });
+    onClick('scramble', () => {
+      setLights(() => false);
+      do { for (let c = 0; c < n; c++) if (Math.random() < 0.5) press(c); } while (!weight(lights));
+      presses = 0; render();
+    });
+    onClick('random', () => { do setLights(() => Math.random() < 0.5); while (!weight(lights)); render(); });
+    $('toolChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tool = b.dataset.t; peek = null; render(); } });
+    $('shapeChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { shape = b.dataset.s; newBoard(); } });
+    $('size').addEventListener('input', (e) => { N = +e.target.value; if (!shape) shape = 'square'; newBoard(); });
+
+    new ResizeObserver(() => { sizeCells(); drawMatrix(); }).observe(canvas);
+    newBoard();
+  })();
+</script>
+</body>
+</html>
