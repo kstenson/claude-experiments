@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Only When It Lies Flat — Experiment 146</title>
+<meta name="description" content="Rotating calipers: turn two parallel jaws once around a shape and find its narrowest gap, its farthest corners and its smallest box." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "head bench" "ctl bench";
+    gap: 0 32px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .head { grid-area: head; }
+  .ctl { grid-area: ctl; display: grid; gap: 16px; align-content: start; margin-top: 18px; }
+  .bench { grid-area: bench; display: grid; align-content: start; gap: 14px; min-width: 0; }
+
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.6rem; margin: 12px 0 4px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.92rem; line-height: 1.55; color: #c7c7d6; margin-top: 12px; }
+
+  figure { min-width: 0; }
+  figcaption {
+    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+    font-size: 0.82rem; color: #9a9ab0; margin-bottom: 6px; min-height: 1.3em;
+  }
+  figcaption b { color: #e9e9f0; font-weight: 600; white-space: nowrap; }
+  figcaption span { text-align: right; font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; border-radius: 16px; background: #0a0a13; }
+  #stage { height: clamp(320px, calc(100vh - 340px), 600px); cursor: grab; touch-action: none; }
+  #stage.point { cursor: pointer; }
+  #stage.busy { cursor: grabbing; }
+  #chart { height: 150px; cursor: ew-resize; touch-action: pan-y; }
+  .status { font-size: 0.95rem; line-height: 1.5; min-height: 3em; max-width: 70ch; }
+
+  .group > .label { display: flex; justify-content: space-between; font-size: 0.82rem; color: #9a9ab0; margin-bottom: 7px; }
+  .label output { color: #e9e9f0; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips button {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .chips button:hover { border-color: rgba(124,124,255,0.7); }
+  .chips button[aria-pressed="true"] { background: rgba(124,124,255,0.26); border-color: #7c7cff; }
+  .chips button.go { background: #7c7cff; border-color: #7c7cff; color: #08081a; font-weight: 650; min-width: 148px; }
+  .chips button[aria-disabled="true"] { opacity: 0.42; cursor: default; }
+
+  .story-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.82);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  .story.open { opacity: 1; visibility: visible; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+  }
+  .story-card .kicker { font-size: 0.82rem; color: #9a9ab0; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 1rem; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 12px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; cursor: pointer;
+  }
+
+  @media (max-width: 860px) {
+    .page { display: flex; flex-direction: column; gap: 16px; padding: 18px; }
+    .bench, .ctl { display: contents; }
+    .bench figure { order: 1; }
+    .status { order: 2; min-height: 4.5em; }
+    .bench figure:last-of-type { order: 4; }
+    .ctl > .chips { order: 3; }
+    .ctl > .group, .ctl > .story-btn { order: 5; }
+    #stage { height: min(88vw, 400px); }
+    #chart { height: 130px; }
+    .story-card { padding: 28px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .story { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Only When It Lies Flat</h1>
+    <p class="sub">Experiment № 146 · December 17, 2026</p>
+    <p class="lede">Shut two parallel jaws on a shape and turn them. The gap swells and shrinks through endless angles, yet its narrowest moment always comes when a jaw lies flat along an edge. So only the edges need checking.</p>
+  </header>
+
+  <main class="bench">
+    <figure>
+      <figcaption><b>The calipers</b><span id="capStage"></span></figcaption>
+      <canvas id="stage" role="img" aria-label="A shape held between parallel jaws. Use the graph below to turn the jaws from the keyboard."></canvas>
+    </figure>
+    <p class="status" id="status" aria-live="polite"></p>
+    <figure>
+      <figcaption><b id="chartName"></b><span id="capChart"></span></figcaption>
+      <canvas id="chart" tabindex="0" role="slider" aria-label="Angle of the jaws" aria-valuemin="0" aria-valuemax="180" aria-valuenow="0"></canvas>
+    </figure>
+  </main>
+
+  <section class="ctl" aria-label="Controls">
+    <div class="chips">
+      <button class="go" id="play">Turn the jaws</button>
+      <button id="step">Next edge</button>
+      <button id="again">Start over</button>
+      <button id="answer">Show answer</button>
+    </div>
+    <div class="group">
+      <div class="label"><span>Looking for</span></div>
+      <div class="chips" id="modeChips">
+        <button data-m="narrow" aria-pressed="true">Narrowest gap</button>
+        <button data-m="wide" aria-pressed="false">Farthest corners</button>
+        <button data-m="box" aria-pressed="false">Smallest box</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>What turns</span></div>
+      <div class="chips" id="viewChips">
+        <button data-v="jaws" aria-pressed="true">The jaws</button>
+        <button data-v="roll" aria-pressed="false">The shape</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="label"><span>Shape</span></div>
+      <div class="chips" id="shapeChips">
+        <button data-s="scatter">Scatter</button>
+        <button data-s="splinter">Splinter</button>
+        <button data-s="triangle">Triangle</button>
+        <button data-s="square">Square</button>
+        <button data-s="reuleaux">Reuleaux</button>
+        <button data-s="coin">50p coin</button>
+      </div>
+    </div>
+    <p class="sub" id="hint"></p>
+    <button class="story-btn" id="openStory">✎ the story behind this one</button>
+  </section>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 146 · The story</p>
+    <h2 id="storyTitle">Only When It Lies Flat</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Michael Shamos described the idea in his 1978 thesis, as a way to find the two farthest corners of a shape. Godfried Toussaint gave it a name in 1983, rotating calipers, and showed how many other problems fell to the same motion. I wanted it here because the algorithm is a physical gesture. Anyone who has turned a sofa to get it through a door has run a rough version.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>The graph. Between two edges, each jaw pivots on a single corner, and the gap is the distance between those two corners seen at a slant. That always draws a piece of a cosine arch, curving downward. An arch has its low points at its ends, and the ends are exactly where a jaw meets an edge. Infinitely many angles become a short list, and you can see why.</p>
+    <p>Then try the 50p coin with the shape turning instead of the jaws. It has seven corners, and the lid barely stirs. True curves like that have the same width from every side, which is how a seven-sided coin gets through a slot built to measure it. Mine is made of short straight edges, so it trembles by about a tenth of a percent.</p>
+
+    <h3>Something you might take away</h3>
+    <p>When a choice seems to have endless settings, ask where the best one could possibly sit. Often the middle ground can be ruled out in one stroke, and what remains is a handful of places where something touches something else. Check those, and you've checked everything.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  const story = document.getElementById('story');
+  const openBtn = document.getElementById('openStory');
+  const closeBtn = document.getElementById('closeStory');
+  const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); openBtn.focus(); } };
+  openBtn.addEventListener('click', () => { story.classList.add('open'); closeBtn.focus(); });
+  closeBtn.addEventListener('click', closeStory);
+  story.addEventListener('click', (e) => { if (e.target === story) closeStory(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStory(); });
+
+  (() => {
+    /* CORE-START */
+    const TAU = Math.PI * 2;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+    // Andrew's monotone chain: corners counter-clockwise, points along an edge dropped.
+    function convexHull(points) {
+      const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+      const chain = (list) => {
+        const out = [];
+        for (const q of list) {
+          while (out.length > 1 && cross(out[out.length - 2], out[out.length - 1], q) <= 1e-12) out.pop();
+          out.push(q);
+        }
+        out.pop();
+        return out;
+      };
+      return [...chain(p), ...chain(p.reverse())];
+    }
+
+    // Turn k jaws, evenly spaced, until each has taken its neighbour's place.
+    // k = 2 is a pair of calipers over a half turn; k = 4 is a box over a quarter.
+    // Jaw j points along angle + j·(2π/k) and keeps the shape on its left.
+    // Every edge meets a jaw exactly once, so there are always hull.length stops.
+    function rotate(hull, k) {
+      const n = hull.length, range = TAU / k, at = [], meets = [];
+      const heading = (i) => { const a = hull[i], b = hull[(i + 1) % n]; return Math.atan2(b.y - a.y, b.x - a.x); };
+      const bend = (i) => {           // how far the outline turns at corner i
+        const a = hull[(i + n - 1) % n], b = hull[i], c = hull[(i + 1) % n];
+        return Math.atan2(cross(a, b, c), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y));
+      };
+      for (let j = 0; j < k; j++) {   // the first edge each jaw will fall flat on
+        let best = Infinity;
+        for (let i = 0; i < n; i++) {
+          let turn = (heading(i) - j * range) % TAU;
+          if (turn < 1e-12) turn += TAU;
+          if (turn < 1e-12) turn += TAU;
+          if (turn < best) { best = turn; at[j] = i; }
+        }
+        meets[j] = best;
+      }
+      const stops = [];
+      for (let s = 0, from = 0; s < n; s++) {
+        let j = 0;                    // whichever jaw meets its edge soonest
+        for (let i = 1; i < k; i++) if (meets[i] < meets[j]) j = i;
+        const angle = Math.max(from, meets[j]);
+        stops.push({ from, angle, jaw: j, edge: at[j], at: [...at], meets: [...meets] });
+        at[j] = (at[j] + 1) % n;      // that jaw now pivots on the edge's far end
+        meets[j] += bend(at[j]);
+        from = angle;
+      }
+      // What's left of the turn after the last stop. Each jaw now sits where its
+      // neighbour began, so this repeats the opening pose and adds nothing new to check.
+      const tail = { from: stops[n - 1].angle, angle: range, at: [...at], meets: [...meets] };
+      return { hull, k, range, stops, stretches: [...stops, tail] };
+    }
+
+    const gapBetween = (p, q, t) => Math.abs((q.y - p.y) * Math.cos(t) - (q.x - p.x) * Math.sin(t));
+    // The gap, or for a box the area, at an angle inside one stop's stretch.
+    function measure(rot, stop, t) {
+      const h = rot.hull, a = stop.at;
+      return rot.k === 2 ? gapBetween(h[a[0]], h[a[1]], t)
+        : gapBetween(h[a[0]], h[a[2]], t) * gapBetween(h[a[1]], h[a[3]], t + Math.PI / 2);
+    }
+    const reach = (rot, stop) => {
+      const p = rot.hull[stop.at[0]], q = rot.hull[stop.at[1]];
+      return Math.hypot(p.x - q.x, p.y - q.y);
+    };
+    // Best of the first `count` stops.
+    function bestOf(rot, mode, count) {
+      let best = null;
+      for (let i = 0; i < count; i++) {
+        const s = rot.stops[i], v = mode === 'wide' ? reach(rot, s) : measure(rot, s, s.angle);
+        if (!best || (mode === 'wide' ? v > best.value + 1e-12 : v < best.value - 1e-12)) best = { value: v, angle: s.angle, stop: s };
+      }
+      if (best && mode === 'wide') {  // the jaws sit square to the line joining the pair
+        const p = rot.hull[best.stop.at[0]], q = rot.hull[best.stop.at[1]];
+        best.angle = (Math.atan2(q.y - p.y, q.x - p.x) - Math.PI / 2 + 2 * TAU) % rot.range;
+      }
+      return best;
+    }
+
+    // A regular star of n corners (n odd) with an arc opposite each, drawn in short straight edges.
+    function constantWidth(n, width, per, tilt) {
+      const R = width / (2 * Math.cos(Math.PI / (2 * n))), out = [];
+      const corner = (i) => { const a = tilt + TAU * i / n; return { x: R * Math.cos(a), y: R * Math.sin(a) }; };
+      for (let i = 0; i < n; i++) {
+        const c = corner(i), a = corner(i + (n - 1) / 2);
+        const a0 = Math.atan2(a.y - c.y, a.x - c.x);
+        for (let s = 0; s < per; s++) {
+          const t = a0 + Math.PI / n * s / per;
+          out.push({ x: c.x + width * Math.cos(t), y: c.y + width * Math.sin(t) });
+        }
+      }
+      return out;
+    }
+    /* CORE-END */
+
+    const $ = (id) => document.getElementById(id);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stage = $('stage'), chart = $('chart');
+    const REACH = 0.9;                 // points stay inside this radius
+    const mm = (v) => (v * 50).toFixed(1) + ' mm';
+    const cm2 = (v) => (v * 25).toFixed(2) + ' cm²';
+    const deg = (t) => t * 180 / Math.PI;
+
+    let points = [], mode = 'narrow', view = 'jaws', shape = 'scatter';
+    let rot, arc, perimeter, centre;   // everything derived from the points
+    let theta = 0;                     // where the jaws are now, free to pass the end of the range
+    let swept = 0;                     // how far the search has got
+    let locked = false;                // showing the finished answer
+    let motion = null, frame = 0, last = 0;
+
+    const SHAPES = {
+      scatter() {
+        const out = [];
+        for (let tries = 0; out.length < 17 && tries < 4000; tries++) {
+          const a = Math.random() * TAU, r = Math.sqrt(Math.random());
+          const p = { x: r * Math.cos(a) * 0.86, y: r * Math.sin(a) * 0.6 };
+          if (out.every((q) => Math.hypot(p.x - q.x, p.y - q.y) > 0.16)) out.push(p);
+        }
+        const t = Math.random() * Math.PI, c = Math.cos(t), s = Math.sin(t);
+        return out.map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }));
+      },
+      splinter: () => [[-0.8, -0.42], [-0.35, -0.3], [0.35, 0.08], [0.78, 0.4], [0.72, 0.47], [0.1, 0.17], [-0.5, -0.17], [-0.82, -0.34]].map(([x, y]) => ({ x, y })),
+      triangle: () => [[-0.72, -0.5], [0.8, -0.3], [-0.2, 0.68]].map(([x, y]) => ({ x, y })),
+      square: () => [0.3, 0.3 + TAU / 4, 0.3 + TAU / 2, 0.3 + TAU * 3 / 4].map((a) => ({ x: 0.8 * Math.cos(a), y: 0.8 * Math.sin(a) })),
+      reuleaux: () => constantWidth(3, 1.35, 12, 0.35),
+      coin: () => constantWidth(7, 1.5, 6, 0.2),
+    };
+
+    function rebuild() {
+      rot = rotate(convexHull(points), mode === 'box' ? 4 : 2);
+      const h = rot.hull;
+      arc = []; perimeter = 0;
+      let area = 0, x = 0, y = 0;
+      h.forEach((p, i) => {
+        const q = h[(i + 1) % h.length], c = p.x * q.y - p.y * q.x;
+        arc.push(perimeter);
+        perimeter += Math.hypot(q.x - p.x, q.y - p.y);
+        area += c; x += (p.x + q.x) * c; y += (p.y + q.y) * c;
+      });
+      centre = { x: x / (3 * area), y: y / (3 * area) };
+    }
+
+    // The stretch of the turn that an angle falls in, and which corner each jaw touches there.
+    function pose(t) {
+      let lap = Math.floor(t / rot.range), rem = t - lap * rot.range;
+      if (rem < 1e-9 && t > 1e-9) { rem = rot.range; lap--; }
+      const stop = rot.stretches.find((s) => s.angle >= rem - 1e-9) || rot.stretches[rot.stops.length];
+      const at = stop.at.map((_, j) => stop.at[(((j + lap) % rot.k) + rot.k) % rot.k]);
+      return { rem, stop, at };
+    }
+    const passed = () => rot.stops.filter((s) => s.angle <= swept + 1e-9).length;
+    // Farthest corners counts a pair as soon as the jaws touch it; the others need a flat edge.
+    const checked = () => locked ? rot.stops.length
+      : mode === 'wide' ? Math.min(rot.stops.length, passed() + 1) : passed();
+
+    // ---- Stage ----
+    function fit(canvas) {
+      const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      const g = canvas.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      return { g, w, h };
+    }
+    // World to screen. With the shape turning, the first jaw is the floor and stays level.
+    function camera(at) {
+      const w = stage.clientWidth, h = stage.clientHeight, S = Math.min(w, h) / 2.36;
+      const roll = view === 'roll', c = roll ? Math.cos(theta) : 1, s = roll ? -Math.sin(theta) : 0;
+      let ox = 0, oy = 0;
+      if (roll) {
+        const foot = rot.hull[at[0]];
+        ox = -(centre.x * c - centre.y * s);
+        oy = -0.95 - (foot.x * s + foot.y * c);
+      }
+      return {
+        S,
+        to: (p) => [w / 2 + S * (p.x * c - p.y * s + ox), h / 2 - S * (p.x * s + p.y * c + oy)],
+        back: (px, py) => {
+          const x = (px - w / 2) / S - ox, y = (h / 2 - py) / S - oy;
+          return { x: x * c + y * s, y: -x * s + y * c };
+        },
+      };
+    }
+
+    function drawStage() {
+      const { g } = fit(stage), { rem, stop, at } = pose(theta), cam = camera(at), { S, to } = cam, h = rot.hull, n = h.length;
+      const line = (pts) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...to(p))); };
+      const jaws = at.map((c, j) => {
+        const a = theta + j * rot.range, u = { x: Math.cos(a), y: Math.sin(a) }, p = h[c];
+        const mid = (centre.x - p.x) * u.x + (centre.y - p.y) * u.y;
+        return { a, u, p, c, out: { x: u.y, y: -u.x }, mid };
+      });
+      const along = (jw, t, o = 0) => ({ x: jw.p.x + jw.u.x * t + jw.out.x * o, y: jw.p.y + jw.u.y * t + jw.out.y * o });
+
+      // the space held between the jaws
+      if (mode === 'box') {
+        const cs = jaws.map((jw, j) => {
+          const nx = jaws[(j + 1) % 4], d = (nx.p.x - jw.p.x) * jw.u.x + (nx.p.y - jw.p.y) * jw.u.y;
+          return along(jw, d);
+        });
+        line(cs); g.closePath();
+        g.fillStyle = 'rgba(255,124,195,0.07)'; g.fill();
+        g.strokeStyle = 'rgba(255,124,195,0.5)'; g.lineWidth = 1.5; g.stroke();
+      } else {
+        line([along(jaws[0], jaws[0].mid - 1), along(jaws[0], jaws[0].mid + 1), along(jaws[1], jaws[1].mid - 1), along(jaws[1], jaws[1].mid + 1)]);
+        g.closePath(); g.fillStyle = 'rgba(124,124,255,0.05)'; g.fill();
+      }
+
+      line(h); g.closePath();
+      g.fillStyle = 'rgba(124,124,255,0.17)'; g.fill();
+      g.strokeStyle = '#8d8dff'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+
+      // how much further each jaw can turn before it meets an edge; the smallest wedge goes next
+      if (!locked) {
+        const left = stop.meets.map((m) => m - rem), soonest = Math.min(...left);
+        const lap = at.indexOf(stop.at[0]);
+        jaws.forEach((jw, j) => {
+          const turn = left[(j - lap + rot.k) % rot.k];
+          if (turn < 0.004) return;
+          const r = Math.min(0.34, Math.hypot(h[(jw.c + 1) % n].x - jw.p.x, h[(jw.c + 1) % n].y - jw.p.y));
+          const fan = [jw.p];
+          for (let i = 0; i <= 14; i++) fan.push({ x: jw.p.x + r * Math.cos(jw.a + turn * i / 14), y: jw.p.y + r * Math.sin(jw.a + turn * i / 14) });
+          line(fan); g.closePath();
+          g.fillStyle = turn <= soonest + 1e-9 ? 'rgba(255,124,195,0.5)' : 'rgba(200,200,230,0.16)';
+          g.fill();
+        });
+      }
+
+      // jaws, with ruler marks that roll along the outline without slipping
+      const marks = Math.max(8, Math.round(perimeter / 0.1)), gapT = perimeter / marks, half = mode === 'box' ? 0.95 : 1.02;
+      for (const jw of jaws) {
+        const a = jw.mid - half, b = jw.mid + half;
+        line([along(jw, a), along(jw, b), along(jw, b, 0.085), along(jw, a, 0.085)]);
+        g.closePath(); g.fillStyle = '#2b2b40'; g.fill();
+        line([along(jw, a), along(jw, b)]); g.strokeStyle = '#d6d4f0'; g.lineWidth = 2; g.stroke();
+        g.strokeStyle = 'rgba(214,212,240,0.45)'; g.lineWidth = 1;
+        for (let m = Math.ceil((a + arc[jw.c]) / gapT); m * gapT - arc[jw.c] <= b; m++) {
+          const t = m * gapT - arc[jw.c];
+          line([along(jw, t), along(jw, t, m % 5 === 0 ? 0.055 : 0.03)]); g.stroke();
+        }
+      }
+
+      // edges lying flat right now, or the pair being touched, then the answer itself
+      const best = locked ? bestOf(rot, mode, rot.stops.length) : null;
+      const edge = (i, colour) => { line([h[i], h[(i + 1) % n]]); g.strokeStyle = colour; g.lineWidth = 5; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt'; };
+      if (mode !== 'wide') {
+        for (const s of rot.stops) {
+          const d = Math.abs(s.angle - rem);
+          if (d < 1e-7 || Math.abs(d - rot.range) < 1e-7) edge(s.edge, '#ffd1ea');
+        }
+        if (best) edge(best.stop.edge, '#ff7cc3');
+      } else {
+        line([jaws[0].p, jaws[1].p]);
+        g.strokeStyle = '#ffd1ea'; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]);
+        if (best) { line(best.stop.at.map((i) => h[i])); g.strokeStyle = '#ff7cc3'; g.lineWidth = 3; g.stroke(); }
+      }
+
+      const dot = (p, r, c) => { g.beginPath(); g.arc(...to(p), r, 0, TAU); g.fillStyle = c; g.fill(); };
+      const many = points.length > 24;
+      for (const p of points) dot(p, many ? 2 : 4, h.includes(p) ? '#b9b7ff' : '#62627c');
+      for (const jw of jaws) dot(jw.p, 6, mode === 'wide' ? '#ff7cc3' : '#fff');
+
+      if (mode === 'box') {
+        const a = gapBetween(h[at[0]], h[at[2]], theta), b = gapBetween(h[at[1]], h[at[3]], theta + Math.PI / 2);
+        $('capStage').textContent = `${mm(a)} × ${mm(b)} = ${cm2(a * b)}`;
+      } else $('capStage').textContent = `turned ${deg(rem).toFixed(0)}° · gap ${mm(gapBetween(h[at[0]], h[at[1]], theta))}`;
+      chart.setAttribute('aria-valuenow', deg(rem).toFixed(0));
+      chart.setAttribute('aria-valuetext', `${deg(rem).toFixed(0)} degrees, ${$('capStage').textContent}`);
+    }
+
+    // ---- Graph ----
+    const PAD = { l: 14, r: 14, t: 24, b: 22 };
+    function drawChart() {
+      const { g, w, h } = fit(chart), { rem } = pose(theta), box = mode === 'box';
+      const X = (t) => PAD.l + (w - PAD.l - PAD.r) * t / rot.range;
+      const curve = [];
+      let top = 0;
+      for (const s of rot.stretches) {
+        const m = Math.max(1, Math.ceil((s.angle - s.from) / 0.02));
+        for (let i = 0; i <= m; i++) {
+          const t = s.from + (s.angle - s.from) * i / m, v = measure(rot, s, t);
+          curve.push([t, v]); top = Math.max(top, v);
+        }
+        if (mode === 'wide') top = Math.max(top, reach(rot, s));
+      }
+      const Y = (v) => h - PAD.b - (h - PAD.t - PAD.b) * v / top;
+      const trace = (limit) => {
+        g.beginPath();
+        let first = true;
+        for (const [t, v] of curve) { if (t > limit + 1e-9) break; g[first ? 'moveTo' : 'lineTo'](X(t), Y(v)); first = false; }
+      };
+      const done = locked ? rot.range : Math.min(swept, rot.range);
+
+      g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(PAD.l, Y(0) + 0.5); g.lineTo(w - PAD.r, Y(0) + 0.5); g.stroke();
+      g.fillStyle = '#9a9ab0'; g.font = '11px ui-sans-serif, system-ui, sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        g.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+        g.fillText((box ? 22.5 : 45) * i + '°', X(rot.range * i / 4), h - 7);
+      }
+
+      g.strokeStyle = 'rgba(255,255,255,0.07)';
+      for (const s of rot.stops) { g.beginPath(); g.moveTo(X(s.angle), Y(0)); g.lineTo(X(s.angle), Y(measure(rot, s, s.angle))); g.stroke(); }
+      trace(rot.range); g.strokeStyle = 'rgba(140,140,255,0.4)'; g.lineWidth = 1.5; g.stroke();
+      if (done > 0) {
+        trace(done);
+        // join the bright stretch right up to the jaws while they move
+        if (!locked && done < rot.range) { const p = pose(done); g.lineTo(X(done), Y(measure(rot, p.stop, done))); }
+        g.strokeStyle = '#8d8dff'; g.lineWidth = 2.5; g.stroke();
+      }
+
+      const count = checked(), best = bestOf(rot, mode, count), r = rot.stops.length > 24 ? 2 : 3.5;
+      if (mode === 'wide') {           // one step per pair of corners, as high as they are far apart
+        g.strokeStyle = 'rgba(255,124,195,0.8)'; g.lineWidth = 1.5;
+        (locked || passed() === rot.stops.length ? rot.stretches : rot.stops.slice(0, count)).forEach((s) => { const y = Y(reach(rot, s)); g.beginPath(); g.moveTo(X(s.from), y); g.lineTo(X(s.angle), y); g.stroke(); });
+      } else rot.stops.forEach((s, i) => {
+        g.beginPath(); g.arc(X(s.angle), Y(measure(rot, s, s.angle)), r, 0, TAU);
+        g.fillStyle = i < count ? '#e9e9f0' : '#4a4a66'; g.fill();
+      });
+
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(X(rem), PAD.t - 8); g.lineTo(X(rem), Y(0)); g.stroke();
+
+      if (best) {
+        const bx = X(best.angle), by = Y(best.value);
+        g.beginPath(); g.arc(bx, by, 5.5, 0, TAU); g.fillStyle = '#ff7cc3'; g.fill();
+        g.strokeStyle = '#0a0a13'; g.lineWidth = 1.5; g.stroke();
+      }
+      $('chartName').textContent = box ? 'Area of the box at every angle' : 'The gap at every angle';
+      const word = { narrow: 'narrowest', wide: 'farthest', box: 'smallest' }[mode];
+      $('capChart').textContent = best ? `${word}${locked ? '' : ' so far'} ${box ? cm2(best.value) : mm(best.value)}` : '';
+    }
+
+    // ---- Words ----
+    function say() {
+      const n = rot.stops.length, c = checked(), best = bestOf(rot, mode, c);
+      let text;
+      if (locked) {
+        if (mode === 'narrow') text = `The narrowest gap is ${mm(best.value)}, with a jaw flat along the pink edge. That took one check for each of the ${n} edges, and no angle in between can beat them.`;
+        else if (mode === 'wide') text = `The farthest corners are ${mm(best.value)} apart. ` + (n > 3 ? `The jaws touched ${n} pairs on the way round. Testing every pair would have meant ${n * (n - 1) / 2}.` : 'With three corners the jaws have to touch every pair. Add a few points and they start skipping most of them.');
+        else {
+          const a = best.stop.at, h = rot.hull;
+          text = `The smallest box is ${mm(gapBetween(h[a[0]], h[a[2]], best.angle))} × ${mm(gapBetween(h[a[1]], h[a[3]], best.angle + Math.PI / 2))}, with a side flat along the pink edge. A quarter turn checked all ${n} edges.`;
+        }
+        if (mode !== 'box') {
+          const lo = bestOf(rot, 'narrow', n).value, hi = bestOf(rot, 'wide', n).value;
+          if (lo / hi > 0.997) text += ` This shape is almost exactly as wide from every side: the gap varies by just ${((1 - lo / hi) * 100).toFixed(1)}%.`;
+        }
+      } else if (swept < 1e-9) {
+        text = mode === 'box' ? 'Four jaws make a box. Each wedge shows how far a jaw can turn before it lies flat on an edge, and the pink one gets there first.'
+          : 'Each jaw rests on one corner. A wedge shows how far it can turn before it lies flat on an edge, and the pink one gets there first.';
+      } else if (mode === 'wide') text = `Every time a jaw lies flat, it moves on to a new corner. ${c} of ${n} pairs touched so far.`;
+      else if (c) text = `${c} of ${n} edges checked. Between edges the curve never dips, so the low points are all at the dots.`;
+      else text = 'No edge met yet. The first one is where the pink wedge closes.';
+      if ($('status').textContent !== text) $('status').textContent = text;
+
+      $('play').textContent = motion && motion.sweep ? 'Pause' : locked ? 'Turn them again' : 'Turn the jaws';
+      const press = (id, key, val) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === val)));
+      press('modeChips', 'm', mode); press('viewChips', 'v', view); press('shapeChips', 's', shape);
+      $('step').setAttribute('aria-disabled', String(locked));
+      $('answer').setAttribute('aria-disabled', String(locked));
+      $('hint').textContent = view === 'jaws' ? 'Drag a point to move it. Tap empty space to add one, tap a point to remove it. Drag anywhere else to turn the jaws.'
+        : 'Drag sideways to roll the shape. Switch back to the jaws to move its points.';
+      chart.setAttribute('aria-valuemax', String(Math.round(deg(rot.range))));
+    }
+    const render = () => { drawStage(); drawChart(); say(); };
+
+    // ---- Motion ----
+    function tick(now) {
+      frame = 0;
+      if (!motion) return;
+      const dt = Math.min(50, now - last); last = now;
+      if (motion.sweep) {
+        swept = theta = Math.min(rot.range, swept + rot.range * dt / 11000);
+        if (swept >= rot.range) finish();
+      } else {
+        motion.t = Math.min(1, motion.t + dt / motion.ms);
+        const e = motion.t * motion.t * (3 - 2 * motion.t);
+        theta = motion.t === 1 ? motion.to : motion.from + (motion.to - motion.from) * e;
+        if (motion.search) swept = Math.max(swept, Math.min(theta, motion.to));
+        if (motion.t === 1) { const then = motion.then; motion = null; if (then) then(); }
+      }
+      render();
+      if (motion) frame = requestAnimationFrame(tick);
+    }
+    function start(m) {
+      motion = m; last = performance.now();
+      if (!frame) frame = requestAnimationFrame(tick);
+    }
+    const stop = () => { motion = null; };
+    function glide(to, ms, opts = {}) {
+      if (calm) { stop(); theta = to; if (opts.search) swept = to; if (opts.then) opts.then(); render(); return; }
+      start({ from: theta, to, t: 0, ms, ...opts });
+    }
+    // The answer's angle, on whichever lap is nearest to where the jaws are.
+    function answerAngle() {
+      const a = bestOf(rot, mode, rot.stops.length).angle;
+      const t = a + rot.range * Math.round((theta - a) / rot.range);
+      return t < 0 ? t + rot.range : t;
+    }
+    function finish() { stop(); locked = true; swept = rot.range; glide(answerAngle(), 900); }
+    function restart() { stop(); locked = false; swept = 0; theta = 0; }
+    function loadShape(s) {
+      shape = s; points = SHAPES[s]();
+      rebuild(); restart();
+      if (calm) finish(); else start({ sweep: true });
+      render();
+    }
+
+    // Changing the points jumps straight to the new answer, so it follows your finger.
+    function edit(next) {
+      if (convexHull(next).length < 3) return false;
+      const was = points;
+      points = next; rebuild();
+      if (!isFinite(centre.x) || !isFinite(centre.y)) { points = was; rebuild(); return false; }
+      stop(); locked = true; shape = ''; swept = rot.range; theta = answerAngle();
+      render();
+      return true;
+    }
+
+    // ---- Stage input ----
+    const spot = (e, el) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    function pointAt(x, y, radius) {
+      if (view !== 'jaws') return -1;
+      const { to } = camera(pose(theta).at);
+      let best = -1, d = radius;
+      points.forEach((p, i) => { const [a, b] = to(p), q = Math.hypot(a - x, b - y); if (q < d) { d = q; best = i; } });
+      return best;
+    }
+    const within = (p) => { const f = Math.min(1, REACH / Math.hypot(p.x, p.y)); return { x: p.x * f, y: p.y * f }; };
+    let grab = null;
+    stage.addEventListener('pointerdown', (e) => {
+      if (grab || e.button) return;
+      const [x, y] = spot(e, stage);
+      grab = { id: e.pointerId, x, y, lx: x, ly: y, moved: false, point: pointAt(x, y, e.pointerType === 'mouse' ? 12 : 22) };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      const [x, y] = spot(e, stage);
+      if (!grab) { stage.classList.toggle('point', pointAt(x, y, 12) >= 0); return; }
+      if (e.pointerId !== grab.id) return;
+      if (!grab.moved && Math.hypot(x - grab.x, y - grab.y) < 5) return;
+      grab.moved = true; stage.classList.add('busy');
+      const cam = camera(pose(theta).at);
+      if (grab.point >= 0) {
+        const p = within(cam.back(x, y));
+        edit(points.map((q, i) => i === grab.point ? p : q));
+      } else {
+        stop();
+        if (view === 'roll') theta += (x - grab.lx) / (cam.S * 0.7);
+        else {
+          const [cx, cy] = cam.to(centre);
+          let d = Math.atan2(cy - y, x - cx) - Math.atan2(cy - grab.ly, grab.lx - cx);
+          if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+          theta += d;
+        }
+        render();
+      }
+      grab.lx = x; grab.ly = y;
+    });
+    const release = (e) => {
+      if (!grab || e.pointerId !== grab.id) return;
+      const g = grab; grab = null; stage.classList.remove('busy');
+      if (g.moved || e.type === 'pointercancel' || view !== 'jaws') return;
+      if (g.point >= 0) edit(points.filter((_, i) => i !== g.point));
+      else if (points.length < 80) edit([...points, within(camera(pose(theta).at).back(g.x, g.y))]);
+    };
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+
+    // ---- Graph input ----
+    let scrub = false;
+    const lookAt = (e) => {
+      const [x] = spot(e, chart), t = (x - PAD.l) / (chart.clientWidth - PAD.l - PAD.r);
+      stop(); theta = Math.min(1, Math.max(0, t)) * rot.range; render();
+    };
+    chart.addEventListener('pointerdown', (e) => { if (e.button) return; scrub = true; chart.setPointerCapture(e.pointerId); lookAt(e); });
+    chart.addEventListener('pointermove', (e) => { if (scrub) lookAt(e); });
+    for (const type of ['pointerup', 'pointercancel']) chart.addEventListener(type, () => { scrub = false; });
+    chart.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[e.key];
+      if (!d && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault(); stop();
+      const t = d ? pose(theta).rem + d * Math.PI / 180 : e.key === 'Home' ? 0 : rot.range;
+      theta = Math.min(rot.range, Math.max(0, t));
+      render();
+    });
+
+    // ---- Controls ----
+    const onClick = (id, fn) => $(id).addEventListener('click', (e) => { if (e.currentTarget.getAttribute('aria-disabled') !== 'true') fn(); });
+    const onChip = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
+    onClick('play', () => {
+      if (motion && motion.sweep) stop();
+      else { if (locked) restart(); start({ sweep: true }); }
+      render();
+    });
+    onClick('step', () => {
+      stop();
+      const next = rot.stops.find((s) => s.angle > swept + 1e-7);
+      if (!next) finish();
+      else {
+        const end = next.angle >= rot.stops[rot.stops.length - 1].angle - 1e-9;
+        glide(next.angle, 650, { search: true, then: end ? () => { swept = rot.range; render(); setTimeout(() => { if (!motion && !locked && swept >= rot.range) finish(); }, calm ? 0 : 500); } : null });
+      }
+      render();
+    });
+    onClick('again', () => { restart(); render(); });
+    onClick('answer', () => { finish(); render(); });
+    onChip('modeChips', (d) => {
+      if (d.m === mode) return;
+      const was = locked; mode = d.m; rebuild();
+      if (was) finish(); else restart();
+      render();
+    });
+    onChip('viewChips', (d) => { view = d.v; render(); });
+    onChip('shapeChips', (d) => loadShape(d.s));
+
+    new ResizeObserver(() => { if (rot) render(); }).observe(stage);
+    loadShape('scatter');
+  })();
+</script>
+</body>
+</html>
