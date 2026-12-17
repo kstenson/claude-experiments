@@ -1,59 +1,57 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "Lay One More Place",
+  "title": "Only Under Pressure",
   "mood": {
     "label": "Uneasy",
-    "score": -0.18,
-    "summary": "Uneasy (41): Russia and Ukraine began their largest prisoner swap of the war, 500 from each side. Attackers killed at least 10 in Balochistan, four trapped miners were found dead in India, and hunger threatened South Sudan. A small trial reported slower Huntington's progression.",
+    "score": -0.14,
+    "summary": "Uneasy (43): Israeli artillery killed four Nepalese UN peacekeepers in Syria, a tanker sank off Djibouti, and Haiti's violence displaced over 30,000. Against that, Russia and Ukraine freed another 502 prisoners each, and Bhutan was certified malaria-free.",
     "palette": {
-      "bg": "#0f1418",
-      "bg2": "#1f2b33",
-      "accent": "#e0b45c",
-      "accent2": "#8cb3c4",
-      "text": "#eef0ea"
+      "bg": "#12101c",
+      "bg2": "#262040",
+      "accent": "#e3a13f",
+      "accent2": "#86a8d9",
+      "text": "#f0ebe0"
     }
   },
   "style": {
-    "genre": "winter waltz — marimba, chromatic harmonica, pipe organ, frame drum",
-    "key": "C#",
-    "scale": "dorian",
-    "bpm": 76,
+    "genre": "Ethio-jazz — tenor sax, vibraphone, clavisynth, darbuka, LM-1",
+    "key": "Ab",
+    "scale": "harmonic minor",
+    "bpm": 108,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL marimba, Super 64 chromatic harmonica, tenor recorder, quiet pipe organ and pedals, hand chimes, frame drum, cajon, cabasa), sine sub-bass"
+    "Strudel default library (VCSL tenor sax, soft vibraphone, clavisynth, 4-inch organ, darbuka, tambourine, finger cymbal, suspended cymbal; Linn LM-1), sine sub-bass"
   ],
-  "pattern": "stack(s(\"framedrum ~ ~ ~ ~ framedrum framedrum ~ ~ ~ ~ ~\").n(\"<0 4 2 6>\").gain(\"0.5 0.5 0.5 0.5 0.5 0.25 0.4 0.4 0.4 0.4 0.4 0.4\").room(0.3), s(\"~ ~ cajon ~ cajon ~ ~ ~ cajon ~ cajon ~\").n(\"<3 7>\").gain(0.16).pan(0.6).room(0.25).mask(\"<0 1 1 1>/4\"), s(\"cabasa*6\").n(\"<0 2>\").gain(\"[0.12 0.06 0.06]*2\").hpf(2500).pan(0.35).mask(\"<0 1>/4\"), note(\"<cs2 e2 fs2 cs2 gs1 b1 fs2 cs2>\").s(\"pipeorgan_quiet_pedal\").attack(0.08).release(0.5).lpf(900).gain(0.3), note(\"<cs2 e2 fs2 cs2 gs1 b1 fs2 cs2>\").s(\"sine\").attack(0.05).release(0.4).gain(0.16), note(\"<[cs3 gs3 cs4 e4 cs4 gs3] [e3 b3 e4 gs4 e4 b3] [fs3 cs4 fs4 as4 fs4 cs4] [cs3 gs3 cs4 e4 cs4 gs3] [gs3 ds4 gs4 b4 gs4 ds4] [b2 fs3 b3 ds4 b3 fs3] [fs3 cs4 fs4 as4 fs4 cs4] [cs3 gs3 cs4 ds4 cs4 gs3]>\").s(\"marimba\").gain(\"0.42 0.26 0.28 0.34 0.26 0.28\").room(0.35).pan(sine.range(0.35,0.55).slow(8)).off(1/12, x => x.gain(0.1).pan(0.75)), note(\"<[e3,gs3,cs4] [e3,gs3,b3] [fs3,as3,cs4] [e3,gs3,cs4] [ds3,gs3,b3] [ds3,fs3,b3] [cs3,fs3,as3] [e3,gs3,cs4]>\").s(\"pipeorgan_quiet\").attack(0.5).release(1).lpf(sine.range(900,2200).slow(16)).gain(0.12).room(0.6), note(\"<[gs4@3 b4 as4 gs4 e4@4 ~@2] [b4@3 gs4 fs4 e4 gs4@4 ~@2] [as4@3 cs5 b4 as4 fs4@4 ~@2] [gs4@8 ~@4] [ds5@3 b4 as4 gs4 b4@4 ~@2] [fs4@3 as4 b4 cs5 ds5@4 ~@2] [cs5@3 as4 gs4 fs4 as4@3 gs4 fs4 ds4] [e4@2 ds4 cs4@7 ~@2]>\").s(\"super64_vib\").attack(0.04).release(0.25).gain(0.24).lpf(4200).room(0.45).delay(0.18).delaytime(0.395).delayfeedback(0.25).pan(0.42).mask(\"<0 1 1 1>/4\"), note(\"<~ ~ ~ [~@6 cs4@3 ds4 e4 gs4] [b3@6 ds4@6] [ds4@6 b3@6] [fs4@6 cs4@6] [gs4@9 ~@3]>\").s(\"recorder_tenor_sus\").attack(0.06).release(0.3).gain(0.15).room(0.55).pan(0.66).mask(\"<0 1>/4\"), note(\"<[gs5 ~ ~ cs5 ~ ~] ~ [~ ~ ~ as4 ~ cs5] ~ [ds5 ~ ~ b4 ~ ~] ~ ~ [cs5 ~ ~ ~ ~ ~]>\").s(\"handchimes\").gain(0.14).room(0.65).pan(0.7))",
+  "pattern": "stack(s(\"[bd ~ ~ ~ ~ bd] [bd ~ ~ ~ ~ ~], [~ ~ ~ sd ~ ~] [~ ~ ~ sd ~ <~ sd>]\").bank(\"LinnLM1\").gain(\"0.48 0.42\").room(0.12), s(\"hh*12\").bank(\"LinnLM1\").gain(\"[0.2 0.08 0.14]*4\").hpf(3000).pan(0.6), s(\"darbuka ~ darbuka darbuka ~ darbuka ~ darbuka darbuka ~ darbuka ~\").n(\"<[0 4 8 12 16 4] [2 9 5 13 17 8]>\").gain(0.26).pan(0.32).room(0.2).mask(\"<0 1 1 1>/4\"), s(\"~ ~ ~ tambourine ~ ~ ~ ~ ~ tambourine ~ ~\").n(\"<0 1>\").gain(0.13).pan(0.7).mask(\"<0 1 1 1>/4\"), note(\"<[af1 ~ ~ ef2 ~ af1 ~ ~ bf1 b1 ~ ef2] [af1 ~ ~ ef2 ~ af1 ~ ~ g1 ~ bf1 ~] [df2 ~ ~ af1 ~ df2 ~ ~ e2 ef2 ~ df2] [ef2 ~ ~ bf1 ~ ef2 ~ ~ df2 bf1 ~ g1]>\").s(\"clavisynth\").clip(1.1).release(0.12).lpf(sine.range(700,1500).slow(16)).gain(0.5), note(\"<[af1 ~ ~ ~ ~ af1] [af1 ~ ~ ~ ~ ~] [df2 ~ ~ ~ ~ df2] [ef2 ~ ~ ~ ~ ~]>\").s(\"sine\").attack(0.01).release(0.15).gain(0.2), note(\"<[b3,ef4,af4] [bf3,ef4,g4] [b3,df4,e4,af4] [bf3,df4,g4]>\").struct(\"~ ~ x ~ ~ x ~ ~ x ~ x ~\").s(\"organ_4inch\").clip(0.6).attack(0.01).release(0.08).lpf(2600).gain(0.11).pan(0.38).room(0.2), note(\"<[af3 b3 ef4 af4 ef4 b3 af3 b3 ef4 bf4 af4 ef4] [g3 bf3 ef4 g4 ef4 bf3 g3 bf3 ef4 af4 g4 ef4] [af3 df4 e4 af4 e4 df4 af3 df4 e4 b4 af4 e4] [g3 bf3 df4 g4 df4 bf3 g3 bf3 ef4 g4 bf4 df5]>\").s(\"vibraphone_soft\").gain(\"[0.3 0.17 0.2]*4\").room(0.4).pan(sine.range(0.35,0.65).slow(8)), note(\"<[ef4@2 af4 b4@2 bf4 af4@4 ~@2] [g4@2 af4 bf4@2 g4 ef4@4 ~@2] [e4@2 af4 df5@2 b4 af4@3 b4 af4 e4] [ef4@2 g4 bf4@2 af4 g4@5 ~] [~@2 af4 b4 df5 ef5@2 df5 b4 bf4 af4 ~] [bf4@2 g4 af4 bf4 g4 ef4@4 ~@2] [df5@2 b4 af4@2 e4 df4@3 e4 af4 b4] [bf4@3 af4 g4@2 af4@5 ~]>\").s(\"sax_vib\").attack(0.03).release(0.15).gain(0.28).lpf(3800).room(0.4).delay(0.16).delaytime(0.37).delayfeedback(0.25).pan(0.48).mask(\"<0 1 1 1>/4\"), note(\"<[~@6 b3 bf3 af3 ~@3] ~ [~@6 af3 b3 df4 ~@3] [~@6 bf3 ~ g3 ef3 ~@2]>\").s(\"sax_stacc\").gain(0.18).room(0.35).pan(0.68).mask(\"<0 0 1 1>/4\"), s(\"fingercymbal\").gain(0.12).room(0.6).pan(0.75).mask(\"<1 0 0 0>\"), s(\"sus_cymbal:6\").gain(0.1).room(0.5).mask(\"<0 0 0 0 0 0 1 0>\"))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "Five hundred one way, five hundred the other,",
-        "the largest exchange of the war.",
-        "Set out the bowls, put one next to another;",
-        "they say there'll be thousands more."
+        "Four came from Nepal to stand in between;",
+        "\"inadvertent\" is the word that was sent.",
+        "A ship's gone down off Djibouti, four unseen,",
+        "and no one can say where the shot came from yet."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Ten on a highway in Balochistan,",
-        "four in the coal, found too late.",
-        "Millions may hunger in South Sudan;",
-        "who sets down a cup and a plate?"
+        "Thirty thousand in Haiti took what they could carry;",
+        "some forty in Bengal are still underground.",
+        "But a thousand more prisoners walk out of the waiting,",
+        "and Bhutan can sleep without that thin sound."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Lay one more place, lay one more place",
-        "for the ones who are nearly in sight.",
-        "Lay one more place for the ones who won't come,",
-        "and leave it there all through the night.",
-        "Slow is a mercy, a small trial tells us;",
-        "slow is how some things come right."
+        "Only under pressure, only near the ice,",
+        "a current runs on and loses nothing at all.",
+        "Only under pressure: is that the price?",
+        "Then lean on us, winter. Lean on us all."
       ]
     }
   ]
