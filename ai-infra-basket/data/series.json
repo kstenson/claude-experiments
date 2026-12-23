@@ -2,9 +2,9 @@
   "meta": {
     "title": "AI-Infrastructure Basket",
     "subtitle": "An equal-weighted basket of 15 'picks & shovels' AI-infra stocks (no Nvidia), vs the S&P 500.",
-    "generated": "2026-12-17T06:04:49+00:00",
+    "generated": "2026-12-23T08:28:25+00:00",
     "inception": "2026-01-02",
-    "asOf": "2026-12-16",
+    "asOf": "2026-12-21",
     "note": "Total-return (dividend-adjusted) closes from Yahoo Finance. SK Hynix (000660.KS) converted KRW\u2192USD daily. Indices based to 100 at inception."
   },
   "dates": [
@@ -248,7 +248,10 @@
     "2026-12-11",
     "2026-12-14",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-21"
   ],
   "lines": {
     "buyhold": [
@@ -419,7 +422,7 @@
       177.483,
       177.784,
       174.435,
-      171.634,
+      171.635,
       171.654,
       179.138,
       185.023,
@@ -492,7 +495,10 @@
       135.125,
       133.914,
       133.787,
-      141.681
+      141.681,
+      152.836,
+      152.286,
+      151.994
     ],
     "active": [
       100.0,
@@ -719,7 +725,7 @@
       154.496,
       150.678,
       134.976,
-      149.093,
+      149.094,
       140.432,
       137.204,
       144.659,
@@ -735,7 +741,10 @@
       147.328,
       145.916,
       145.986,
-      154.009
+      154.009,
+      165.792,
+      165.672,
+      165.862
     ],
     "sp500": [
       100.0,
@@ -978,23 +987,26 @@
       103.028,
       101.839,
       100.51,
-      101.686
+      101.686,
+      104.93,
+      106.457,
+      107.155
     ]
   },
   "stats": {
     "buyhold": {
-      "indexLast": 141.68,
-      "retPct": 41.68
+      "indexLast": 151.99,
+      "retPct": 51.99
     },
     "active": {
-      "indexLast": 154.01,
-      "retPct": 54.01
+      "indexLast": 165.86,
+      "retPct": 65.86
     },
     "sp500": {
-      "indexLast": 101.69,
-      "retPct": 1.69
+      "indexLast": 107.15,
+      "retPct": 7.15
     },
-    "activeCashWeight": 0.0239
+    "activeCashWeight": 0.0222
   },
   "stocks": [
     {
@@ -1002,89 +1014,89 @@
       "name": "AMD",
       "layer": "Compute & chips",
       "currency": "USD",
-      "lastUSD": 454.45,
-      "ytdPct": 103.36,
-      "weightBuyhold": 0.0957,
-      "weightActive": 0.0672
+      "lastUSD": 504.94,
+      "ytdPct": 125.95,
+      "weightBuyhold": 0.0991,
+      "weightActive": 0.0694
     },
     {
       "ticker": "AVGO",
       "name": "Broadcom",
       "layer": "Compute & chips",
       "currency": "USD",
-      "lastUSD": 360.68,
-      "ytdPct": 4.33,
-      "weightBuyhold": 0.0491,
-      "weightActive": 0.0885
+      "lastUSD": 399.79,
+      "ytdPct": 15.85,
+      "weightBuyhold": 0.0508,
+      "weightActive": 0.0913
     },
     {
       "ticker": "MRVL",
       "name": "Marvell",
       "layer": "Compute & chips",
       "currency": "USD",
-      "lastUSD": 159.15,
-      "ytdPct": 78.34,
-      "weightBuyhold": 0.0839,
-      "weightActive": 0.0716
+      "lastUSD": 174.9,
+      "ytdPct": 95.99,
+      "weightBuyhold": 0.086,
+      "weightActive": 0.0731
     },
     {
       "ticker": "TSM",
       "name": "TSMC",
       "layer": "Manufacturing & equipment",
       "currency": "USD",
-      "lastUSD": 333.4,
-      "ytdPct": 5.46,
-      "weightBuyhold": 0.0496,
-      "weightActive": 0.0915
+      "lastUSD": 358.04,
+      "ytdPct": 13.26,
+      "weightBuyhold": 0.0497,
+      "weightActive": 0.0913
     },
     {
       "ticker": "ASML",
       "name": "ASML",
       "layer": "Manufacturing & equipment",
       "currency": "USD",
-      "lastUSD": 1329.46,
-      "ytdPct": 14.94,
-      "weightBuyhold": 0.0541,
-      "weightActive": 0.0581
+      "lastUSD": 1408.56,
+      "ytdPct": 21.78,
+      "weightBuyhold": 0.0534,
+      "weightActive": 0.0572
     },
     {
       "ticker": "AMAT",
       "name": "Applied Materials",
       "layer": "Manufacturing & equipment",
       "currency": "USD",
-      "lastUSD": 304.9,
-      "ytdPct": 13.98,
-      "weightBuyhold": 0.0536,
-      "weightActive": 0.0377
+      "lastUSD": 317.75,
+      "ytdPct": 18.78,
+      "weightBuyhold": 0.0521,
+      "weightActive": 0.0364
     },
     {
       "ticker": "MU",
       "name": "Micron",
       "layer": "Memory & storage",
       "currency": "USD",
-      "lastUSD": 801.79,
-      "ytdPct": 154.38,
-      "weightBuyhold": 0.1197,
-      "weightActive": 0.076
+      "lastUSD": 800.0,
+      "ytdPct": 153.82,
+      "weightBuyhold": 0.1113,
+      "weightActive": 0.0704
     },
     {
       "ticker": "000660.KS",
       "name": "SK Hynix",
       "layer": "Memory & storage",
       "currency": "KRW",
-      "lastUSD": 877.03,
-      "ytdPct": 91.06,
-      "weightBuyhold": 0.0899,
-      "weightActive": 0.0621
+      "lastUSD": 928.93,
+      "ytdPct": 102.37,
+      "weightBuyhold": 0.0888,
+      "weightActive": 0.061
     },
     {
       "ticker": "STX",
       "name": "Seagate",
       "layer": "Memory & storage",
       "currency": "USD",
-      "lastUSD": 567.56,
-      "ytdPct": 98.03,
-      "weightBuyhold": 0.0932,
+      "lastUSD": 611.68,
+      "ytdPct": 113.42,
+      "weightBuyhold": 0.0936,
       "weightActive": 0.0586
     },
     {
@@ -1092,39 +1104,39 @@
       "name": "Arista",
       "layer": "Networking & optics",
       "currency": "USD",
-      "lastUSD": 204.11,
-      "ytdPct": 52.78,
-      "weightBuyhold": 0.0719,
-      "weightActive": 0.0773
+      "lastUSD": 230.67,
+      "ytdPct": 72.66,
+      "weightBuyhold": 0.0757,
+      "weightActive": 0.0811
     },
     {
       "ticker": "COHR",
       "name": "Coherent",
       "layer": "Networking & optics",
       "currency": "USD",
-      "lastUSD": 258.98,
-      "ytdPct": 33.27,
-      "weightBuyhold": 0.0627,
-      "weightActive": 0.0581
+      "lastUSD": 284.54,
+      "ytdPct": 46.42,
+      "weightBuyhold": 0.0642,
+      "weightActive": 0.0593
     },
     {
       "ticker": "CRDO",
       "name": "Credo",
       "layer": "Networking & optics",
       "currency": "USD",
-      "lastUSD": 92.63,
-      "ytdPct": -35.32,
-      "weightBuyhold": 0.0304,
-      "weightActive": 0.0501
+      "lastUSD": 100.83,
+      "ytdPct": -29.6,
+      "weightBuyhold": 0.0309,
+      "weightActive": 0.0507
     },
     {
       "ticker": "VRT",
       "name": "Vertiv",
       "layer": "Power, cooling & data centres",
       "currency": "USD",
-      "lastUSD": 181.13,
-      "ytdPct": 3.27,
-      "weightBuyhold": 0.0486,
+      "lastUSD": 195.08,
+      "ytdPct": 11.22,
+      "weightBuyhold": 0.0488,
       "weightActive": 0.0603
     },
     {
@@ -1132,20 +1144,20 @@
       "name": "Constellation Energy",
       "layer": "Power, cooling & data centres",
       "currency": "USD",
-      "lastUSD": 252.0,
-      "ytdPct": -30.78,
-      "weightBuyhold": 0.0326,
-      "weightActive": 0.0587
+      "lastUSD": 280.73,
+      "ytdPct": -22.89,
+      "weightBuyhold": 0.0338,
+      "weightActive": 0.0607
     },
     {
       "ticker": "EQIX",
       "name": "Equinix",
       "layer": "Power, cooling & data centres",
       "currency": "USD",
-      "lastUSD": 1034.4,
-      "ytdPct": 38.13,
-      "weightBuyhold": 0.065,
-      "weightActive": 0.0602
+      "lastUSD": 1055.02,
+      "ytdPct": 40.88,
+      "weightBuyhold": 0.0618,
+      "weightActive": 0.057
     }
   ],
   "decisions": [
