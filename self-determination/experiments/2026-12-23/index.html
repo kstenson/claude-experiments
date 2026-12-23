@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Give Back the Corner — Experiment 147</title>
+<meta name="description" content="Summed-area tables (Crow, 1984): add up any box of a picture, however large, by reading four numbers. Then use it to put a snowy street in and out of focus." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.7rem; margin: 10px 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.95rem; line-height: 1.55; color: #c7c7d6; margin-top: 10px; max-width: 68ch; }
+
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; align-items: start; }
+  .side { display: grid; gap: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .chips button {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .chips button:hover { border-color: rgba(124,124,255,0.7); }
+  .chips button[aria-pressed="true"] { background: rgba(124,124,255,0.26); border-color: #7c7cff; }
+  .chips button.go { background: #7c7cff; border-color: #7c7cff; color: #08081a; font-weight: 650; min-width: 142px; }
+  .chips .name { font-size: 0.82rem; color: #9a9ab0; margin-right: 2px; }
+
+  #stage {
+    display: block; width: 100%; aspect-ratio: 3 / 2;
+    border-radius: 14px; background: #0c0c16;
+    touch-action: none; cursor: crosshair;
+  }
+
+  .sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sum div {
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 8px 12px;
+    font-size: 0.78rem; color: #9a9ab0; min-width: 0;
+  }
+  .sum b { display: block; font-size: 1.05rem; color: #e9e9f0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sum .plus { border-color: rgba(124,124,255,0.6); }
+  .sum .minus { border-color: rgba(255,124,195,0.6); }
+  .sum .off { opacity: 0.35; }
+  .sum .total { grid-column: 1 / -1; background: rgba(255,255,255,0.05); display: flex; align-items: center; gap: 12px; }
+  #swatch { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); flex: none; }
+
+  .status { font-size: 0.95rem; line-height: 1.5; min-height: 9em; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; }
+  .row label { display: flex; gap: 10px; align-items: center; font-size: 0.82rem; color: #9a9ab0; }
+  .row output { color: #e9e9f0; font-variant-numeric: tabular-nums; min-width: 2ch; }
+  input[type="range"] { accent-color: #7c7cff; width: 150px; }
+  [hidden] { display: none !important; }
+
+  .story-btn {
+    width: 100%;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 10, 0.82);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  .story.open { opacity: 1; visibility: visible; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 38px 40px;
+  }
+  .story-card .kicker { font-size: 0.82rem; color: #9a9ab0; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 1rem; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 12px;
+    background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; cursor: pointer;
+  }
+
+  @media (max-width: 800px) {
+    .work { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+    .side { gap: 13px; }
+    .page { padding: 16px; gap: 13px; }
+    .status { min-height: 6em; }
+    .story-card { padding: 28px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .story { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Give Back the Corner</h1>
+    <p class="sub">Experiment № 147 · December 23, 2026</p>
+    <p class="lede">Keep one running total for every pixel: the light in everything above it and to its left. Then any box in the picture, tiny or huge, adds up from just four of those totals.</p>
+  </header>
+
+  <div class="chips" id="modeChips" role="group" aria-label="What to look at">
+    <button data-m="box" aria-pressed="true">Add up a box</button>
+    <button data-m="focus" aria-pressed="false">Change the focus</button>
+    <button data-m="table" aria-pressed="false">See the table</button>
+  </div>
+
+  <div class="work">
+  <canvas id="stage" tabindex="0" role="application" aria-label="A snowy street at night" aria-describedby="status"></canvas>
+
+  <div class="side">
+  <div class="sum" id="sum">
+    <div id="tD" class="plus">+ D<b></b></div>
+    <div id="tB" class="minus">− B<b></b></div>
+    <div id="tC" class="minus">− C<b></b></div>
+    <div id="tA" class="plus">+ A<b></b></div>
+    <div id="tT" class="total"><span id="swatch"></span><span><span id="totalName"></span><b></b></span></div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div class="row">
+    <div class="chips">
+      <button class="go" id="play"></button>
+      <button id="step">Next step</button>
+      <button id="fresh">New street</button>
+    </div>
+    <label id="blurCtl">Blur <input type="range" id="blur" min="0" max="60" value="34" /><output id="blurOut"></output></label>
+    <div class="chips" id="passChips" role="group" aria-label="How many times to blur">
+      <span class="name">Averaged</span>
+      <button data-p="1">Once</button>
+      <button data-p="2">Twice</button>
+      <button data-p="3">Three times</button>
+    </div>
+  </div>
+  </div>
+  </div>
+  <p class="sub" id="hint"></p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 147 · The story</p>
+    <h2 id="storyTitle">Give Back the Corner</h2>
+
+    <h3>Why I picked it</h3>
+    <p>Frank Crow published summed-area tables in 1984, to stop textures shimmering when they're squeezed small on screen. In 2001 Paul Viola and Michael Jones used the same table, calling it an integral image, to find faces in video as it played. Their detector compares the light in neighbouring boxes, thousands upon thousands of them, which only works if a box costs almost nothing.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>The third step. You take away everything above the box, then everything to its left, and the corner block has been taken away twice. So you give it back once. It's a tiny act of bookkeeping, and the whole method rests on it.</p>
+    <p>Then there's the focus. Each pixel on this street becomes the average of a square around it, and the square grows with distance from where you're looking. Normally big blurs are slow and small ones quick. Here they all cost the same. Average once and the lamps turn into squares, which gives the trick away. Average three times and they soften into something close to round.</p>
+
+    <h3>Something you might take away</h3>
+    <p>You may do this already. To see what you spent in March, you don't have to add up March. You can subtract one running total from another. If you'll be asked many questions about the same pile of numbers, add it up once, in order, and keep every total along the way.</p>
+    <p>The price is that the past has to hold still. Change one pixel in the top-left corner and every total in the table is wrong.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  const story = document.getElementById('story');
+  const openBtn = document.getElementById('openStory');
+  const closeBtn = document.getElementById('closeStory');
+  const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); openBtn.focus(); } };
+  openBtn.addEventListener('click', () => { story.classList.add('open'); closeBtn.focus(); });
+  closeBtn.addEventListener('click', closeStory);
+  story.addEventListener('click', (e) => { if (e.target === story) closeStory(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStory(); });
+
+  (() => {
+    /* CORE-START */
+    // table[y * (w + 1) + x] is the sum of every value above row y and left of column x.
+    // The extra row and column of zeros mean boxes at the edge need no special case.
+    // Totals wrap at 2^32. That is harmless: a box comes out right as long as its own
+    // sum fits, because the subtraction wraps back by the same amount.
+    function buildTable(values, w, h, table = new Uint32Array((w + 1) * (h + 1))) {
+      const W = w + 1;
+      for (let y = 0; y < h; y++) {
+        let run = 0;                       // this row so far
+        for (let x = 0; x < w; x++) {
+          run += values[y * w + x];
+          table[(y + 1) * W + x + 1] = table[y * W + x + 1] + run;
+        }
+      }
+      return table;
+    }
+
+    // The four reads, in the order they're explained. x and y pick a side of the box.
+    const TERMS = [
+      { name: 'D', sign: 1, x: 1, y: 1 },
+      { name: 'B', sign: -1, x: 1, y: 0 },
+      { name: 'C', sign: -1, x: 0, y: 1 },
+      { name: 'A', sign: 1, x: 0, y: 0 },
+    ];
+    // Boxes are half open: x0 ≤ x < x1, y0 ≤ y < y1.
+    const corner = (table, w, box, t) => table[(t.y ? box.y1 : box.y0) * (w + 1) + (t.x ? box.x1 : box.x0)];
+    const boxSum = (table, w, box) => TERMS.reduce((s, t) => s + t.sign * corner(table, w, box, t), 0) >>> 0;
+
+    // How many times a part of the picture is counted after the first `n` reads.
+    // Parts: 'A' the corner block, 'B' above the box, 'C' left of it, 'D' the box itself.
+    function timesCounted(part, n) {
+      const right = part === 'B' || part === 'D', below = part === 'C' || part === 'D';
+      return TERMS.slice(0, n).reduce((s, t) => s + ((t.x || !right) && (t.y || !below) ? t.sign : 0), 0);
+    }
+
+    // One blur: each value becomes the mean of the square of its own radius, clipped to the picture.
+    function blurPass(table, w, h, radius, out) {
+      const W = w + 1;
+      for (let y = 0, i = 0; y < h; y++) {
+        for (let x = 0; x < w; x++, i++) {
+          const r = radius[i];
+          const x0 = x > r ? x - r : 0, x1 = x + r < w ? x + r + 1 : w;
+          const top = (y > r ? y - r : 0), bottom = (y + r < h ? y + r + 1 : h);
+          const a = top * W, c = bottom * W, n = (x1 - x0) * (bottom - top);
+          out[i] = (((table[c + x1] - table[a + x1] - table[c + x0] + table[a + x0]) >>> 0) + (n >> 1)) / n;
+        }
+      }
+      return out;
+    }
+    // A square of radius r spreads light with variance r(r + 1)/3 each way, and variances add
+    // when blurs are repeated. So this is the radius that, used `passes` times, spreads like r.
+    const passRadius = (r, passes) => Math.round((Math.sqrt(1 + 4 * r * (r + 1) / passes) - 1) / 2);
+    /* CORE-END */
+
+    const $ = (id) => document.getElementById(id);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stage = $('stage');
+    const PW = 720, PH = 480, N = PW * PH, HORIZON = 285, FLOOR = PH - HORIZON;
+    const num = (v) => Math.round(v).toLocaleString('en-GB');
+
+    const board = () => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; return c; };
+    const picture = board(), shown = board();        // the street, and whatever is made from it
+    const pg = picture.getContext('2d', { willReadFrequently: true }), sg = shown.getContext('2d');
+    const frameData = sg.createImageData(PW, PH);
+
+    // ---- The street ----
+    // Depth is stored as nearness: 1 / distance, from 0 (the sky) to 1 (the front of the frame).
+    // Lens blur grows in proportion to the difference in nearness, and on flat ground
+    // nearness is proportional to how far below the horizon a point is drawn.
+    const near = new Float32Array(N);
+    function randomFrom(seed) {
+      return () => {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function paintStreet(seed) {
+      const rnd = randomFrom(seed), span = (a, b) => a + (b - a) * rnd(), pick = (l) => l[Math.floor(rnd() * l.length)];
+      const cel = board(), g = cel.getContext('2d', { willReadFrequently: true });
+      const ground = (d) => HORIZON + FLOOR * d;
+      const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
+      // Paint one thing on its own sheet, lay it on the picture, and note how near it is.
+      const lay = (d, paint) => {
+        g.clearRect(0, 0, PW, PH); g.save(); paint(); g.restore();
+        pg.drawImage(cel, 0, 0);
+        const px = g.getImageData(0, 0, PW, PH).data;
+        for (let i = 0; i < N; i++) if (px[i * 4 + 3] > 110) near[i] = d;
+      };
+      const disc = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
+      const poly = (c, ...p) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = c; g.fill(); };
+      const WARM = ['#ffd27a', '#ffbe5c', '#ffe0a0', '#ffc98a'];
+
+      near.fill(0);
+      const sky = pg.createLinearGradient(0, 0, 0, HORIZON);
+      sky.addColorStop(0, '#0b0d2a'); sky.addColorStop(0.6, '#2a2558'); sky.addColorStop(1, '#6b4274');
+      pg.fillStyle = sky; pg.fillRect(0, 0, PW, PH);
+      lay(0, () => {
+        for (let i = 0; i < 90; i++) { g.globalAlpha = span(0.3, 1); disc(span(0, PW), span(0, 215), span(0.5, 1.3), '#dfe4ff'); }
+        g.globalAlpha = 1;
+      });
+      lay(0, () => { disc(span(90, 330), span(75, 115), 21, '#fff3d6'); });
+      for (let k = 0; k < 2; k++) lay(0.02 + k * 0.03, () => {
+        const a = span(0, 6), b = span(0, 6), base = HORIZON - 34 + k * 20;
+        g.beginPath(); g.moveTo(0, PH);
+        for (let x = 0; x <= PW; x += 6) g.lineTo(x, base - (24 - k * 9) * Math.sin(x / 105 + a) - 9 * Math.sin(x / 41 + b));
+        g.lineTo(PW, PH); g.closePath(); g.fillStyle = k ? '#39406f' : '#2d2f5e'; g.fill();
+      });
+      lay(0.06, () => { for (let i = 0; i < 26; i++) disc(span(10, PW - 10), HORIZON - span(1, 13), 1.5, pick(WARM)); });
+
+      // snow, a row at a time, so its nearness runs smoothly from far to near
+      for (let y = HORIZON; y < PH; y++) {
+        const d = (y + 0.5 - HORIZON) / FLOOR;
+        pg.fillStyle = mix([72, 78, 132], [150, 164, 208], Math.pow(d, 0.7)); pg.fillRect(0, y, PW, 1);
+        near.fill(d, y * PW, (y + 1) * PW);
+      }
+      // a trodden path winding off to the horizon
+      const wind = span(-0.6, 0.6);
+      const middle = (d) => PW * 0.5 + 130 * Math.sin(d * 3 + wind * 3) * d;
+      pg.beginPath();
+      for (let d = 0.03; d <= 1.02; d += 0.03) pg.lineTo(middle(d) - 88 * d, ground(d));
+      for (let d = 1.02; d >= 0.03; d -= 0.03) pg.lineTo(middle(d) + 88 * d, ground(d));
+      pg.fillStyle = 'rgba(70,72,124,0.42)'; pg.fill();
+
+      const house = (x, d) => lay(d, () => {
+        const w = 290 * d * span(0.9, 1.2), h = 190 * d * span(0.9, 1.25), roof = 150 * d, y = ground(d);
+        poly('#2a2340', [x + w * 0.24, y - h - roof * 0.2], [x + w * 0.24, y - h - roof * 1.05], [x + w * 0.35, y - h - roof * 1.05], [x + w * 0.35, y - h - roof * 0.2]);
+        poly('#dfe6ff', [x + w * 0.22, y - h - roof * 1.03], [x + w * 0.37, y - h - roof * 1.03], [x + w * 0.37, y - h - roof * 1.14], [x + w * 0.22, y - h - roof * 1.14]);
+        g.fillStyle = pick(['#3b2b4e', '#4a2c46', '#2c3358', '#46324a']); g.fillRect(x - w / 2, y - h, w, h);
+        poly('#b9c4ee', [x - w * 0.58, y - h + 4 * d], [x, y - h - roof], [x + w * 0.58, y - h + 4 * d]);
+        poly('#8f9bd0', [x, y - h - roof], [x + w * 0.58, y - h + 4 * d], [x + w * 0.2, y - h + 4 * d]);
+        const cols = pick([2, 3]), ww = w * 0.17, wh = h * 0.27;
+        for (let r = 0; r < 2; r++) for (let c = 0; c < cols; c++) {
+          const cx = x + w * ((c + 1) / (cols + 1) - 0.5) * 1.1, top = y - h * (r ? 0.44 : 0.88);
+          g.fillStyle = rnd() < 0.78 ? pick(WARM) : '#1c1a33'; g.fillRect(cx - ww / 2, top, ww, wh);
+          g.fillStyle = '#2a2140'; g.fillRect(cx - 2 * d, top, 4 * d, wh); g.fillRect(cx - ww / 2, top + wh * 0.45, ww, 4 * d);
+        }
+      });
+      const tree = (x, d, lights) => {
+        const h = 350 * d * span(0.85, 1.15), y = ground(d);
+        lay(d, () => {
+          g.fillStyle = '#2a1f35'; g.fillRect(x - h * 0.03, y - h * 0.14, h * 0.06, h * 0.14);
+          for (let k = 0; k < 4; k++) {
+            const b = y - h * (0.1 + k * 0.2), w = h * (0.29 - k * 0.055), t = h * 0.35;
+            poly(k % 2 ? '#1f4a50' : '#1a4048', [x - w, b], [x, b - t], [x + w, b]);
+            poly('#c3cff2', [x, b - t], [x - w * 0.5, b - t * 0.5], [x - w * 0.2, b - t * 0.56], [x, b - t * 0.46], [x + w * 0.24, b - t * 0.58], [x + w * 0.5, b - t * 0.5]);
+          }
+        });
+        if (lights) lay(d, () => {
+          for (let i = 0; i < 26; i++) {
+            const k = span(0.13, 0.86), w = h * 0.24 * (0.92 - k);
+            disc(x + span(-w, w), y - h * k, Math.max(1.3, 5 * d), pick(['#ffcf5e', '#ff7f6b', '#8fe0ff', '#ff9bd2']));
+          }
+          disc(x, y - h * 0.97, 8 * d, '#ffe9a0');
+        });
+      };
+      const lamp = (x, d) => lay(d, () => {
+        const h = 285 * d, y = ground(d), s = 26 * d;
+        g.fillStyle = '#15142a'; g.fillRect(x - 3.5 * d, y - h, 7 * d, h); g.fillRect(x - 10 * d, y - 12 * d, 20 * d, 12 * d);
+        poly('#15142a', [x - s * 0.7, y - h], [x - s, y - h - s * 2.1], [x + s, y - h - s * 2.1], [x + s * 0.7, y - h]);
+        poly('#ffd98a', [x - s * 0.5, y - h - s * 0.2], [x - s * 0.76, y - h - s * 1.9], [x + s * 0.76, y - h - s * 1.9], [x + s * 0.5, y - h - s * 0.2]);
+        poly('#e3eaff', [x - s * 1.25, y - h - s * 2.05], [x, y - h - s * 2.9], [x + s * 1.25, y - h - s * 2.05]);
+      });
+      const snowman = (x, d) => lay(d, () => {
+        const y = ground(d), s = d * 34;
+        disc(x, y - s, s * 1.15, '#c6d1f4'); disc(x, y - s * 2.6, s * 0.86, '#d3dcf9'); disc(x, y - s * 3.85, s * 0.62, '#dfe6ff');
+        g.fillStyle = '#e0507a'; g.fillRect(x - s * 0.62, y - s * 3.4, s * 1.24, s * 0.28); g.fillRect(x + s * 0.2, y - s * 3.3, s * 0.28, s * 0.95);
+        g.fillStyle = '#15142a'; g.fillRect(x - s * 0.72, y - s * 4.42, s * 1.44, s * 0.16); g.fillRect(x - s * 0.46, y - s * 5.1, s * 0.92, s * 0.72);
+        disc(x - s * 0.22, y - s * 3.95, s * 0.08, '#15142a'); disc(x + s * 0.22, y - s * 3.95, s * 0.08, '#15142a');
+        poly('#ff9a4a', [x - s * 0.05, y - s * 3.86], [x + s * 0.6, y - s * 3.7], [x - s * 0.05, y - s * 3.66]);
+      });
+
+      // Everything standing on the snow, farthest first.
+      const things = [];
+      const add = (d, paint) => things.push({ d, paint });
+      const side = rnd() < 0.5 ? -1 : 1;
+      for (const s of [-1, 1]) {
+        for (const d of [0.13, 0.2, 0.32]) {
+          const dd = d * span(0.92, 1.08), x = middle(dd) + s * (170 + 260 * dd) * span(0.85, 1.15) * (0.45 + dd * 1.6);
+          add(dd, () => house(x, dd));
+        }
+        for (let i = 0; i < 4; i++) {
+          const d = span(0.1, 0.3), x = middle(d) + s * span(60, 330);
+          add(d, () => tree(x, d, false));
+        }
+        for (const d of [0.16, 0.27, 0.44]) add(d, () => lamp(middle(d) + s * 125 * d + s * 8, d));
+      }
+      add(0.52, () => tree(PW / 2 + side * span(215, 250), 0.52, true));
+      add(0.66, () => snowman(PW / 2 - side * span(150, 190), 0.66));
+      add(0.92, () => lamp(PW / 2 + side * span(292, 312), 0.92));
+      things.sort((a, b) => a.d - b.d).forEach((t) => t.paint());
+
+      // falling snow at every distance, then a string of bulbs close to the lens
+      // (flakes keep the nearness of whatever is behind them, or each would leave a dark speck in the blur)
+      for (const d of [0.25, 0.5, 0.75]) { pg.save(); for (let i = 0; i < 48; i++) { pg.beginPath(); pg.arc(span(0, PW), span(0, PH), 0.8 + 1.8 * d, 0, Math.PI * 2); pg.fillStyle = '#e6ecff'; pg.fill(); } pg.restore(); }
+      lay(1, () => {
+        const sag = span(34, 54), wire = (x) => 14 + sag * (1 - Math.pow((x % 360) / 180 - 1, 2));
+        g.strokeStyle = '#15142a'; g.lineWidth = 2.5; g.beginPath();
+        for (let x = 0; x <= PW; x += 6) g.lineTo(x, wire(x));
+        g.stroke();
+        for (let x = 24; x < PW; x += 48) {
+          g.fillStyle = '#15142a'; g.fillRect(x - 3, wire(x) - 1, 6, 8);
+          disc(x, wire(x) + 13, 7.5, pick(['#ffd27a', '#ff8f7a', '#8fe0ff', '#ffa3d6']));
+        }
+      });
+    }
+
+    // ---- Tables ----
+    const light = new Uint8Array(N), channel = [0, 1, 2].map(() => new Uint8Array(N));
+    let lightTable, colourTables;
+    // For blurring, light is measured as light rather than as screen values, and lamps are
+    // allowed to be brighter than white, as they are to a camera. White is WHITE here.
+    const WHITE = 8192;
+    const scene = [0, 1, 2].map(() => new Uint16Array(N));
+    let sceneTables;
+    const work = scene.map(() => new Uint16Array(N)), workTables = scene.map(() => new Uint32Array((PW + 1) * (PH + 1)));
+    const radii = new Uint8Array(N), ease = new Uint8Array(N).fill(12);
+    const spread = new Uint16Array(N), eased = new Uint16Array(N), spreadTable = new Uint32Array((PW + 1) * (PH + 1));
+    const toLinear = Float32Array.from({ length: 256 }, (_, v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    const toScreen = Uint8Array.from({ length: WHITE + 1 }, (_, v) => { const s = v / WHITE; return Math.round(255 * (s <= 0.0031308 ? s * 12.92 : 1.055 * s ** (1 / 2.4) - 0.055)); });
+
+    function newStreet(seed) {
+      paintStreet(seed);
+      const px = pg.getImageData(0, 0, PW, PH).data;
+      for (let i = 0; i < N; i++) {
+        const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+        channel[0][i] = r; channel[1][i] = g; channel[2][i] = b;
+        light[i] = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+        const lr = toLinear[r], lg = toLinear[g], lb = toLinear[b];
+        const glow = Math.min(1, Math.max(0, (lr - 0.8) / 0.2)) * (lb < 0.75 ? 1 : 0);
+        const k = WHITE * (1 + 6 * glow);
+        scene[0][i] = lr * k; scene[1][i] = lg * k; scene[2][i] = lb * k;
+      }
+      lightTable = buildTable(light, PW, PH);
+      colourTables = channel.map((c) => buildTable(c, PW, PH));
+      sceneTables = scene.map((c) => buildTable(c, PW, PH));
+      drawTable();
+    }
+
+    // ---- State ----
+    let mode = 'box';
+    let box = null, step = 4;
+    let focus = { x: 0, y: 0 }, focusNear = 0.5, passes = 3, strength = 34, meanArea = 1;
+    let probe = { x: Math.round(PW * 0.66), y: Math.round(PH * 0.62) }, built = PH;
+    let hover = null, motion = null, frame = 0, last = 0, blurStale = true;
+
+    function refocus() {
+      blurStale = false;
+      for (let i = 0; i < N; i++) spread[i] = 16 * Math.min(60, strength * Math.abs(near[i] - focusNear) * 1.6);
+      // Ease the jumps in blur size between things that are both out of focus, or their outlines
+      // would show through. That's an average over squares too, so the same trick does it.
+      buildTable(spread, PW, PH, spreadTable);
+      blurPass(spreadTable, PW, PH, ease, eased);
+      let area = 0;
+      for (let i = 0; i < N; i++) {
+        const keep = Math.min(1, spread[i] / 80);     // whatever is in focus stays exactly sharp
+        const p = radii[i] = passRadius((spread[i] + (eased[i] - spread[i]) * keep) / 16, passes);
+        area += (2 * p + 1) ** 2;
+      }
+      meanArea = area / N;
+      let tables = sceneTables;
+      for (let p = 0; p < passes; p++) {
+        for (let c = 0; c < 3; c++) blurPass(tables[c], PW, PH, radii, work[c]);
+        if (p < passes - 1) { work.forEach((v, c) => buildTable(v, PW, PH, workTables[c])); tables = workTables; }
+      }
+      const out = frameData.data, [R, G, B] = work;
+      for (let i = 0; i < N; i++) {
+        const r = R[i], g = G[i], b = B[i], top = Math.max(r, g, b), k = top > WHITE ? WHITE / top : 1;
+        out[i * 4] = toScreen[(r * k) | 0]; out[i * 4 + 1] = toScreen[(g * k) | 0]; out[i * 4 + 2] = toScreen[(b * k) | 0]; out[i * 4 + 3] = 255;
+      }
+      sg.putImageData(frameData, 0, 0);
+    }
+
+    const tablePicture = board();
+    function drawTable() {
+      const tg = tablePicture.getContext('2d'), img = tg.createImageData(PW, PH), max = lightTable[lightTable.length - 1];
+      const stops = [[10, 10, 24], [60, 52, 150], [124, 124, 255], [255, 124, 195], [255, 226, 190]];
+      for (let y = 0, i = 0; y < PH; y++) for (let x = 0; x < PW; x++, i++) {
+        const t = Math.sqrt(lightTable[(y + 1) * (PW + 1) + x + 1] / max), level = t * 32;
+        const s = Math.min(3.999, t * 4), k = Math.floor(s), f = s - k, shade = 0.72 + 0.28 * (level - Math.floor(level));
+        for (let c = 0; c < 3; c++) img.data[i * 4 + c] = (stops[k][c] + (stops[k + 1][c] - stops[k][c]) * f) * shade;
+        img.data[i * 4 + 3] = 255;
+      }
+      tg.putImageData(img, 0, 0);
+    }
+
+    // ---- Drawing ----
+    function render() {
+      const dpr = window.devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight;
+      if (!w) return;
+      if (stage.width !== Math.round(w * dpr) || stage.height !== Math.round(h * dpr)) { stage.width = Math.round(w * dpr); stage.height = Math.round(h * dpr); }
+      const g = stage.getContext('2d'), k = w / PW;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.imageSmoothingQuality = 'high';
+      if (mode === 'focus') {
+        if (blurStale) refocus();
+        g.drawImage(shown, 0, 0, w, h);
+        drawFocus(g, k);
+      } else {
+        g.drawImage(picture, 0, 0, w, h);
+        if (mode === 'box') drawBox(g, k); else drawProbe(g, k, w);
+      }
+      say();
+    }
+
+    function tag(g, x, y, letter, colour, w, h) {
+      g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fillStyle = colour; g.fill();
+      g.strokeStyle = '#08081a'; g.lineWidth = 1.5; g.stroke();
+      const tx = Math.min(w - 13, Math.max(13, x + 14)), ty = Math.min(h - 13, Math.max(13, y - 14));
+      g.beginPath(); g.arc(tx, ty, 10, 0, Math.PI * 2); g.fillStyle = colour; g.fill();
+      g.fillStyle = '#08081a'; g.font = '700 12px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(letter, tx, ty + 0.5);
+    }
+    function drawBox(g, k) {
+      const dpr = window.devicePixelRatio || 1, w = PW * k, h = PH * k;
+      const [x0, y0, x1, y1] = [box.x0, box.y0, box.x1, box.y1].map((v) => Math.round(v * k * dpr) / dpr);  // no seams
+      const parts = { A: [0, 0, x0, y0], B: [x0, 0, x1, y0], C: [0, y0, x0, y1], D: [x0, y0, x1, y1] };
+      g.fillStyle = 'rgba(5,5,14,0.62)';
+      g.fillRect(x1, 0, w - x1, h); g.fillRect(0, y1, x1, h - y1);
+      for (const [name, [a, b, c, d]] of Object.entries(parts)) {
+        const n = timesCounted(name, step), r = [a, b, (c - a), (d - b)];
+        if (r[2] <= 0 || r[3] <= 0) continue;
+        if (n === 1) { if (step < 4) { g.fillStyle = 'rgba(124,124,255,0.24)'; g.fillRect(...r); } continue; }
+        g.fillStyle = n < 0 ? 'rgba(255,90,175,0.62)' : 'rgba(5,5,14,0.62)'; g.fillRect(...r);
+        if (n < 0 && r[2] > 96 && r[3] > 24) {
+          g.fillStyle = '#fff'; g.font = '600 13px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('gone twice', r[0] + r[2] / 2, r[1] + r[3] / 2);
+        }
+      }
+      // the block belonging to the read being made
+      if (step >= 1 && step < 4) {
+        const t = TERMS[step - 1];
+        g.strokeStyle = t.sign > 0 ? '#a9a9ff' : '#ff7cc3'; g.lineWidth = 2; g.setLineDash([6, 5]);
+        g.strokeRect(1, 1, (t.x ? x1 : x0) - 1, (t.y ? y1 : y0) - 1); g.setLineDash([]);
+      }
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(x0, y0, (x1 - x0), (y1 - y0));
+      TERMS.slice(0, step).forEach((t) => tag(g, (t.x ? x1 : x0), (t.y ? y1 : y0), t.name, t.sign > 0 ? '#a9a9ff' : '#ff7cc3', w, h));
+    }
+    function drawFocus(g, k) {
+      const p = hover || (motion ? null : focus);
+      if (!p) return;
+      const r = radii[p.y * PW + p.x], x0 = Math.max(0, p.x - r), y0 = Math.max(0, p.y - r), x1 = Math.min(PW, p.x + r + 1), y1 = Math.min(PH, p.y + r + 1);
+      g.lineWidth = 3.5; g.strokeStyle = 'rgba(5,5,14,0.6)'; g.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+      g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+      for (const [x, y, c] of [[x0, y0, '#a9a9ff'], [x1, y0, '#ff7cc3'], [x0, y1, '#ff7cc3'], [x1, y1, '#a9a9ff']]) { g.beginPath(); g.arc(x * k, y * k, 3.2, 0, 7); g.fillStyle = c; g.fill(); }
+    }
+    function drawProbe(g, k, w) {
+      const rows = Math.floor(built);
+      if (rows > 0) g.drawImage(tablePicture, 0, 0, PW, rows, 0, 0, w, rows * k);
+      if (rows < PH) { g.fillStyle = '#fff'; g.fillRect(0, rows * k - 1, w, 2); return; }
+      // the picture shows through in the block this total covers
+      const x = probe.x * k, y = probe.y * k;
+      g.save(); g.beginPath(); g.rect(0, 0, x, y); g.clip(); g.drawImage(picture, 0, 0, w, PH * k); g.restore();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(0, 0, x, y);
+      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#08081a'; g.stroke();
+    }
+
+    // ---- Words ----
+    const put = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
+    function say() {
+      let text, hint;
+      $('sum').hidden = mode !== 'box';
+      $('blurCtl').hidden = $('passChips').hidden = mode !== 'focus';
+      $('step').hidden = mode !== 'box';
+      if (mode === 'box') {
+        const n = (box.x1 - box.x0) * (box.y1 - box.y0), total = boxSum(lightTable, PW, box);
+        TERMS.forEach((t, i) => { const el = $('t' + t.name); el.lastElementChild.textContent = num(corner(lightTable, PW, box, t)); el.classList.toggle('off', i >= step); });
+        const running = TERMS.slice(0, step).reduce((s, t) => s + t.sign * corner(lightTable, PW, box, t), 0);
+        put('totalName', step < 4 ? '= so far' : '= light in the box');
+        $('tT').querySelector('b').textContent = num(running).replace('-', '−');
+        $('swatch').style.background = step < 4 ? 'transparent' : `rgb(${colourTables.map((t) => Math.round(boxSum(t, PW, box) / n)).join()})`;
+        text = [
+          '',
+          'D is the total for everything above and to the left of the box’s bottom-right corner. That’s far too much.',
+          'Take away B, which covers everything above the box.',
+          box.x0 && box.y0 ? 'Take away C, which covers everything to its left. But the pink corner was in both, so it has now gone twice.' : 'Take away C, which covers everything to its left. This box touches the edge, so there’s no corner to go twice.',
+          `Give the corner back once, and only the box is left. Its ${num(n)} pixels took four reads. Their average brightness is ${num(total / n)} out of 255, and the swatch is their average colour.`,
+        ][step];
+        hint = 'Drag to draw a box. Drag inside it to move it, or drag a corner to stretch it. Arrow keys move it, and Shift with arrows resizes it.';
+        put('play', motion ? 'Pause' : step < 4 ? 'Carry on' : 'Show the steps');
+      } else if (mode === 'focus') {
+        const reads = 4 * passes;
+        if (hover || !motion) {
+          const p = hover || focus, side = 2 * radii[p.y * PW + p.x] + 1;
+          text = side === 1 ? 'This pixel is in focus, so its square is a single pixel. ' : `This pixel averages a ${side} × ${side} square${passes > 1 ? ', ' + (passes === 2 ? 'twice' : 'three times') + ' over' : ''}. `;
+        } else text = 'Every pixel averages a square, and the square grows as the focus moves away. ';
+        text += `Each one takes ${reads} table reads per colour, however big the square.` + (meanArea * passes > reads ? ` Adding the squares up directly would take about ${num(meanArea * passes)} on average.` : '');
+        hint = 'Tap anything to focus on it. The outline is the square being averaged under your pointer. Left and right arrows pull the focus nearer or farther.';
+        put('play', motion ? 'Pause' : 'Sweep the focus');
+      } else {
+        const v = lightTable[probe.y * (PW + 1) + probe.x];
+        text = built < PH ? 'One pass, row by row. Each entry is the light so far along its own row, plus the entry directly above.'
+          : `The total stored here is ${num(v)}: all the light in the block above and to the left. Moving right or down can only add light, so the totals never shrink on the way.`;
+        hint = 'Drag to read any entry in the table, or use the arrow keys.';
+        put('play', motion ? 'Pause' : built < PH && built > 0 ? 'Carry on' : 'Build it');
+      }
+      // Announce once things settle, not on every frame of a drag or animation.
+      if (motion && mode !== 'box') $('status').setAttribute('aria-live', 'off'); else $('status').setAttribute('aria-live', 'polite');
+      put('status', text); put('hint', hint); put('blurOut', String(strength));
+      const press = (id, key, val) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === val)));
+      press('modeChips', 'm', mode); press('passChips', 'p', String(passes));
+    }
+
+    // ---- Motion ----
+    function tick(now) {
+      frame = 0;
+      if (!motion) return;
+      const dt = Math.min(60, now - last); last = now;
+      motion.run(dt);
+      render();
+      if (motion) frame = requestAnimationFrame(tick);
+    }
+    function start(run) { motion = { run }; last = performance.now(); if (!frame) frame = requestAnimationFrame(tick); }
+    const stop = () => { motion = null; };
+    const STEP_MS = 2600;
+    function playSteps() {
+      let wait = 0;
+      step = step % 4 + 1;                         // from the top, or on from where it was paused
+      start((dt) => { wait += dt; if (wait > STEP_MS) { wait = 0; step++; if (step >= 4) stop(); } });
+    }
+    let phase = 0;
+    function pullFocus() {
+      phase = Math.acos(Math.min(1, Math.max(-1, 1 - 2 * focusNear)));
+      hover = null;
+      if (calm) { setFocus(focusNear < 0.5 ? 0.95 : 0.05); return; }
+      const end = phase + Math.PI * 2;             // there and back once, ending where it began
+      start((dt) => {
+        phase = Math.min(end, phase + dt / 1700);
+        focusNear = (1 - Math.cos(phase)) / 2; blurStale = true;
+        if (phase >= end) stop();
+      });
+    }
+    function setFocus(d) { focusNear = Math.min(1, Math.max(0, d)); blurStale = true; }
+    function build() {
+      if (calm) { built = PH; return; }
+      if (built >= PH) built = 0;
+      start((dt) => { built = Math.min(PH, built + PH * dt / 4200); if (built >= PH) stop(); });
+    }
+
+    // ---- Pointer and keys ----
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const spot = (e) => { const r = stage.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) / r.width * PW, 0, PW), y: clamp((e.clientY - r.top) / r.height * PH, 0, PH), k: PW / r.width }; };
+    const pixel = (p) => ({ x: Math.min(PW - 1, Math.floor(p.x)), y: Math.min(PH - 1, Math.floor(p.y)) });
+    // A box from two opposite corners, at least four pixels each way and inside the picture.
+    function boxFrom(ax, ay, bx, by) {
+      const fit = (a, b, max) => { let lo = Math.round(Math.min(a, b)), hi = Math.round(Math.max(a, b)); if (hi - lo < 4) { hi = Math.min(max, lo + 4); lo = hi - 4; } return [lo, hi]; };
+      const [x0, x1] = fit(ax, bx, PW), [y0, y1] = fit(ay, by, PH);
+      return { x0, y0, x1, y1 };
+    }
+    function moveBox(from, dx, dy) {
+      const w = from.x1 - from.x0, h = from.y1 - from.y0, x0 = clamp(Math.round(from.x0 + dx), 0, PW - w), y0 = clamp(Math.round(from.y0 + dy), 0, PH - h);
+      return { x0, y0, x1: x0 + w, y1: y0 + h };
+    }
+    function gripAt(p, touch) {
+      const reach = (touch ? 22 : 11) * p.k;
+      for (const t of TERMS) if (Math.hypot(p.x - (t.x ? box.x1 : box.x0), p.y - (t.y ? box.y1 : box.y0)) < reach) return t;
+      return p.x > box.x0 && p.x < box.x1 && p.y > box.y0 && p.y < box.y1 ? 'move' : null;
+    }
+    let grab = null;
+    function drag(p) {
+      if (mode === 'focus') { hover = null; focus = pixel(p); setFocus(near[focus.y * PW + focus.x]); }
+      else if (mode === 'table') { built = PH; probe = { x: Math.round(p.x), y: Math.round(p.y) }; }
+      else if (grab.grip === 'move') box = moveBox(grab.box, p.x - grab.x, p.y - grab.y);
+      else if (grab.moved) box = boxFrom(grab.ax, grab.ay, p.x, p.y);
+    }
+    stage.addEventListener('pointerdown', (e) => {
+      if (grab || e.button) return;
+      const p = spot(e);
+      grab = { id: e.pointerId, x: p.x, y: p.y, moved: false, box, ax: p.x, ay: p.y };
+      stage.setPointerCapture(e.pointerId);
+      stop();
+      if (mode === 'box') {
+        const grip = grab.grip = gripAt(p, e.pointerType !== 'mouse');
+        if (grip && grip !== 'move') { grab.ax = grip.x ? box.x0 : box.x1; grab.ay = grip.y ? box.y0 : box.y1; }
+        step = 4;
+      } else drag(p);
+      render();
+    });
+    stage.addEventListener('pointermove', (e) => {
+      const p = spot(e);
+      if (!grab) {
+        if (mode === 'box') { const t = gripAt(p, false); stage.style.cursor = !t ? 'crosshair' : t === 'move' ? 'move' : t.x === t.y ? 'nwse-resize' : 'nesw-resize'; }
+        else if (mode === 'focus' && !motion && e.pointerType === 'mouse') { hover = pixel(p); render(); }
+        return;
+      }
+      if (e.pointerId !== grab.id) return;
+      if (Math.hypot(p.x - grab.x, p.y - grab.y) > 4 * p.k) grab.moved = true;
+      if (!grab.moved) return;
+      drag(p); render();
+    });
+    for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, (e) => { if (grab && e.pointerId === grab.id) grab = null; });
+    stage.addEventListener('pointerleave', () => { if (hover) { hover = null; render(); } });
+    stage.addEventListener('keydown', (e) => {
+      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!dir) return;
+      e.preventDefault(); stop();
+      const [dx, dy] = dir.map((v) => v * 8);
+      if (mode === 'box') {
+        step = 4;
+        box = e.shiftKey ? { ...box, x1: clamp(box.x1 + dx, box.x0 + 4, PW), y1: clamp(box.y1 + dy, box.y0 + 4, PH) } : moveBox(box, dx, dy);
+      } else if (mode === 'table') { built = PH; probe = { x: clamp(probe.x + dx, 0, PW), y: clamp(probe.y + dy, 0, PH) }; }
+      else setFocus(focusNear + (dir[0] < 0 || dir[1] > 0 ? 0.04 : -0.04));
+      render();
+    });
+
+    // ---- Controls ----
+    const onChip = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { fn(b.dataset); render(); } });
+    $('play').addEventListener('click', () => {
+      if (motion) stop();
+      else if (mode === 'box') playSteps();
+      else if (mode === 'focus') pullFocus();
+      else build();
+      render();
+    });
+    $('step').addEventListener('click', () => { stop(); step = step % 4 + 1; render(); });
+    $('blur').addEventListener('input', (e) => { strength = +e.target.value; blurStale = true; render(); });
+    onChip('passChips', (d) => { passes = +d.p; blurStale = true; });
+    onChip('modeChips', (d) => {
+      if (d.m === mode) return;
+      stop(); mode = d.m; hover = null; stage.style.cursor = 'crosshair';
+      step = 4; built = PH;
+      if (mode === 'focus') blurStale = true;
+      if (mode === 'table') build();
+    });
+    function open(seed) {
+      newStreet(seed);
+      // start on the nearest thing with a face: the snowman stands at nearness 0.66
+      let best = -1;
+      for (let y = 0; y < PH && best < 0; y++) for (let x = 0; x < PW; x++) if (Math.abs(near[y * PW + x] - 0.66) < 1e-6) { best = y * PW + x; break; }
+      const sx = best % PW, sy = Math.floor(best / PW);
+      focus = { x: clamp(sx + 14, 0, PW - 1), y: clamp(sy + 30, 0, PH - 1) }; setFocus(0.66);
+      box = boxFrom(sx - 34, sy - 14, sx + 74, sy + 126);
+    }
+    $('fresh').addEventListener('click', () => { stop(); step = 4; built = PH; open(Math.floor(Math.random() * 2 ** 31)); render(); });
+
+    new ResizeObserver(render).observe(stage);
+    open(1984);
+    if (!calm) playSteps();
+    render();
+  })();
+</script>
+</body>
+</html>
