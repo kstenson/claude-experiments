@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Back to Rounds — Experiment 148</title>
+<meta name="description" content="Plain changes, the bell ringers' way through every possible order by swapping two neighbours at a time, woven into a wreath." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05050a;
+    color: #e9e9f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9ab0; text-decoration: none; }
+  .back:hover { color: #7c7cff; }
+  h1 { font-size: 1.7rem; margin: 10px 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 0.85rem; color: #9a9ab0; }
+  .lede { font-size: 0.95rem; line-height: 1.55; color: #c7c7d6; margin-top: 10px; max-width: 68ch; }
+
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; align-items: center; }
+  .side { display: grid; gap: 16px; min-width: 0; }
+  #wreath { display: block; width: 100%; max-width: min(100%, max(400px, 100vh - 280px)); aspect-ratio: 1; margin: 0 auto; touch-action: pan-y; cursor: pointer; }
+  #wreath.hand { cursor: default; }
+
+  .bells { position: relative; height: 118px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .bell {
+    position: absolute; top: 0; height: 112px; padding: 0;
+    background: none; border: 0; border-radius: 12px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  }
+  .bell svg { display: block; overflow: visible; }
+  .bell text { font-weight: 750; font-size: 15px; text-anchor: middle; fill: #0a0a14; }
+  .bell .arrow { font-size: 1.15rem; line-height: 26px; height: 26px; color: #6d6d84; }
+  .bells.hand { height: 94px; margin-bottom: 10px; }
+  .bells.hand .bell { height: 90px; }
+  .bells.hand .arrow { display: none; }
+  .bell.mover .arrow { color: #fff; font-weight: 800; }
+  .bell.dull svg { opacity: 0.35; }
+  .swaps { position: relative; height: 46px; }
+  .swaps button {
+    position: absolute; top: 0; width: 60px; height: 44px; margin-left: -30px;
+    background: rgba(124,124,255,0.26); border: 1px solid #7c7cff; border-radius: 10px;
+    font-size: 1.15rem; cursor: pointer;
+  }
+  .swaps button.rung { background: none; border: 1px dashed rgba(255,255,255,0.22); color: #77778c; }
+
+  .status { font-size: 0.95rem; line-height: 1.5; min-height: 4.5em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .chips button {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 8px 13px; font-size: 0.86rem; cursor: pointer;
+  }
+  .chips button:hover { border-color: rgba(124,124,255,0.7); }
+  .chips button[aria-pressed="true"] { background: rgba(124,124,255,0.26); border-color: #7c7cff; }
+  .chips button.go { background: #7c7cff; border-color: #7c7cff; color: #08081a; font-weight: 650; min-width: 104px; }
+  .chips button:disabled { opacity: 0.4; cursor: default; }
+  .chips .name { font-size: 0.82rem; color: #9a9ab0; min-width: 3.4em; }
+  label { display: flex; gap: 10px; align-items: center; font-size: 0.82rem; color: #9a9ab0; }
+  label span { min-width: 3.4em; }
+  input[type="range"] { accent-color: #7c7cff; flex: 1; min-width: 0; height: 24px; }
+
+  .story-btn {
+    width: 100%;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45);
+    color: #e9d8ff; border-radius: 11px; padding: 11px 14px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+  .story {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(5, 5, 10, 0.82);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .story-card {
+    max-width: 620px; max-height: 84vh; overflow-y: auto;
+    background-color: #13131d; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; padding: 38px 40px;
+  }
+  .story-card .kicker { font-size: 0.82rem; color: #9a9ab0; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .story-card h3 { font-size: 1rem; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close {
+    margin-top: 12px; background: rgba(124,124,255,0.16);
+    border: 1px solid rgba(124,124,255,0.4);
+    color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; cursor: pointer;
+  }
+
+  @media (max-width: 860px) {
+    .work { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .page { padding: 16px; gap: 13px; }
+    #wreath { max-width: min(100%, 62vh); }
+    .story-card { padding: 28px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .story { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Back to Rounds</h1>
+    <p class="sub">Experiment № 148 · December 24, 2026</p>
+    <p class="lede">A church bell is too heavy to hurry, so from one row to the next it can move only one place. Here is how ringers get through every possible order anyway, swapping two neighbours at a time and never repeating a row. Each bell is a ribbon, and the last row joins the first.</p>
+  </header>
+
+  <div class="chips" id="modes" role="group" aria-label="Who rings">
+    <button data-m="rule" aria-pressed="true">Follow the rule</button>
+    <button data-m="hand" aria-pressed="false">Ring it yourself</button>
+  </div>
+
+  <div class="work">
+    <canvas id="wreath" role="img" aria-label="A wreath of woven ribbons, one for each bell. Its place across the wreath is its place in the row."></canvas>
+
+    <div class="side">
+      <div>
+        <div class="bells" id="bells" role="group" aria-label="The current row. Press a bell to follow its ribbon."></div>
+        <div class="swaps" id="swaps" hidden></div>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+
+      <div class="chips" id="ruleBtns">
+        <button class="go" id="play"></button>
+        <button id="prev" aria-label="Back one row">←</button>
+        <button id="next" aria-label="Forward one row">→</button>
+        <button id="restart">Start over</button>
+      </div>
+      <div class="chips" id="handBtns" hidden>
+        <button id="undo">Undo</button>
+        <button id="check">Can I still finish?</button>
+        <button id="clear">Start over</button>
+      </div>
+
+      <div class="chips" id="counts" role="group" aria-label="Number of bells">
+        <span class="name">Bells</span>
+        <button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+      </div>
+      <label id="rowCtl"><span>Row</span><input type="range" id="scrub" min="0" step="1" /></label>
+      <label id="speedCtl"><span>Speed</span><input type="range" id="speed" min="0" max="100" /></label>
+      <div class="chips">
+        <span class="name">Sound</span>
+        <button id="sound" aria-pressed="false">Off</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="sub" id="hint"></p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 148 · The story</p>
+    <h2 id="storyTitle">Back to Rounds</h2>
+
+    <h3>Why I picked it</h3>
+    <p>It's Christmas Eve, so I wanted bells. English ringers call the plain order, lightest bell to heaviest, “rounds”. They start there, ring as many different orders as they can without a repeat, and finish there. By about 1621 they had a way to do it on four bells called plain changes, and in 1677 Fabian Stedman printed it for up to six.</p>
+    <p>In the early 1960s Hale Trotter and Selmer Johnson each found the same sequence again, as a way for a computer to list permutations. It's usually called the Steinhaus–Johnson–Trotter algorithm. The ringers were some three centuries ahead.</p>
+
+    <h3>What I enjoy about it</h3>
+    <p>How little the rule asks. Every bell faces left or right. The biggest one facing a smaller neighbour swaps with it, and any bell bigger than that turns round. No list is kept of what's been rung, and still nothing repeats.</p>
+    <p>I also like that it closes. The rule runs out with 1 and 2 the wrong way round and everything else in place, so one more swap brings it home. That's why I could draw it as a wreath and not a strip. Follow the biggest bell's ribbon and you'll see it sweep from edge to edge, while the smaller ones wait for it to touch a side before they stir.</p>
+
+    <h3>Something you might take away</h3>
+    <p>You can build a big list out of a smaller one. Take every order of four bells, thread a fifth back and forth through each, and you have every order of five. If a problem looks too large, solve it with one thing missing, then ask how the missing thing fits in.</p>
+    <p>It does get out of hand. Eight bells have 40,320 orders. Ringers at Loughborough rang them all in 1963, using a different method, and it took them just under 18 hours.</p>
+
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+  const story = document.getElementById('story');
+  const openBtn = document.getElementById('openStory');
+  const closeBtn = document.getElementById('closeStory');
+  const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); openBtn.focus(); } };
+  openBtn.addEventListener('click', () => { story.classList.add('open'); closeBtn.focus({ preventScroll: true }); });
+  closeBtn.addEventListener('click', closeStory);
+  story.addEventListener('click', (e) => { if (e.target === story) closeStory(); });
+
+  (() => {
+    /* CORE-START */
+    const rounds = (n) => Array.from({ length: n }, (_, i) => i + 1);
+    const swapped = (row, i) => { const r = row.slice(); [r[i], r[i + 1]] = [r[i + 1], r[i]]; return r; };
+
+    // Every order of n bells, each one neighbour-swap from the last.
+    // `mover` is the bell about to move from this row, `at` the left place of the swap,
+    // `faces` which way each bell points (-1 left, 1 right), indexed by bell.
+    // The final entry has no mover: its swap (always bells 1 and 2) is the one that closes the loop.
+    function plainChanges(n) {
+      let row = rounds(n);
+      const faces = Array(n + 1).fill(-1), out = [];
+      for (;;) {
+        let mover = 0, from = -1;
+        row.forEach((b, i) => {
+          const facing = row[i + faces[b]];          // undefined past either end
+          if (facing < b && b > mover) { mover = b; from = i; }
+        });
+        const at = mover ? Math.min(from, from + faces[mover]) : 0;
+        out.push({ row, faces: faces.slice(), mover, at });
+        if (!mover) return out;
+        row = swapped(row, at);
+        for (let b = mover + 1; b <= n; b++) faces[b] = -faces[b];
+      }
+    }
+
+    // Ringing by hand: from the rows rung so far, can every row still be rung once
+    // and the bells brought back to rounds? Tries everything; fine for up to 4 bells.
+    function canFinish(path) {
+      const n = path[0].length, home = path[0].join(''), seen = new Set(path.map((r) => r.join('')));
+      let total = 1;
+      for (let i = 2; i <= n; i++) total *= i;
+      const go = (row) => {
+        for (let i = 0; i < n - 1; i++) {
+          const next = swapped(row, i), key = next.join('');
+          if (seen.size === total) { if (key === home) return true; continue; }
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (go(next)) return true;
+          seen.delete(key);
+        }
+        return false;
+      };
+      return go(path[path.length - 1]);
+    }
+    /* CORE-END */
+
+    const $ = (id) => document.getElementById(id);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const COLOURS = [null, '#9fe3ff', '#8585ff', '#5fd39b', '#ff7cc3', '#ffcb66', '#ff7566'];
+    const PACE = { 3: 0.8, 4: 1.5, 5: 4, 6: 24 };      // rows a second, to begin with
+    const canvas = $('wreath'), g = canvas.getContext('2d');
+    const TAU = Math.PI * 2;
+    const ease = (x) => x * x * (3 - 2 * x);
+    const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+    let mode = 'rule', n = 5, total = 120, changes = [];
+    let path = [];                 // the rows in order; a finished path ends with rounds again
+    let t = 0;                     // where we are along the path; fractions are mid-swap
+    let playing = false, goal = null, rate = 4, follow = 0, dirty = true;
+    let bright = null, dim = null, size = 0, dpr = 1;
+    let note = '';                 // overrides the hand-mode status until the next swap
+
+    // ---- the wreath ----
+    const geometry = () => {
+      const R = size / 2 - Math.max(16, size * 0.045), inner = R * 0.47;
+      return { c: size / 2, R, inner, gap: (R - inner) / (n - 1) };
+    };
+    const layer = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = Math.round(size * dpr);
+      const x = c.getContext('2d');
+      x.scale(dpr, dpr);
+      return [c, x];
+    };
+    function drawRibbons(x, upTo) {
+      const { c, R, inner, gap } = geometry();
+      const arc = TAU * (R + inner) / 2 / total;       // length of one row, halfway across
+      const w = Math.min(gap * 0.46, arc * 2 * n * 0.15);
+      const fine = n === 6 ? 4 : n === 5 ? 8 : 24;
+      x.lineJoin = 'round';
+      // Bigger bells go on top. The one that moves is always the bigger of the pair,
+      // so it passes over the bell it swaps with. A followed ribbon comes to the very top.
+      for (const b of rounds(n).sort((p, q) => (p === follow) - (q === follow) || p - q)) {
+        // A bell that keeps going the same way runs straight; it only rounds off where it turns or stops.
+        const move = (k) => {
+          if (upTo === total) k = (k + total) % total;
+          return k < 0 || k >= upTo ? 0 : path[k + 1].indexOf(b) - path[k].indexOf(b);
+        };
+        x.beginPath();
+        for (let k = 0; k < upTo; k++) {
+          const p = path[k].indexOf(b), d = move(k), lead = d && move(k - 1) === d ? d : 0, tail = d && move(k + 1) === d ? d : 0;
+          for (let s = k ? 1 : 0; s <= fine; s++) {
+            const a = (k + s / fine) / total * TAU - TAU / 4, u = s / fine,
+              r = inner + gap * (p + d * ease(u) + lead * u * (1 - u) ** 2 - tail * u * u * (1 - u));
+            x.lineTo(c + r * Math.cos(a), c + r * Math.sin(a));
+          }
+        }
+        if (upTo === total) x.closePath();
+        x.strokeStyle = '#05050a'; x.lineWidth = w + Math.min(6, w * 0.7); x.stroke();
+        x.strokeStyle = follow && follow !== b ? '#3b3b4d' : COLOURS[b]; x.lineWidth = w; x.stroke();
+        x.strokeStyle = follow && follow !== b ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.4)'; x.lineWidth = w * 0.22; x.stroke();
+      }
+    }
+    function rebuild() {
+      let x;
+      [bright, x] = layer();
+      drawRibbons(x, path.length - 1);
+      dim = null;
+      if (mode === 'rule') dim = bright;
+      dirty = true;
+    }
+    function bow(c, y, s) {
+      g.save(); g.translate(c, y); g.scale(s, s);
+      g.fillStyle = '#d8405a'; g.strokeStyle = '#05050a'; g.lineWidth = 1.5; g.lineJoin = 'round';
+      for (const m of [-1, 1]) {
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(m * 13, 19); g.lineTo(m * 7, 17); g.lineTo(m * 4, 22); g.closePath(); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(m * 8, -15, m * 24, -13, m * 21, 0); g.bezierCurveTo(m * 24, 11, m * 9, 9, 0, 0); g.fill(); g.stroke();
+      }
+      g.fillStyle = '#ff7f90'; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.stroke();
+      g.restore();
+    }
+    function draw() {
+      const { c, R, inner, gap } = geometry();
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, size, size);
+      if (dim) { g.globalAlpha = 0.17; g.drawImage(dim, 0, 0, size, size); g.globalAlpha = 1; }
+      else {
+        g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1;
+        for (let p = 0; p < n; p++) { g.beginPath(); g.arc(c, c, inner + p * gap, 0, TAU); g.stroke(); }
+        for (let k = 0; k < total; k++) {
+          const a = k / total * TAU - TAU / 4;
+          g.beginPath(); g.moveTo(c + inner * Math.cos(a), c + inner * Math.sin(a)); g.lineTo(c + R * Math.cos(a), c + R * Math.sin(a)); g.stroke();
+        }
+      }
+      const head = t / total * TAU - TAU / 4;
+      if (t > 0) {
+        g.save();
+        g.beginPath(); g.moveTo(c, c); g.arc(c, c, size, -TAU / 4, head); g.closePath();
+        if (t < total) g.clip();
+        g.drawImage(bright, 0, 0, size, size);
+        g.restore();
+      }
+      if (t < total) {
+        g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(c + (inner - 10) * Math.cos(head), c + (inner - 10) * Math.sin(head));
+        g.lineTo(c + (R + 10) * Math.cos(head), c + (R + 10) * Math.sin(head)); g.stroke();
+      }
+      for (let b = 1; b <= n; b++) {                    // a bead where each bell is now
+        const r = inner + gap * place(b);
+        g.fillStyle = COLOURS[b]; g.strokeStyle = '#05050a'; g.lineWidth = 2;
+        g.beginPath(); g.arc(c + r * Math.cos(head), c + r * Math.sin(head), clamp(gap * 0.3, 4, 9), 0, TAU); g.fill(); g.stroke();
+      }
+      bow(c, c - R - 3, clamp(size / 520, 0.65, 1.1));
+
+      const k = Math.floor(t + 1e-6), row = path[k], step = Math.min(34, inner * 1.35 / n);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${step * 1.25}px ui-sans-serif, system-ui, sans-serif`;
+      row.forEach((b, i) => { g.fillStyle = COLOURS[b]; g.fillText(b, c + (i - (n - 1) / 2) * step, c - step * 0.35); });
+      g.fillStyle = '#a5a5ba'; g.font = `${clamp(inner * 0.13, 11, 16)}px ui-sans-serif, system-ui, sans-serif`;
+      g.fillText(k === total ? `all ${total} rung` : `row ${k + 1} of ${total}`, c, c + step * 0.85);
+    }
+
+    // ---- the row of bells ----
+    const place = (b) => {
+      const k = Math.min(Math.floor(t + 1e-6), path.length - 1), f = Math.max(0, t - k);
+      const p = path[k].indexOf(b);
+      return f > 0 && path[k + 1] ? p + (path[k + 1].indexOf(b) - p) * ease(clamp((f - 0.35) / 0.65, 0, 1)) : p;
+    };
+    let bellEls = [];
+    function buildBells() {
+      $('bells').textContent = '';
+      bellEls = rounds(n).map((b) => {
+        const el = document.createElement('button'), h = 48 + 34 * (b - 1) / (n - 1);
+        el.className = 'bell'; el.style.width = 100 / n + '%';
+        el.setAttribute('aria-label', `Bell ${b}: follow its ribbon`);
+        el.innerHTML = `<svg width="${h * 0.8}" height="${h}" viewBox="0 0 32 40" aria-hidden="true"><circle cx="16" cy="35" r="4" fill="#77778c"/><path d="M16 2C9 2 8 9 7.400 17C7 25 4 28 1.500 33H30.500C28 28 25 25 24.600 17C24 9 23 2 16 2Z" fill="${COLOURS[b]}"/><text x="16" y="25">${b}</text></svg><span class="arrow" aria-hidden="true"></span>`;
+        el.addEventListener('click', () => { follow = follow === b ? 0 : b; rebuild(); refresh(); });
+        $('bells').append(el);
+        return el;
+      });
+      $('swaps').textContent = '';
+      for (let i = 0; i < n - 1; i++) {
+        const s = document.createElement('button');
+        s.textContent = '⇄'; s.style.left = (i + 1) / n * 100 + '%';
+        s.addEventListener('click', () => handSwap(i));
+        $('swaps').append(s);
+      }
+    }
+
+    // ---- words ----
+    const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const say = (text) => { if ($('status').textContent !== text) $('status').textContent = text; };
+    function ruleWords(k) {
+      if (k === total) return `Back to rounds. That was all ${total} orders of ${n} bells, each rung once, and only neighbours ever swapped.`;
+      if (playing && period() < 0.6) return `${n} weaves from side to side. Each time it reaches an edge it waits one row while a smaller bell moves, then turns round. Pause to read it step by step.`;
+      const { row, mover, at } = changes[k];
+      if (!mover) return 'No bell is facing a smaller one, so the rule has run out. But only 1 and 2 are out of place: one last swap and the bells are home.';
+      const other = row[at] === mover ? row[at + 1] : row[at];
+      if (mover === n) return `${n} is the biggest bell, and it's facing ${other}. They swap.`;
+      const stuck = rounds(n).slice(mover).reverse();
+      return `${list(stuck)} ${stuck.length > 1 ? 'have' : 'has'} no smaller bell to face, so ${mover} is the biggest that can move. It swaps with ${other}, and ${list(stuck)} ${stuck.length > 1 ? 'turn' : 'turns'} round.`;
+    }
+    const rung = () => new Set(path.map((r) => r.join('')));
+    const finished = () => path.length === total + 1;
+    function blocked(i) {                              // why a swap by hand isn't allowed, or ''
+      if (finished()) return 'done';
+      const key = swapped(path[path.length - 1], i).join('');
+      if (path.length === total && key === path[0].join('')) return '';
+      return rung().has(key) ? key : '';
+    }
+    function handWords() {
+      if (note) return note;
+      if (finished()) return `Back to rounds, and true: all ${total} orders, no repeats. ${n === 3 ? 'With three bells there are only two ways round. Try four.' : 'There are plenty of other ways to do it.'}`;
+      const open = rounds(n - 1).some((_, i) => !blocked(i));
+      if (!open) return path.length === total
+        ? `You've rung all ${total}, but rounds isn't one swap away, so you can't get home from here. Undo a few and try another way.`
+        : `Stuck at ${path.length} of ${total}. Every swap from here repeats a row. Undo a few and try another way.`;
+      if (path.length === 1) return `Swap neighbours to ring all ${total} orders once each, and end one swap from where you began.`;
+      if (path.length === total) return `All ${total} rung. One more swap takes you home.`;
+      return `${path.length} rung, ${total - path.length} to go.`;
+    }
+
+    // ---- keeping the page in step ----
+    let shownKey = '';
+    function refresh() {
+      const k = Math.floor(t + 1e-6), hand = mode === 'hand';
+      bellEls.forEach((el, i) => { el.style.left = place(i + 1) / n * 100 + '%'; });
+      const key = [mode, n, k, playing, follow, note, path.length, rate].join();
+      if (key === shownKey) return;
+      shownKey = key;
+      const state = changes[k] || changes[0];
+      bellEls.forEach((el, i) => {
+        const b = i + 1;
+        el.querySelector('.arrow').textContent = hand ? '' : state.faces[b] < 0 ? '←' : '→';
+        el.classList.toggle('mover', !hand && k < total && state.mover === b);
+        el.classList.toggle('dull', !!follow && follow !== b);
+        el.setAttribute('aria-pressed', follow === b);
+      });
+      $('status').setAttribute('aria-live', playing ? 'off' : 'polite');
+      say(hand ? handWords() : ruleWords(k));
+      if (hand) {
+        const row = path[path.length - 1];
+        [...$('swaps').children].forEach((s, i) => {
+          const no = !!blocked(i);
+          s.classList.toggle('rung', no);
+          s.setAttribute('aria-label', `Swap ${row[i]} and ${row[i + 1]}${no ? ' (already rung)' : ''}`);
+        });
+        $('undo').disabled = $('clear').disabled = path.length === 1;
+        $('check').disabled = finished();
+      } else {
+        $('play').textContent = playing ? 'Pause' : k === total ? 'Ring again' : 'Play';
+        $('prev').disabled = t <= 0; $('next').disabled = t >= total;
+        $('scrub').value = k;
+        $('scrub').setAttribute('aria-valuetext', k === total ? 'back to rounds' : `row ${k + 1} of ${total}: ${path[k].join(' ')}`);
+      }
+    }
+
+    // ---- sound: only ever made after the Sound button is pressed ----
+    let audio = null, bus = null;
+    const SCALE = [0, 2, 4, 5, 7, 9];                  // the heaviest bell is the home note
+    const PARTIALS = [[0.5, 0.35, 2.2], [1, 0.5, 1.5], [1.2, 0.3, 1.1], [1.5, 0.15, 0.8], [2, 0.4, 0.6], [3, 0.12, 0.3]];
+    function hush() {
+      if (!bus) return;
+      bus.gain.setTargetAtTime(0, audio.currentTime, 0.04);
+      bus = null;
+    }
+    function ringRow(row, seconds) {
+      if (!audio) return;
+      if (!bus) { bus = audio.createGain(); bus.gain.value = 0.16; bus.connect(audio.destination); }
+      row.forEach((b, i) => {
+        const at = audio.currentTime + 0.02 + seconds * i / (n + 0.5), f = 392 * 2 ** (SCALE[n - b] / 12);
+        for (const [ratio, level, decay] of PARTIALS) {
+          const o = audio.createOscillator(), a = audio.createGain();
+          o.frequency.value = f * ratio;
+          a.gain.setValueAtTime(0, at);
+          a.gain.linearRampToValueAtTime(level, at + 0.004);
+          a.gain.exponentialRampToValueAtTime(0.0005, at + decay);
+          o.connect(a); a.connect(bus); o.start(at); o.stop(at + decay + 0.02);
+        }
+      });
+    }
+
+    // ---- time ----
+    // With sound on a row can't go by faster than its bells can be told apart.
+    const period = () => Math.max(1 / rate, audio ? (n + 0.5) * 0.15 : 0);
+    let last = 0, lastRow = 0;
+    function frame(now) {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (playing || goal !== null) {
+        const end = goal !== null ? goal : total, dir = end < t ? -1 : 1;
+        t += dir * dt / (goal !== null ? Math.min(0.45, period()) : period());
+        if ((end - t) * dir <= 0) { t = end; goal = null; if (t === total || mode === 'hand') playing = false; }
+        dirty = true;
+        const k = Math.floor(t + 1e-6);
+        if (k !== lastRow) { lastRow = k; ringRow(path[k], period()); }
+      }
+      if (dirty && size) { dirty = false; draw(); refresh(); }
+      requestAnimationFrame(frame);
+    }
+    function jump(k) { hush(); playing = false; goal = null; t = lastRow = k; dirty = true; }
+    function play() {
+      if (t >= total) t = 0;
+      goal = null; playing = true; lastRow = Math.floor(t + 1e-6);
+      ringRow(path[lastRow], period()); dirty = true;
+    }
+    function stepBy(d) {
+      hush();
+      const from = goal !== null ? goal : d > 0 ? Math.floor(t + 1e-6) : Math.ceil(t - 1e-6);
+      playing = false; goal = clamp(from + d, 0, total); dirty = true;
+    }
+
+    // ---- ringing by hand ----
+    function handSwap(i) {
+      const why = blocked(i);
+      if (why === 'done') return;
+      if (why) { note = `That would ring ${why} a second time. One repeat and the ringing is called false.`; dirty = true; return; }
+      note = '';
+      t = lastRow = path.length - 1;
+      path.push(swapped(path[path.length - 1], i));
+      goal = path.length - 1;
+      rebuild();
+    }
+    function backTo(length) { path.length = length; note = ''; jump(length - 1); rebuild(); }
+    $('undo').addEventListener('click', () => { if (path.length > 1) backTo(path.length - 1); });
+    $('clear').addEventListener('click', () => backTo(1));
+    $('check').addEventListener('click', () => {
+      let keep = path.length;
+      while (!canFinish(path.slice(0, keep))) keep--;
+      const undo = path.length - keep;
+      note = undo ? `Not from here. Undo ${undo} and there's a way again.` : 'Yes, there is still a way from here.';
+      dirty = true;
+    });
+
+    // ---- setting up ----
+    const toSlider = (r) => Math.log(r / 0.5) / Math.log(120) * 100, fromSlider = (v) => 0.5 * 120 ** (v / 100);
+    const press = (id, attr, value) => [...$(id).querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === String(value)));
+    function setup(m, bells) {
+      mode = m; n = m === 'hand' ? Math.min(bells, 4) : bells;
+      changes = plainChanges(n); total = changes.length;
+      path = m === 'rule' ? [...changes.map((c) => c.row), rounds(n)] : [rounds(n)];
+      if (follow > n) follow = 0;
+      note = ''; rate = PACE[n];
+      jump(0);
+      const hand = m === 'hand';
+      $('speed').value = toSlider(rate); $('scrub').max = total;
+      $('swaps').hidden = $('handBtns').hidden = !hand;
+      $('ruleBtns').hidden = $('rowCtl').hidden = $('speedCtl').hidden = hand;
+      $('counts').querySelectorAll('button').forEach((b) => { b.hidden = hand && +b.dataset.n > 4; });
+      canvas.classList.toggle('hand', hand); $('bells').classList.toggle('hand', hand);
+      $('hint').textContent = hand
+        ? 'Dashed swaps lead to a row you have already rung. Tap a bell to follow its ribbon.'
+        : 'Arrows show which way each bell is facing. Tap a bell to follow its ribbon, or tap the wreath to jump there. Space plays, and ← → step.';
+      press('modes', 'm', m); press('counts', 'n', n);
+      buildBells();
+      if (size) rebuild();
+    }
+    $('modes').addEventListener('click', (e) => { const m = e.target.dataset.m; if (m && m !== mode) setup(m, m === 'rule' ? 5 : 4); });
+    $('counts').addEventListener('click', (e) => { const v = +e.target.dataset.n; if (v) { setup(mode, v); if (mode === 'rule' && !calm) play(); } });
+    const toggle = () => { if (playing) { hush(); playing = false; dirty = true; } else play(); };
+    $('play').addEventListener('click', toggle);
+    $('prev').addEventListener('click', () => stepBy(-1));
+    $('next').addEventListener('click', () => stepBy(1));
+    $('restart').addEventListener('click', () => jump(0));
+    $('scrub').addEventListener('input', (e) => jump(+e.target.value));
+    $('speed').addEventListener('input', (e) => { rate = fromSlider(+e.target.value); dirty = true; });
+    $('sound').addEventListener('click', () => {
+      if (audio) { hush(); audio.close(); audio = null; }
+      else { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); audio.resume(); if (!playing) ringRow(path[Math.floor(t + 1e-6)], period()); }
+      $('sound').textContent = audio ? 'On' : 'Off'; $('sound').setAttribute('aria-pressed', !!audio);
+      dirty = true;
+    });
+
+    let turning = false;
+    const point = (e) => {
+      const box = canvas.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
+      return { r: Math.hypot(x, y), k: ((Math.atan2(y, x) + TAU / 4 + TAU) % TAU) / TAU * total };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = point(e);
+      if (mode !== 'rule' || p.r < geometry().inner * 0.85) return;
+      turning = true; canvas.setPointerCapture(e.pointerId); jump(Math.floor(p.k));
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!turning) return;
+      const k = point(e).k;
+      jump(Math.abs(k - t) > total / 2 ? (t > total / 2 ? total : 0) : Math.floor(k));
+    });
+    for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { turning = false; });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') return closeStory();
+      if (story.classList.contains('open') || mode !== 'rule' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target.tagName;
+      if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); toggle(); }
+      if (tag === 'INPUT') return;
+      if (e.key === 'ArrowRight') stepBy(1);
+      if (e.key === 'ArrowLeft') stepBy(-1);
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && playing) { hush(); playing = false; dirty = true; } });
+
+    new ResizeObserver(() => {
+      const s = canvas.clientWidth, d = Math.min(2, window.devicePixelRatio || 1);
+      if (!s || (s === size && d === dpr)) return;
+      size = s; dpr = d;
+      canvas.width = canvas.height = Math.round(s * d);
+      rebuild();
+    }).observe(canvas);
+
+    setup('rule', 5);
+    if (!calm) playing = true;
+    requestAnimationFrame((now) => { last = now; frame(now); });
+  })();
+</script>
+</body>
+</html>
