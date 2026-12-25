@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nobody Wants to Swap — Experiment 149</title>
+<meta name="description" content="The Selfridge–Conway procedure: share a yule log between three people with different tastes so that nobody prefers anyone else's share." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #07090a;
+    color: #f1ebe2;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a9a49b; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 2.1rem; font-weight: 600; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a9a49b; }
+  .lede { font-size: 0.95rem; line-height: 1.55; color: #cfc8bd; margin-top: 10px; max-width: 70ch; }
+
+  .table {
+    border-radius: 20px; padding: 14px 16px 18px;
+    background: radial-gradient(90% 120% at 50% 0%, #1d4436 0%, #12302a 55%, #0b1f1c 100%);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .scene { position: relative; }
+  #log { display: block; width: 100%; touch-action: pan-y; }
+  .knife {
+    position: absolute; top: 0; width: 44px; height: 40px; margin-left: -22px;
+    background: none; border: 0; cursor: ew-resize; touch-action: none; display: grid; place-items: center;
+  }
+  .knife span { width: 28px; height: 28px; border-radius: 50%; background: #f1ebe2; color: #12302a; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+  .say { min-height: 4.9em; max-width: 68ch; margin: 6px auto 0; text-align: center; font-size: 1.02rem; line-height: 1.55; }
+  .say b { font-weight: 650; }
+  .verdict { display: block; margin-top: 4px; color: #ffe2a3; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+  .btn { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.22); border-radius: 11px; padding: 10px 16px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn.main { background: #f1ebe2; color: #12302a; border-color: #f1ebe2; font-weight: 650; min-width: 150px; }
+  .btn.main:hover:not(:disabled) { background: #fff; }
+  .btn[aria-pressed="true"] { background: rgba(255,226,163,0.2); border-color: #ffe2a3; }
+
+  .people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .person { background: #12151a; border: 1px solid rgba(255,255,255,0.09); border-top: 3px solid var(--c); border-radius: 14px; padding: 14px 16px 16px; }
+  .person header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .person h2 { font-size: 1.05rem; color: var(--c); }
+  .role { font-size: 0.8rem; color: #a9a49b; }
+  .tastes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 12px; }
+  .taste { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 5px 0 6px; display: grid; justify-items: center; gap: 4px; min-height: 52px; }
+  .taste:hover { border-color: var(--c); }
+  .taste canvas { width: 28px; height: 28px; }
+  .taste[data-level="0"] canvas { opacity: 0.3; }
+  .pips { display: flex; gap: 3px; }
+  .pips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.16); }
+  .pips i.on { background: var(--c); }
+  .eyes { font-size: 0.78rem; color: #a9a49b; margin-bottom: 6px; }
+  .view { display: grid; grid-template-columns: 52px minmax(0,1fr) 46px; gap: 8px; align-items: center; font-size: 0.8rem; height: 22px; color: #a9a49b; }
+  .view.own { color: #fff; font-weight: 650; }
+  .track { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.06); display: flex; overflow: hidden; }
+  .track i { display: block; height: 100%; transition: width 0.35s ease; }
+  .track i.extra { opacity: 0.6; }
+  .view .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a9a49b; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 760px) {
+    .page { padding: 18px 14px; }
+    h1 { font-size: 1.75rem; }
+    .table { padding: 10px 10px 14px; }
+    .say { font-size: 0.95rem; min-height: 6.4em; }
+    .people { grid-template-columns: 1fr; }
+    .btn { padding: 10px 12px; }
+    .btn.main { flex: 1 0 100%; order: -1; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Nobody Wants to Swap</h1>
+    <p class="sub">Experiment № 149 · December 25, 2026</p>
+    <p class="lede">Three people want different things from the same yule log. The Selfridge–Conway procedure shares it so that each of them likes their own share at least as much as anyone else's, using five cuts at most and no referee.</p>
+  </div>
+
+  <section class="table" aria-label="The yule log">
+    <div class="scene" id="scene">
+      <canvas id="log" role="img" aria-label="A yule log covered in treats"></canvas>
+      <button class="knife" id="k0" role="slider" aria-label="First cut" aria-valuemin="0" aria-valuemax="100" hidden><span>↔</span></button>
+      <button class="knife" id="k1" role="slider" aria-label="Second cut" aria-valuemin="0" aria-valuemax="100" hidden><span>↔</span></button>
+    </div>
+    <p class="say" id="say" aria-live="polite"></p>
+    <div class="bar">
+      <button class="btn" id="prev">Back</button>
+      <button class="btn main" id="next">Next</button>
+      <button class="btn" id="end">Skip to the end</button>
+      <button class="btn" id="byeye" aria-pressed="false">Cut it by eye</button>
+      <button class="btn" id="seats">Swap seats</button>
+      <button class="btn" id="fresh">New log</button>
+    </div>
+  </section>
+
+  <section class="people" id="people" aria-label="The three people"></section>
+
+  <p class="foot">Tap a treat on a card to change how much that person wants it, from not at all to three dots, where a stretch of log with that treat on it is worth nine times a plain one. Drag the treats along the log and the shares follow. Percentages are of the whole log, as that person values it.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card">
+    <p class="kicker">Experiment № 149 · The story</p>
+    <h2 id="storyTitle">Nobody Wants to Swap</h2>
+    <h3>Why I picked it</h3>
+    <p>It's Christmas Day, when a lot of people are dividing something up. For two there is an old answer: one cuts, the other chooses. With three it gets surprisingly hard. John Selfridge found this method around 1960 and John Conway found it independently. Neither published it; it got about through colleagues they told.</p>
+    <h3>What I enjoy about it</h3>
+    <p>The trimmings. Trimming one piece makes the first round work, but leaves scraps to share out, which looks like the same problem again and could go on for ever. It doesn't, because the person who cut the log can never envy whoever holds the trimmed piece. Hand that person every last scrap and they'd only have the original piece back, which the cutter had already called an equal third.</p>
+    <p>I also like that it protects you from everyone else. Play your own part honestly and you won't envy anyone, however badly the others play. Try cutting by eye: a clumsy cut can only leave the cutter wishing to swap.</p>
+    <h3>Something you might take away</h3>
+    <p>Fair didn't need anyone to agree on what a cherry is worth. It only needed each person to make the choices they could judge for themselves, in the right order. And differing tastes help: everyone here gets at least a third by their own measure, and often more.</p>
+    <p>It isn't perfect. Nobody wants to swap whole shares, but a cleverer split might still have pleased everyone more. And with four people it becomes far harder: a method with a guaranteed limit on the number of cuts wasn't found until 2015.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+/* CORE START */
+// The log is the interval [0,1]. A treat covers [c - TW/2, c + TW/2] and adds
+// WEIGHT[level] to the value of every bit of log under it; plain log is worth 1.
+const TW = 1 / 15, WEIGHT = [0, 1, 3, 8], EPS = 1e-9;
+
+function makeEater(treats, levels) {
+  const spans = treats.map(t => [t.c - TW / 2, t.c + TW / 2, WEIGHT[levels[t.kind]]]);
+  const value = (a, b) => {
+    let v = b - a;
+    for (const [s, e, w] of spans) v += w * Math.max(0, Math.min(b, e) - Math.max(a, s));
+    return v;
+  };
+  // Where to cut so that [a, x] is worth v: walk the stretches of constant worth.
+  const mark = (a, v) => {
+    const stops = [...new Set([0, 1, ...spans.flatMap(s => [s[0], s[1]])])].filter(x => x > a && x <= 1).sort((p, q) => p - q);
+    let at = a, left = v;
+    for (const x of stops) {
+      const here = value(at, x);
+      if (here >= left) return at + (x - at) * left / here;
+      left -= here; at = x;
+    }
+    return 1;
+  };
+  return { value, mark, total: value(0, 1) };
+}
+
+const thirds = (p, a, b) => {
+  const v = p.value(a, b) / 3, x = p.mark(a, v), y = p.mark(a, 2 * v);
+  return [[a, x], [x, y], [y, b]];
+};
+// The piece this person likes best among those still free (first one wins a tie).
+const best = (p, pieces, free) => free.reduce((m, i) => p.value(...pieces[i]) > p.value(...pieces[m]) + EPS ? i : m);
+
+// Selfridge–Conway. A cuts, B trims, C picks first. Pass `cuts` to cut by hand.
+function divide(A, B, C, cuts) {
+  const who = [A, B, C];
+  const cut = cuts ? [[0, cuts[0]], [cuts[0], cuts[1]], [cuts[1], 1]] : thirds(A, 0, 1);
+  const pieces = cut.map(p => [...p]);
+  const owner = [-1, -1, -1];
+
+  // B trims their favourite down to a tie with their second favourite.
+  const top = best(B, pieces, [0, 1, 2]);
+  const second = best(B, pieces, [0, 1, 2].filter(i => i !== top));
+  let trim = null;
+  if (B.value(...pieces[top]) - B.value(...pieces[second]) > EPS) {
+    const x = B.mark(pieces[top][0], B.value(...pieces[second]));
+    trim = { piece: top, from: x, to: pieces[top][1] };
+    pieces[top][1] = x;
+  }
+
+  // C picks, then B (who must take the trimmed piece if it is there), then A.
+  const free = () => [0, 1, 2].filter(i => owner[i] < 0);
+  owner[best(C, pieces, free())] = 2;
+  owner[trim && owner[trim.piece] < 0 ? trim.piece : best(B, pieces, free())] = 1;
+  owner[free()[0]] = 0;
+  if (!trim) return { cut, pieces, owner, trim, bits: [], bitOwner: [] };
+
+  // Whoever of B and C missed the trimmed piece cuts the trimmings and picks last.
+  const taker = owner[trim.piece], cutter = 3 - taker;
+  const bits = thirds(who[cutter], trim.from, trim.to), bitOwner = [-1, -1, -1];
+  for (const p of [taker, 0, cutter]) bitOwner[best(who[p], bits, [0, 1, 2].filter(i => bitOwner[i] < 0))] = p;
+  return { cut, pieces, owner, trim, taker, cutter, bits, bitOwner };
+}
+// worth[v][s]: what seat v thinks of everything seat s has been given.
+function worth(who, d) {
+  return who.map(p => [0, 1, 2].map(s =>
+    d.pieces.reduce((t, x, i) => t + (d.owner[i] === s ? p.value(...x) : 0), 0) +
+    d.bits.reduce((t, x, i) => t + (d.bitOwner[i] === s ? p.value(...x) : 0), 0)));
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const KINDS = ['cherries', 'mushrooms', 'orange', 'walnuts', 'sugar stars'];
+const LEVELS = ['not wanted', 'liked', 'really liked', 'loved'];
+const SIDE = ['left', 'middle', 'right'];
+const PEOPLE = [
+  { name: 'Wren', colour: '#a3a3ff', levels: [0, 0, 0, 0, 0] },
+  { name: 'Moss', colour: '#ff8fcb', levels: [0, 0, 0, 0, 0] },
+  { name: 'Pip', colour: '#f5c65b', levels: [0, 0, 0, 0, 0] }
+];
+let seats = [0, 1, 2];        // seats[0] cuts, seats[1] trims, seats[2] picks first
+let treats = [], step = 0, byEye = false, hand = [1 / 3, 2 / 3], d, who, W;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const person = s => PEOPLE[seats[s]];
+const nm = s => `<b style="color:${person(s).colour}">${person(s).name}</b>`;
+const lastStep = () => d.trim ? 9 : 5;
+
+function solve() {
+  who = seats.map(i => makeEater(treats, PEOPLE[i].levels));
+  d = divide(...who, byEye ? hand : null);
+  W = worth(who, d);
+  step = Math.min(step, lastStep());
+}
+
+function newLog() {
+  const pick = n => Math.floor(Math.random() * n);
+  // Prefer logs where the trim is big enough to see; keep the last try otherwise.
+  for (let tries = 0; tries < 400; tries++) {
+    const bag = [0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4].map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]);
+    treats = bag.map(([, kind], i) => ({ kind, c: (i + 0.5) / 12 + (Math.random() - 0.5) * 0.014, y: (i % 2 ? 0.2 : -0.08) + (Math.random() - 0.5) * 0.12 }));
+    for (const p of PEOPLE) {
+      p.levels = KINDS.map(() => pick(2));
+      const love = pick(5); p.levels[love] = 3; p.levels[(love + 1 + pick(4)) % 5] = 2;
+    }
+    solve();
+    if (d.trim && d.trim.to - d.trim.from > 0.07 && d.pieces.every(p => p[1] - p[0] > 0.13)) break;
+  }
+}
+
+// ---------- Words ----------
+function caption() {
+  const [A, B, C] = [nm(0), nm(1), nm(2)];
+  const took = s => SIDE[d.owner.indexOf(s)];
+  switch (step) {
+    case 0: return `Each card below shows what that person is after. ${A} will cut, ${B} will trim, and ${C} will pick first.`;
+    case 1: return byEye
+      ? `You're cutting for ${A}. Drag the two knives until all three pieces would please ${A} equally, then carry on. No numbers until you do.`
+      : `${A} cuts the log into three pieces they'd be equally happy to have.`;
+    case 2: return d.trim
+      ? `${B} likes the ${SIDE[d.trim.piece]} piece best, so they trim it until it only ties with their second favourite. The trimmings go on the plate.`
+      : `${B} already sees a tie for best, so there's nothing to trim.`;
+    case 3: return `${C} picks first and takes the ${took(2)} piece. With first pick, there's nothing to envy.`;
+    case 4: return !d.trim ? `${B} had two favourites, and at least one is still there. They take the ${took(1)} piece.`
+      : d.taker === 1 ? `${B} must take the trimmed piece if it's still there. It is, and it ties for their favourite, so that's no hardship.`
+      : `The trimmed piece has gone, so ${B} takes the ${took(1)} one it was tied with.`;
+    case 5: return byEye ? `${A} gets the ${took(0)} piece, the only one left.`
+      : d.trim ? `${A} gets the ${took(0)} piece. The rules mean it's never the trimmed one, so to ${A} it's still a full third.`
+      : `${A} gets the ${took(0)} piece. All three were equal to them, so they don't mind which.`;
+    case 6: return `Now the trimmings. ${nm(d.cutter)} didn't get the trimmed piece, so they cut the trimmings into three bits they like equally.`;
+    case 7: return `${nm(d.taker)}, who has the trimmed piece, picks a bit first.`;
+    case 8: return `${A} picks next, ahead of ${nm(d.cutter)}. Could they envy ${nm(d.taker)}? Even with every scrap back, ${nm(d.taker)} would only have the piece ${A} first cut${byEye ? '' : ', a third'}.`;
+    case 9: return `${nm(d.cutter)} takes the last bit. All three were equal to them.`;
+  }
+}
+function verdict() {
+  if (step < lastStep()) return '';
+  const envy = [0, 1, 2].filter(v => W[v].some(x => x > W[v][v] + 1e-7));
+  if (!envy.length) return 'Done, and nobody wants to swap.';
+  const s = W[0].indexOf(Math.max(...W[0]));
+  return `${person(0).name} would rather have ${person(s).name}'s share. The uneven cut cost the cutter, and nobody else.`;
+}
+const NEXT = () => ['Cut the log', byEye ? "That's fair" : 'Trim', 'First pick', 'Second pick', 'Last piece', 'Cut the trimmings', 'First bit', 'Second bit', 'Last bit'][step];
+
+// ---------- Cards ----------
+const cards = PEOPLE.map((p, i) => {
+  const el = document.createElement('article');
+  el.className = 'person'; el.style.setProperty('--c', p.colour);
+  el.innerHTML = `<header><h2>${p.name}</h2><span class="role"></span></header><div class="tastes"></div>
+    <p class="eyes">Through ${p.name}'s eyes</p>` +
+    '<div class="view"><span class="l"></span><span class="track"><i></i><i class="extra"></i></span><span class="n"></span></div>'.repeat(3);
+  KINDS.forEach((k, j) => {
+    const b = document.createElement('button');
+    b.className = 'taste';
+    b.innerHTML = '<canvas width="84" height="84"></canvas><span class="pips"><i></i><i></i><i></i></span>';
+    const g = b.firstChild.getContext('2d');
+    g.translate(42, 42); treat(g, j, 36);
+    b.addEventListener('click', () => { p.levels[j] = (p.levels[j] + 1) % 4; refresh(); });
+    el.querySelector('.tastes').append(b);
+  });
+  $('people').append(el);
+  return el;
+});
+
+function drawCards() {
+  const hidden = step === 0 || (byEye && step === 1);
+  const given = d.owner.map(s => step >= { 2: 3, 1: 4, 0: 5 }[s]);
+  const bitStep = s => s === d.taker ? 7 : s === 0 ? 8 : 9;
+  const shown = step >= 2 ? d.pieces : d.cut;
+  const rows = seats.map((_, v) => shown.map((x, i) => {
+    let extra = 0;
+    d.bits.forEach((b, k) => { if (d.bitOwner[k] === d.owner[i] && step >= bitStep(d.bitOwner[k])) extra += who[v].value(...b); });
+    return [who[v].value(...x) / who[v].total, extra / who[v].total];
+  }));
+  const scale = Math.max(...rows.flat().map(r => r[0] + r[1]));
+  seats.forEach((pi, v) => {
+    const el = cards[pi], p = PEOPLE[pi];
+    el.querySelector('.role').textContent = ['cuts the log', 'trims, picks second', 'picks first'][v];
+    el.querySelectorAll('.taste').forEach((b, j) => {
+      b.dataset.level = p.levels[j];
+      b.setAttribute('aria-label', `${p.name}, ${KINDS[j]}: ${LEVELS[p.levels[j]]}. Change`);
+      b.title = `${KINDS[j]}: ${LEVELS[p.levels[j]]}`;
+      b.querySelectorAll('.pips i').forEach((q, n) => q.classList.toggle('on', n < p.levels[j]));
+    });
+    el.querySelectorAll('.view').forEach((r, i) => {
+      const [m, x] = hidden ? [0, 0] : rows[v][i], [bar, extra] = r.querySelectorAll('i');
+      const o = given[i] ? person(d.owner[i]) : null;
+      r.classList.toggle('own', given[i] && d.owner[i] === v);
+      r.querySelector('.l').textContent = o ? o.name : SIDE[i];
+      r.querySelector('.n').textContent = hidden ? '–' : ((m + x) * 100).toFixed(1) + '%';
+      bar.style.width = m / scale * 100 + '%'; extra.style.width = x / scale * 100 + '%';
+      bar.style.background = extra.style.background = o ? o.colour : '#8d8a84';
+    });
+  });
+}
+
+// ---------- Drawing ----------
+const cv = $('log'), ctx = cv.getContext('2d');
+let cw = 0, ch = 0, S = 1, H = 1, ew = 1, gap = 1, y1 = 0, y2 = 0, pos = {}, raf = 0, snap = true;
+
+function treat(g, kind, r) {
+  const disc = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  if (kind === 0) {
+    disc(0, r * 0.08, r * 0.86, '#a80f2b'); disc(-r * 0.08, 0, r * 0.7, '#d3213f'); disc(-r * 0.32, -r * 0.28, r * 0.17, '#ffc3cc');
+    g.strokeStyle = '#6f9b4a'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(0, -r * 0.62); g.quadraticCurveTo(r * 0.1, -r, r * 0.45, -r * 1.05); g.stroke();
+  } else if (kind === 1) {
+    g.fillStyle = '#f4e6c8'; g.beginPath(); g.roundRect(-r * 0.28, -r * 0.1, r * 0.56, r * 0.95, r * 0.22); g.fill();
+    g.fillStyle = '#d9a066'; g.beginPath(); g.ellipse(0, 0, r * 0.95, r * 0.8, 0, Math.PI, 0); g.quadraticCurveTo(0, r * 0.3, -r * 0.95, 0); g.fill();
+    disc(-r * 0.4, -r * 0.3, r * 0.13, '#fff4dd'); disc(r * 0.15, -r * 0.5, r * 0.15, '#fff4dd'); disc(r * 0.52, -r * 0.2, r * 0.1, '#fff4dd');
+  } else if (kind === 2) {
+    disc(0, 0, r * 0.95, '#ef7d14'); disc(0, 0, r * 0.82, '#ffe3b0'); disc(0, 0, r * 0.74, '#ffa62e');
+    g.strokeStyle = '#ffe3b0'; g.lineWidth = r * 0.08;
+    for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i * Math.PI / 4) * r * 0.76, Math.sin(i * Math.PI / 4) * r * 0.76); g.stroke(); }
+  } else if (kind === 3) {
+    g.fillStyle = '#b98a52'; g.beginPath();
+    for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, q = r * (0.82 + 0.1 * Math.cos(a * 8)); g.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.92); }
+    g.fill();
+    g.strokeStyle = '#7d5628'; g.lineWidth = r * 0.09;
+    g.beginPath(); g.moveTo(0, -r * 0.7); g.lineTo(0, r * 0.7); g.stroke();
+    for (const s of [-1, 1]) for (const q of [-0.35, 0.2]) { g.beginPath(); g.moveTo(s * r * 0.15, q * r); g.quadraticCurveTo(s * r * 0.5, (q - 0.25) * r, s * r * 0.6, (q + 0.15) * r); g.stroke(); }
+  } else {
+    g.fillStyle = '#fdf6ff'; g.strokeStyle = '#b9a6dd'; g.lineWidth = r * 0.1; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.46 : r * 0.95; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.restore();
+}
+
+// How far the round front of the log bows left at height f (-1 top, 1 bottom).
+const bow = f => ew * Math.sqrt(Math.max(0, 1 - f * f));
+function slab(u0, u1, x, y) {
+  const h = H / 2, w = (u1 - u0) * S, X = (u, f) => x + (u - u0) * S - bow(f);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 1.02, w / 2 + ew * 1.4, h * 0.14, 0, 0, 7); ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y, ew, h, 0, Math.PI / 2, Math.PI * 1.5);
+  ctx.lineTo(x + w, y - h);
+  ctx.ellipse(x + w, y, ew, h, 0, -Math.PI / 2, Math.PI / 2, true);
+  ctx.closePath(); ctx.clip();
+  const bark = ctx.createLinearGradient(0, y - h, 0, y + h);
+  bark.addColorStop(0, '#6d4128'); bark.addColorStop(0.45, '#57301c'); bark.addColorStop(1, '#2c160d');
+  ctx.fillStyle = bark; ctx.fillRect(x - ew - 1, y - h, w + ew + 2, H);
+  const n = Math.max(2, Math.ceil(w / 6)), at = i => u0 + (u1 - u0) * i / n;
+  ctx.lineWidth = Math.max(1, H / 70);
+  for (let k = 0; k < 9; k++) {
+    ctx.strokeStyle = k % 2 ? 'rgba(255,205,160,0.16)' : 'rgba(20,8,3,0.42)';
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const u = at(i), f = -0.42 + k * 0.155 + 0.035 * Math.sin(u * (19 + k * 3) + k * 2);
+      ctx.lineTo(X(u, f), y + f * h);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f6f3ee'; ctx.beginPath(); ctx.moveTo(X(u0, -1), y - h);
+  for (let i = 0; i <= n; i++) {
+    const u = at(i), f = -0.6 + 0.13 * Math.sin(u * 47) + 0.08 * Math.sin(u * 83 + 1);
+    ctx.lineTo(X(u, f), y + f * h);
+  }
+  ctx.lineTo(X(u1, -1), y - h); ctx.closePath(); ctx.fill();
+  for (const t of treats) {
+    if (t.c + TW < u0 || t.c - TW > u1) continue;
+    ctx.save(); ctx.translate(X(t.c, t.y * 2), y + t.y * H); treat(ctx, t.kind, TW * S / 2); ctx.restore();
+  }
+  ctx.restore();
+
+  // The cut face, with its swirl of cream.
+  ctx.save(); ctx.translate(x + w, y); ctx.scale(ew, h);
+  ctx.fillStyle = '#3a1d10'; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
+  ctx.fillStyle = '#a9683a'; ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff1d6'; ctx.lineWidth = 0.13; ctx.beginPath();
+  for (let a = 0; a <= 16; a += 0.2) ctx.lineTo(Math.cos(a) * a * 0.05, Math.sin(a) * a * 0.05);
+  ctx.stroke(); ctx.restore();
+}
+function pill(x, y, p) {
+  ctx.font = `600 ${cw < 600 ? 12 : 14}px ui-sans-serif, system-ui, sans-serif`;
+  const w = ctx.measureText(p.name).width + 16, h = cw < 600 ? 20 : 24;
+  x = Math.max(w / 2 + 1, Math.min(cw - w / 2 - 1, x));
+  ctx.fillStyle = p.colour; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = '#14100c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.name, x, y + 0.5);
+}
+
+function items() {
+  const L = (cw - S - 2 * gap) / 2, out = [];
+  if (step === 0) return [{ key: 'm0', u0: 0, u1: 1, x: L + gap, y: y1, from: 'm0' }];
+  const src = step >= 2 ? d.pieces : d.cut;
+  src.forEach(([a, b], i) => out.push({
+    key: 'm' + i, u0: a, u1: b, x: L + a * S + i * gap, y: y1,
+    owner: step >= { 2: 3, 1: 4, 0: 5 }[d.owner[i]] ? d.owner[i] : -1
+  }));
+  if (d.trim && step >= 2) {
+    const { from, to } = d.trim;
+    if (step < 6) out.push({ key: 't', u0: from, u1: to, x: cw / 2 - (to - from) * S / 2, y: y2, home: [L + from * S + d.trim.piece * gap, y1] });
+    else d.bits.forEach(([a, b], i) => out.push({
+      key: 'b' + i, u0: a, u1: b, x: cw * (0.27 + 0.23 * i) - (b - a) * S / 2, y: y2,
+      home: [cw / 2 + (a - (from + to) / 2) * S, y2],
+      owner: step >= (d.bitOwner[i] === d.taker ? 7 : d.bitOwner[i] === 0 ? 8 : 9) ? d.bitOwner[i] : -1
+    }));
+  }
+  return out;
+}
+
+let list = [];
+function frame() {
+  raf = 0;
+  list = items();
+  let moving = false;
+  const now = {};
+  for (const it of list) {
+    const p = pos[it.key] || (it.home ? { x: it.home[0], y: it.home[1] } : { x: list[0].key === it.key ? it.x : (pos.m0 ? pos.m0.x + it.u0 * S : it.x), y: it.y });
+    const k = snap || calm.matches ? 1 : 0.16;
+    p.x += (it.x - p.x) * k; p.y += (it.y - p.y) * k;
+    if (Math.abs(it.x - p.x) + Math.abs(it.y - p.y) > 0.3) moving = true; else { p.x = it.x; p.y = it.y; }
+    now[it.key] = p; it.px = p.x; it.py = p.y;
+  }
+  pos = now; snap = false;
+
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  // Side plate for the trimmings
+  const py = y2 + H * 0.5, pw = Math.min(cw * 0.44, 420);
+  ctx.fillStyle = 'rgba(241,235,226,0.10)'; ctx.beginPath(); ctx.ellipse(cw / 2, py, pw, H * 0.17, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(241,235,226,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(241,235,226,0.16)'; ctx.beginPath(); ctx.ellipse(cw / 2, py, pw * 0.8, H * 0.12, 0, 0, 7); ctx.stroke();
+  if (!d.trim || step < 2) {
+    ctx.fillStyle = 'rgba(241,235,226,0.6)'; ctx.font = '13px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(step >= 2 ? 'no trimmings this time' : 'trimmings go here', cw / 2, py - H * 0.34);
+  }
+  for (const it of list) slab(it.u0, it.u1, it.px, it.py);
+  for (const it of list) if (it.owner >= 0) pill(it.px + (it.u1 - it.u0) * S / 2, it.py + H / 2 + (cw < 600 ? 18 : 22), person(it.owner));
+
+  const showKnives = byEye && step >= 1;
+  [0, 1].forEach(i => {
+    const b = $('k' + i); b.hidden = !showKnives;
+    if (!showKnives) return;
+    const x = pos['m' + (i + 1)].x - gap / 2 - ew * 0.1;
+    b.style.left = x + 'px';
+    b.setAttribute('aria-valuenow', Math.round(hand[i] * 100));
+    ctx.strokeStyle = 'rgba(241,235,226,0.8)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, y1 + H / 2 + 6); ctx.stroke(); ctx.setLineDash([]);
+  });
+  if (moving) draw();
+}
+const draw = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+function resize() {
+  cw = $('scene').clientWidth;
+  gap = Math.max(20, Math.min(46, cw * 0.045)); H = Math.max(58, Math.min(112, cw * 0.15)); ew = H * 0.15;
+  S = cw - 2 * gap - 3 * ew - 6;
+  y1 = 42 + H / 2; y2 = y1 + H + (cw < 600 ? 40 : 46); ch = y2 + H / 2 + (cw < 600 ? 34 : 40);
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); cv.style.height = ch + 'px';
+  snap = true; draw();
+}
+
+let lastSay = '';
+function refresh() {
+  solve(); drawCards();
+  const v = verdict(), text = caption() + (v ? `<span class="verdict">${v}</span>` : '');
+  if (text !== lastSay) { $('say').innerHTML = lastSay = text; }
+  cv.setAttribute('aria-label', 'Yule log. ' + $('say').textContent);
+  $('prev').disabled = step === 0;
+  $('next').disabled = $('end').disabled = step >= lastStep();
+  $('next').textContent = step >= lastStep() ? 'All shared' : NEXT();
+  $('byeye').setAttribute('aria-pressed', byEye);
+  draw();
+}
+
+// ---------- Controls ----------
+$('next').addEventListener('click', () => { step++; refresh(); });
+$('prev').addEventListener('click', () => { step--; refresh(); });
+$('end').addEventListener('click', () => { step = lastStep(); refresh(); });
+$('seats').addEventListener('click', () => { seats = [seats[1], seats[2], seats[0]]; step = 0; refresh(); });
+$('fresh').addEventListener('click', () => { byEye = false; newLog(); step = 0; snap = true; refresh(); });
+$('byeye').addEventListener('click', () => { byEye = !byEye; hand = [1 / 3, 2 / 3]; step = 1; refresh(); });
+
+const setKnife = (i, u) => {
+  hand[i] = i ? Math.max(hand[0] + 0.04, Math.min(0.96, u)) : Math.max(0.04, Math.min(hand[1] - 0.04, u));
+  snap = true; refresh();
+};
+[0, 1].forEach(i => {
+  const b = $('k' + i); let grab = null;
+  b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); grab = [e.clientX, hand[i]]; });
+  b.addEventListener('pointermove', e => { if (grab) setKnife(i, grab[1] + (e.clientX - grab[0]) / S); });
+  for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { grab = null; });
+  b.addEventListener('keydown', e => {
+    const dir = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (dir) { e.preventDefault(); setKnife(i, hand[i] + dir * (e.shiftKey ? 0.03 : 0.005)); }
+  });
+});
+
+let held = null;
+const hit = e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  for (const it of [...list].reverse()) for (const t of [...treats].reverse()) {
+    if (t.c + TW / 2 < it.u0 || t.c - TW / 2 > it.u1) continue;
+    const tx = it.px + (t.c - it.u0) * S - bow(t.y * 2), ty = it.py + t.y * H, R = Math.max(TW * S / 2, 13);
+    if (Math.hypot(x - tx, y - ty) <= R && x > it.px - ew - 4 && x < it.px + (it.u1 - it.u0) * S + 4) return { t, x, c: t.c };
+  }
+  return null;
+};
+cv.addEventListener('pointerdown', e => { held = hit(e); if (held) { cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; } });
+cv.addEventListener('pointermove', e => {
+  if (!held) { cv.style.cursor = hit(e) ? 'grab' : ''; return; }
+  const x = e.clientX - cv.getBoundingClientRect().left;
+  held.t.c = Math.max(TW / 2, Math.min(1 - TW / 2, held.c + (x - held.x) / S));
+  snap = true; refresh();
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { held = null; cv.style.cursor = ''; });
+
+const story = $('story');
+const closeStory = () => { if (story.classList.contains('open')) { story.classList.remove('open'); $('openStory').focus(); } };
+$('openStory').addEventListener('click', () => { story.classList.add('open'); $('closeStory').focus({ preventScroll: true }); });
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab' && story.classList.contains('open')) { e.preventDefault(); $('closeStory').focus(); }
+});
+
+newLog();
+new ResizeObserver(() => { if ($('scene').clientWidth !== cw) resize(); }).observe($('scene'));
+resize(); refresh();
+</script>
+</body>
+</html>
