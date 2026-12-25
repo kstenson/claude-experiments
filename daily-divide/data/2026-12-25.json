@@ -1,0 +1,383 @@
+{
+  "date": "2026-12-25",
+  "topic": "Trump orders states to repay food stamp money lost to 'negligence' or fraud: overdue accountability, or an end run around the farm bill?",
+  "question": "On the same day, the president signed a law giving states more time and an order demanding more money. Whose checkable claims about fraud, errors and the law hold up?",
+  "summary": "On Wednesday, President Trump signed the first full farm bill since 2018. It passed the House 376-43 and the Senate 88-9. In a concession that helped win Democratic votes, it delays until October 2029 a rule making states with high error rates pay part of the cost of SNAP, or food stamps.\n\nThe same day he signed an executive order on SNAP. It tells the Agriculture Department to recover from states \"the full value\" of benefits wrongly issued because of state negligence or fraud. New rules, due as proposals within 90 days, would presume negligence in some cases unless the state proves otherwise. Applicants could no longer simply attest to facts about themselves.\n\nThe White House says at least one in ten SNAP dollars is lost to waste, fraud and abuse, and that states must answer for it. Democrats say the order takes back what they had just won. Sen. Kirsten Gillibrand says most errors are \"paperwork mistakes, not fraud.\"\n\nThe law does let the government bill states for negligence. The national error rate, 10.62%, is real too. But that figure counts underpayments, and it does not measure fraud. The delay itself remains law, and no state has been reported billed under the order. How much it undoes depends on how broadly \"negligence\" is defined.",
+  "needle": -11,
+  "verdict": "Leans slightly left, toward the order's critics. The White House presents a payment error rate as if it were mostly crime, and the president said the order covers all fraud, which its text does not. Critics are right that errors and fraud are different things. But the administration has a solid base: the law plainly allows repayment for state negligence, error rates are far above the 6% target, and older penalties were rarely collected. Critics overreach when they say the order cancels the delay, which is still law, and when they treat harm to families as certain. New rules, bills to states or a court ruling could move this reading. The meter does not decide how generous SNAP should be.",
+  "weights": {
+    "factualAccuracy": 0.6,
+    "reasoningHonesty": 0.4
+  },
+  "verificationNote": "We read the executive order, the White House fact sheet, the repayment statute and regulation, and USDA's error rate tables for 2022, 2024 and 2025. USDA's main site blocked us, so we used its mirror sites. We did not read the farm bill's text and rely on the Congressional Research Service and NBC News for the delay. The most recent USDA breakdown of who caused errors that we read covers 2022. The fraud estimate covers 2015 to 2017, and USDA told a watchdog it has no plans to update it. The Washington Times and Center on Budget and Policy Priorities pages were also blocked. Some reports say the order applies to states with error rates of 6% or more. We found no such trigger in its text. We found no lawsuit against the order as of December 25, though our search may have missed one.",
+  "sides": {
+    "left": {
+      "label": "Critics of the order (Schumer, Gillibrand, Craig, anti-hunger advocates)",
+      "framing": "Congress just gave states two more years to fix mistakes. The president signed that deal, then used an order to send states the bill anyway. Calling errors fraud is an excuse to shrink food aid.",
+      "factualAccuracy": 66,
+      "reasoningHonesty": 58,
+      "score": 63,
+      "strongestPoint": "The 10.62% error rate is not a fraud rate. It includes payments that were too low, and government researchers say plainly that errors and fraud are not the same.",
+      "weakestPoint": "They describe the order as undoing the delay, but it relies on a separate, older law that the delay did not repeal. They also say little about why error rates remain far above their level before the pandemic."
+    },
+    "right": {
+      "label": "The Trump administration and supporters of the order",
+      "framing": "States run SNAP with federal money and have had little reason to be careful with it. If a state's negligence or fraud wastes tax dollars, the state should pay them back.",
+      "factualAccuracy": 56,
+      "reasoningHonesty": 46,
+      "score": 52,
+      "strongestPoint": "Congress already wrote this power into law. A state must repay the full value of benefits issued through its own negligence or fraud when the agriculture secretary asks.",
+      "weakestPoint": "It blames 'criminals, illegal aliens, foreign gangs, and State bureaucrats' for a number that mostly reflects mistakes by agencies and households. It does not mention the delay he signed the same day."
+    }
+  },
+  "facts": [
+    {
+      "claim": "Federal law already lets the government make states repay SNAP benefits issued through state negligence or fraud.",
+      "side": "right",
+      "verdict": "supported",
+      "confidence": "high",
+      "evidence": "7 U.S.C. 2020(h): if there has been 'negligence or fraud on the part of the State agency in the certification of applicant households, the State shall, upon request of the Secretary, deposit into the Treasury' the face value of benefits issued as a result.",
+      "explanation": "The order did not invent this power. What is new is how it would be used. Today's rule ties negligence to a state disregarding program requirements or using unapproved procedures. The order wants negligence presumed in several situations 'unless the State affirmatively demonstrates otherwise.' The statute does not mention such a presumption, so that part could be challenged.",
+      "source": "7 U.S.C. 2020(h), via Cornell LII",
+      "url": "https://www.law.cornell.edu/uscode/text/7/2020",
+      "corroboration": [
+        {
+          "source": "7 CFR 276.3, via Cornell LII",
+          "url": "https://www.law.cornell.edu/cfr/text/7/276.3"
+        },
+        {
+          "source": "Executive order, White House",
+          "url": "https://www.whitehouse.gov/presidential-actions/2026/12/protecting-the-integrity-of-the-supplemental-nutrition-assistance-program/"
+        },
+        {
+          "source": "Pamela Herd and Don Moynihan",
+          "url": "https://donmoynihan.substack.com/p/the-grinch-who-stole-snap"
+        }
+      ]
+    },
+    {
+      "claim": "At least one of every ten SNAP dollars is lost each year to waste, fraud and abuse.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "USDA, fiscal 2025: overpayments 9.28%, underpayments 1.33%, payment error rate 10.62%. USDA's trafficking study: 1.6% of benefits, about $1.27 billion a year, in 2015 to 2017.",
+      "explanation": "The order gives no source. The closest match is the error rate, but that includes money families should have received and did not. Overpayments alone are about one dollar in eleven. Adding the old trafficking estimate gets near one in ten, so the size is plausible if 'waste' covers honest mistakes. As a measure of fraud it is not supported. The watchdog GAO says true trafficking losses are uncertain.",
+      "source": "USDA, fiscal 2025 payment error rates",
+      "url": "https://fna-bwbufwdzbabpezgc.z01.azurefd.us/sites/default/files/resource-files/snap-qcfy25-per.pdf",
+      "corroboration": [
+        {
+          "source": "USDA trafficking study",
+          "url": "https://fns-prod.azureedge.us/research/snap/extent-trafficking-2015-2017"
+        },
+        {
+          "source": "GAO (trafficking estimates)",
+          "url": "https://www.gao.gov/products/gao-19-167"
+        },
+        {
+          "source": "New York Post (via AOL)",
+          "url": "https://www.aol.com/articles/trump-targets-food-stamp-fraud-235209000.html"
+        }
+      ]
+    },
+    {
+      "claim": "The order makes states repay 'all food stamp fraud that's identified.'",
+      "side": "right",
+      "verdict": "mostly-false",
+      "confidence": "medium",
+      "evidence": "Trump: 'This order makes states fully accountable for reimbursing the federal government for all food stamp fraud that's identified.' Order: recover benefits 'improperly issued because of State negligence and fraud.'",
+      "explanation": "The order and the law reach losses caused by the state agency. A thief who skims cards, or a store that trades benefits for cash, is not covered unless the state's own negligence caused the wrongful payment. A state could still end up paying for some applicant fraud if it failed to check. That is narrower than 'all.'",
+      "source": "Executive order, White House",
+      "url": "https://www.whitehouse.gov/presidential-actions/2026/12/protecting-the-integrity-of-the-supplemental-nutrition-assistance-program/",
+      "corroboration": [
+        {
+          "source": "New York Post (via AOL)",
+          "url": "https://www.aol.com/articles/trump-targets-food-stamp-fraud-235209000.html"
+        },
+        {
+          "source": "7 U.S.C. 2020(h), via Cornell LII",
+          "url": "https://www.law.cornell.edu/uscode/text/7/2020"
+        },
+        {
+          "source": "Townhall",
+          "url": "https://townhall.com/news/cameron-arcand/2026/12/24/trumps-food-stamp-fraud-order-requires-state-employees-to-take-tests-n2688667"
+        }
+      ]
+    },
+    {
+      "claim": "Most SNAP payment errors are 'paperwork mistakes, not fraud.'",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "Congressional Research Service: 'Errors are not the same as fraud.' In fiscal 2016, about 11% of the dollars states sought back from overpaid households involved recipient fraud. USDA, 2022: agencies caused 57% of errors, households 42%.",
+      "explanation": "'Not fraud' is well supported, though those figures are old and the error reviews do not count fraud separately. 'Paperwork mistakes' is too gentle. The GAO says the main cause in 2023 was states failing to verify eligibility, including income, identity and household size. Some of that money went to people who did not qualify for it, or not for that much.",
+      "source": "Congressional Research Service (errors and fraud)",
+      "url": "https://www.everycrsreport.com/reports/R45147.html",
+      "corroboration": [
+        {
+          "source": "USDA, fiscal 2022 quality control report",
+          "url": "https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-qc-annualReport-fy22.pdf"
+        },
+        {
+          "source": "GAO (improper payments, 2024)",
+          "url": "https://www.gao.gov/assets/gao-24-107461.pdf"
+        },
+        {
+          "source": "The Alaska Story",
+          "url": "https://thealaskastory.com/trumps-snap-repayment-order-puts-alaskas-worst-in-the-nation-error-rate-in-the-spotlight/"
+        }
+      ]
+    },
+    {
+      "claim": "The order undoes the farm bill's two-year delay in charging states for errors.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "Congressional Research Service: the deal moves cost-sharing to October 1, 2029, for all jurisdictions. Gillibrand: 'I fought for that delay, and I will fight this attempt to undo it.'",
+      "explanation": "The delay is still law, and the order never mentions it. The two charges differ: one is an automatic share of all benefits, the other covers losses tied to state negligence. In 2022 agencies caused fewer than half of overpaid dollars, which limits the bill. But critics have a point. If negligence is presumed widely, states could owe large sums before 2029. The Boston Herald, which has pressed Massachusetts over fraud, also reported that the order overrides the delay.",
+      "source": "Congressional Research Service (cost-share delay)",
+      "url": "https://www.everycrsreport.com/reports/IN12723.html",
+      "corroboration": [
+        {
+          "source": "States Newsroom (via CT Mirror)",
+          "url": "https://ctmirror.org/2026/12/24/trump-signs-farm-bill-along-with-order-weakening-snap-provision/"
+        },
+        {
+          "source": "Boston Herald (via News-Miner)",
+          "url": "https://www.newsminer.com/tribune_news_service/news/trump-signs-executive-order-requiring-states-to-cover-all-snap-funds-lost-to-fraud-errors/article_3147acf2-2693-5f3e-b535-03c39b9140cb.html"
+        },
+        {
+          "source": "USDA, fiscal 2022 quality control report",
+          "url": "https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-qc-annualReport-fy22.pdf"
+        }
+      ]
+    },
+    {
+      "claim": "States have faced little real consequence for paying SNAP benefits incorrectly.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "Congressional Research Service: from 2005 to 2014, 42 of 53 state agencies exceeded the liability level at least once, but 'only 9 state agencies have ever been compelled to actually repay an at-risk penalty amount,' about $1.5 million combined.",
+      "explanation": "Penalties were rare and small next to a program costing about $100 billion a year. The researchers' explanation is kinder than the White House's: most states improved within a year or two. The tally is also a decade old. Alaska has since paid millions, and Virginia, Wisconsin and Alaska paid settlements in 2017 over misreported error rates.",
+      "source": "Congressional Research Service (errors and fraud)",
+      "url": "https://www.everycrsreport.com/reports/R45147.html",
+      "corroboration": [
+        {
+          "source": "The Alaska Story",
+          "url": "https://thealaskastory.com/trumps-snap-repayment-order-puts-alaskas-worst-in-the-nation-error-rate-in-the-spotlight/"
+        },
+        {
+          "source": "USDA, fiscal 2025 payment error rates",
+          "url": "https://fna-bwbufwdzbabpezgc.z01.azurefd.us/sites/default/files/resource-files/snap-qcfy25-per.pdf"
+        }
+      ]
+    },
+    {
+      "claim": "The Biden administration let SNAP corruption 'flourish' by failing to enforce payment rules.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "USDA error rates: 7.36% in 2019, 11.54% in 2022, 10.93% in 2024, 10.62% in 2025. KCUR: in February 2024 Biden's agriculture secretary wrote to 44 governors asking for immediate improvement.",
+      "explanation": "Errors did jump and stayed high on Biden's watch. But the rise followed pandemic rule changes and backlogs, and no official rate exists for 2020 or 2021. The rate had also been climbing before that, including in Trump's first term. Errors are not 'corruption.' The administration did press states, though the letters did not bring rates near 6%. In 2025, mostly under Trump, the rate barely moved.",
+      "source": "USDA, fiscal 2022 quality control report",
+      "url": "https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-qc-annualReport-fy22.pdf",
+      "corroboration": [
+        {
+          "source": "USDA, fiscal 2024 payment error rates",
+          "url": "https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-fy24QC-PER.pdf"
+        },
+        {
+          "source": "USDA, fiscal 2025 payment error rates",
+          "url": "https://fna-bwbufwdzbabpezgc.z01.azurefd.us/sites/default/files/resource-files/snap-qcfy25-per.pdf"
+        },
+        {
+          "source": "KCUR",
+          "url": "https://www.kcur.org/health/2024-02-20/the-feds-tell-missouri-and-kansas-to-fix-snap-application-errors-as-thousands-lose-food-benefits"
+        }
+      ]
+    },
+    {
+      "claim": "The order will make it harder for eligible families to get food.",
+      "side": "left",
+      "verdict": "unverifiable",
+      "confidence": "low",
+      "evidence": "New York Attorney General Letitia James: the order 'could hurt families across America.' Order: bars using self-attestation to establish facts unless federal law requires it. USDA data: 5.3 million fewer people on SNAP in June 2026 than a year earlier.",
+      "explanation": "This is a forecast. More document demands can cause eligible people to drop out, and states facing bills may grow stricter. But the rules are not written, and we found no official estimate for the order. The enrollment drop came earlier and has several causes, including wider work requirements. Newsweek notes that it began before the 2025 law.",
+      "source": "Townhall",
+      "url": "https://townhall.com/news/cameron-arcand/2026/12/24/trumps-food-stamp-fraud-order-requires-state-employees-to-take-tests-n2688667",
+      "corroboration": [
+        {
+          "source": "Executive order, White House",
+          "url": "https://www.whitehouse.gov/presidential-actions/2026/12/protecting-the-integrity-of-the-supplemental-nutrition-assistance-program/"
+        },
+        {
+          "source": "Newsweek (enrollment)",
+          "url": "https://www.newsweek.com/snap-enrollment-drops-300k-single-month-here-are-worst-impacted-states-12466361"
+        },
+        {
+          "source": "Common Dreams (via Truthout)",
+          "url": "https://truthout.org/articles/trump-executive-order-offsets-snap-cuts-delay-in-farm-bill-critics-say/"
+        }
+      ]
+    }
+  ],
+  "powerLens": {
+    "thesis": "Would each side hold its view if a Democratic president changed SNAP on his own? In 2021 one made a very large change without a new vote in Congress. The parties took the opposite sides.",
+    "precedent": {
+      "case": "Biden's food stamp increase (2021)",
+      "what": "The Agriculture Department updated the formula behind SNAP benefits, raising them about 21%. The 2018 farm bill had called for a review. In 2022 the GAO found that the department had put the change in place without first sending Congress the report the law requires.",
+      "mirror": "Then as now, an administration pointed to an existing law to make a major change without a new vote. Then it added money for recipients, and Republicans objected. Now it could take money from states, and Democrats object.",
+      "source": "Agri-Pulse (2022)",
+      "url": "https://www.agri-pulse.com/articles/18056-gao-usda-failed-to-follow-procedure-in-increasing-snap-benefits",
+      "corroboration": [
+        {
+          "source": "American Enterprise Institute",
+          "url": "https://www.aei.org/opportunity-social-mobility/president-bidens-usda-improperly-increased-snap-by-billions-according-to-the-gao/"
+        },
+        {
+          "source": "Farm Policy News (2021)",
+          "url": "https://farmpolicynews.illinois.edu/2021/08/food-stamps-get-permanent-boost-as-usda-updates-the-thrifty-food-plan/"
+        }
+      ]
+    },
+    "flips": [
+      {
+        "who": "Right (Rep. Glenn Thompson)",
+        "then": "December 2022, on Biden's increase: 'For USDA, sidestepping Congress seems to have become a habit.'",
+        "now": "As House Agriculture chairman he helped negotiate the two-year delay. Trump then signed an order that critics say sidesteps it. We found no public objection from Thompson, though our search was limited. He has long argued that states need 'skin in the game.'",
+        "source": "House Agriculture Committee (2022)",
+        "url": "https://agriculture.house.gov/news/documentsingle.aspx?DocumentID=7468",
+        "corroboration": [
+          {
+            "source": "American Ag Network (2026)",
+            "url": "https://www.americanagnetwork.com/2026/06/25/usda-announces-fy-2025-state-payment-error-rates-in-snap/"
+          },
+          {
+            "source": "Ballotpedia News",
+            "url": "https://news.ballotpedia.org/2026/12/15/senate-house-agriculture-committee-leaders-negotiate-2-year-delay-in-state-benefit-cost-share/"
+          }
+        ]
+      },
+      {
+        "who": "Left (Sen. Debbie Stabenow and her party)",
+        "then": "December 2018, when Trump tightened SNAP work rules by regulation: 'Administrative changes should not be driven by ideology.' In 2021 she called Biden's administrative increase 'long overdue.'",
+        "now": "Democrats again object to changing SNAP by executive action. Stabenow has left the Senate, so this is partly a party contrast. Her defense in 2023 was that the 2018 law had asked for the update.",
+        "source": "UPI (2018)",
+        "url": "https://www.upi.com/Top_News/US/2018/12/20/Trump-signs-farm-bill-announces-food-stamp-work-requirement-rule/4491545329217/",
+        "corroboration": [
+          {
+            "source": "Farm Policy News (2021)",
+            "url": "https://farmpolicynews.illinois.edu/2021/08/food-stamps-get-permanent-boost-as-usda-updates-the-thrifty-food-plan/"
+          },
+          {
+            "source": "Arkansas Democrat-Gazette (2023)",
+            "url": "http://www.arkansasonline.com/news/2023/feb/17/boozman-concerned-about-nutrition-program/"
+          }
+        ]
+      }
+    ],
+    "longRun": "Each party calls executive action on SNAP lawful when it likes the result and an end run when it does not. Farm bills depend on trading votes across the aisle. If presidents of either party can reshape the deal soon after it is signed, the next one gets harder to strike.",
+    "appliedToScore": "Neither side earns extra reasoning credit for defending Congress's role, since both have dropped that argument when it suited them. The needle rests on the statute, the error data and the order's text."
+  },
+  "pattern": {
+    "thesis": "This is not the first time the administration has sought through its own rules a SNAP change that Congress left out or put off. Courts have stopped some of these moves. Seen alone, the order is about bad bookkeeping. Seen together, it is about who sets the terms of food aid.",
+    "campaigns": [
+      {
+        "where": "Work rules, December 2018",
+        "what": "Congress left stricter work requirements out of the 2018 farm bill. On the day Trump signed it, his administration proposed them by regulation. In October 2020 Judge Beryl Howell threw the rule out, saying it 'radically and abruptly alters decades of regulatory practice.'",
+        "authorization": "Struck down in court",
+        "source": "UPI (2018)",
+        "url": "https://www.upi.com/Top_News/US/2018/12/20/Trump-signs-farm-bill-announces-food-stamp-work-requirement-rule/4491545329217/",
+        "corroboration": [
+          {
+            "source": "WITF",
+            "url": "https://www.witf.org/2020/10/19/court-vacates-trump-administration-rule-that-sought-to-kick-thousands-off-food-stamps/"
+          },
+          {
+            "source": "Washington Examiner",
+            "url": "https://www.washingtonexaminer.com/news/282515/court-ruling-reverses-trump-administrations-snap-changes/"
+          }
+        ]
+      },
+      {
+        "where": "Recipient data demands, 2025 and 2026",
+        "what": "The Agriculture Department told states to hand over names, addresses and Social Security numbers of recipients or lose funding. By November 2025, 28 states had complied, most of them led by Republicans. Judge Maxine Chesney blocked the penalties for the states that sued, and widened her order in February 2026.",
+        "authorization": "Blocked for the suing states; the case continues",
+        "source": "Civil Rights Litigation Clearinghouse",
+        "url": "https://clearinghouse.net/case/46831/",
+        "corroboration": [
+          {
+            "source": "Newsweek (data ruling)",
+            "url": "https://www.newsweek.com/trump-administration-suffers-legal-blow-over-snap-22-states-11593001"
+          }
+        ]
+      },
+      {
+        "where": "Eligibility rule, November 2026",
+        "what": "A proposed rule would end an option most states use to let some households qualify through other aid programs. The department estimates that 6.3 million people would lose SNAP in 2029, and that federal spending would fall about $44.6 billion over five years.",
+        "authorization": "Proposed; not in effect",
+        "source": "Conservative Daily News",
+        "url": "https://conservativedailynews.com/2026/11/usda-moves-to-close-snap-loophole-own-estimate-says-6-3-million-would-lose-food-aid/",
+        "corroboration": [
+          {
+            "source": "ABC News",
+            "url": "https://abcnews.com/Politics/trump-administration-moves-drop-millions-snap-proposal/story?id=138031618"
+          },
+          {
+            "source": "Executive order, White House",
+            "url": "https://www.whitehouse.gov/presidential-actions/2026/12/protecting-the-integrity-of-the-supplemental-nutrition-assistance-program/"
+          }
+        ]
+      }
+    ],
+    "takeaway": "The recurring question is how far an administration can go on its own in a program Congress designed. The 'one-off' tell: praising the order without mentioning the delay signed the same day, or attacking it as if Congress had never written the repayment law."
+  },
+  "notAdjudicable": [
+    "How to weigh the harm of paying someone too much against the harm of turning away someone who qualifies.",
+    "Whether states or the federal government should carry the cost of mistakes in a program they run together.",
+    "How much proof a hungry applicant should have to give before getting help.",
+    "Whether a president should press his own policy right after signing a compromise that points the other way."
+  ],
+  "biasWatch": "The bias to watch is letting one number stand for whatever you already believe. A 10.62% error rate becomes \"fraud\" to one side and \"paperwork\" to the other. It is neither. It adds payments that were too high to payments that were too low, whatever the cause. The tell is the word that follows the number. If someone says \"one in ten dollars\" and then talks about gangs, ask what share of it was crime. If someone says \"just paperwork,\" ask how much went to people who did not qualify. Then swap the program. Would you accept a 9% overpayment rate from a defense contractor, or call it theft before anyone checked why? Your answer there should match your answer here.",
+  "sources_consulted": [
+    "7 U.S.C. 2020(h), via Cornell LII",
+    "7 CFR 276.3, via Cornell LII",
+    "Executive order, White House",
+    "Pamela Herd and Don Moynihan",
+    "USDA, fiscal 2025 payment error rates",
+    "USDA trafficking study",
+    "GAO (trafficking estimates)",
+    "New York Post (via AOL)",
+    "Townhall",
+    "Congressional Research Service (errors and fraud)",
+    "USDA, fiscal 2022 quality control report",
+    "GAO (improper payments, 2024)",
+    "The Alaska Story",
+    "Congressional Research Service (cost-share delay)",
+    "States Newsroom (via CT Mirror)",
+    "Boston Herald (via News-Miner)",
+    "USDA, fiscal 2024 payment error rates",
+    "KCUR",
+    "Newsweek (enrollment)",
+    "Common Dreams (via Truthout)",
+    "Agri-Pulse (2022)",
+    "American Enterprise Institute",
+    "Farm Policy News (2021)",
+    "House Agriculture Committee (2022)",
+    "American Ag Network (2026)",
+    "Ballotpedia News",
+    "UPI (2018)",
+    "Arkansas Democrat-Gazette (2023)",
+    "WITF",
+    "Washington Examiner",
+    "Civil Rights Litigation Clearinghouse",
+    "Newsweek (data ruling)",
+    "Conservative Daily News",
+    "ABC News",
+    "White House fact sheet",
+    "Fortune",
+    "CNBC",
+    "Agri-Pulse (2026)",
+    "Tri-State Livestock News",
+    "Just the News"
+  ]
+}
