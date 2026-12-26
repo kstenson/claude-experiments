@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fattest First — Experiment 150</title>
+<meta name="description" content="Bin packing with first-fit decreasing: get a pile of new books onto as few shelves as you can, and meet the book you can't afford to lend." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0812 radial-gradient(70% 60% at 50% 30%, #241633 0%, #0b0812 100%) no-repeat;
+    color: #efe8f2;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .page { overflow-x: clip; max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #aba1b5; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 2.2rem; font-weight: 600; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #aba1b5; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #cdc3d6; margin-top: 10px; max-width: 68ch; }
+
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rule { text-align: left; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.13); border-radius: 13px; padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; }
+  .rule:hover { border-color: #9c9cff; }
+  .rule[aria-pressed="true"] { background: rgba(124,124,255,0.2); border-color: #9c9cff; }
+  .rule b { font-size: 0.95rem; font-weight: 650; }
+  .rule small { grid-column: 1; font-size: 0.78rem; line-height: 1.35; color: #aba1b5; }
+  .rule .count { grid-column: 2; grid-row: 1 / 3; text-align: right; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; }
+  .rule .count i { display: block; font-size: 0.7rem; font-style: normal; font-weight: 400; color: #aba1b5; margin-top: 3px; }
+
+  .say { min-height: 3.1em; font-size: 1rem; line-height: 1.55; max-width: 72ch; }
+  .say b { font-weight: 650; color: #ffd2ea; }
+
+  .case { background: linear-gradient(90deg, #3b2119, #56321f 3%, #56321f 97%, #3b2119); border-radius: 10px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+  .inner { position: relative; }
+  .waiting { position: absolute; left: 0; right: 0; top: 0; background: #1a0f12; border-radius: 4px; box-shadow: inset 0 3px 10px rgba(0,0,0,0.6); font-size: 0.75rem; color: #b59f95; display: grid; place-items: center; }
+  .shelf { position: absolute; left: 0; right: 0; background: linear-gradient(#170c10, #2c1918); box-shadow: inset 0 10px 16px rgba(0,0,0,0.55); }
+  .shelf::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; background: linear-gradient(#85502f, #5c3520); }
+  .gap { position: absolute; top: 0; bottom: 0; right: 0; background: none; border: 0; border-radius: 0; font-size: 0.75rem; color: #c9b2a6; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; }
+  .gap:disabled { cursor: default; }
+  .gap.tried { background: repeating-linear-gradient(135deg, rgba(255,124,195,0.3) 0 5px, rgba(255,124,195,0.08) 5px 10px); color: #ffd2ea; }
+  .gap.can { background: rgba(124,124,255,0.2); box-shadow: inset 0 0 0 1px #9c9cff; color: #fff; }
+
+  .book {
+    position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0; overflow: hidden;
+    border: 0; border-radius: 3px 3px 1px 1px; color: var(--ink);
+    background: linear-gradient(90deg, rgba(0,0,0,0.38), rgba(255,255,255,0.13) 14%, rgba(255,255,255,0.03) 50%, rgba(0,0,0,0.32)), var(--c);
+    display: grid; place-items: center; user-select: none; -webkit-user-select: none;
+    transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.3s, visibility 0.3s;
+  }
+  .book::before, .book::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; border: solid var(--ink); border-width: 1px 0; opacity: 0.75; pointer-events: none; }
+  .book::before { top: 6px; } .book::after { bottom: 6px; }
+  .book.s1::before { height: 8px; background: var(--ink); opacity: 0.6; } .book.s1::after { height: 1px; }
+  .book.s2::before { top: 0; height: 14px; border: 0; background: radial-gradient(circle, var(--ink) 1.4px, transparent 1.8px) 0 0 / 7px 7px; }
+  .book.s3::before, .book.s3::after { height: 9px; border-width: 2px 0; }
+  .book:hover { filter: brightness(1.16); }
+  .book.now { box-shadow: 0 0 0 2px #fff, 0 0 18px rgba(255,255,255,0.5); z-index: 3; }
+  .book.odd { box-shadow: 0 0 0 3px #ff7cc3, 0 0 22px rgba(255,124,195,0.9); z-index: 3; }
+  .book.held { box-shadow: 0 0 0 2px #b9b9ff, 0 6px 18px rgba(0,0,0,0.6); z-index: 5; }
+  .book.drag { transition: none; cursor: grabbing; z-index: 9; }
+  .still .book { transition: none; }
+  .book.lent { opacity: 0; visibility: hidden; }
+  .book:focus-visible { outline-offset: -3px; z-index: 4; }
+  .book span { font-family: ui-serif, Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.15; pointer-events: none; }
+  .book.tall span { writing-mode: vertical-rl; white-space: nowrap; }
+  .book.wide span { padding: 0 6px; font-size: 13px; text-align: center; }
+  .hand .book { touch-action: none; cursor: grab; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(124,124,255,0.25); border-color: #9c9cff; }
+  .btn.pink { border-color: rgba(255,124,195,0.65); color: #ffd2ea; }
+  .lentbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; color: #aba1b5; }
+  .lentbar button { background: rgba(255,124,195,0.12); border: 1px solid rgba(255,124,195,0.4); color: #ffd2ea; border-radius: 9px; padding: 6px 11px; min-height: 36px; }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #aba1b5; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 14px; }
+    h1 { font-size: 1.8rem; }
+    .rules { gap: 7px; }
+    .rule { grid-template-columns: 1fr; padding: 9px 10px; align-content: start; }
+    .rule small { display: none; }
+    .rule .count { grid-column: 1; grid-row: auto; text-align: left; margin-top: 6px; }
+    .rule b { font-size: 0.85rem; }
+    .say { font-size: 0.95rem; min-height: 6.2em; }
+    .case { padding: 7px; }
+    .book.wide span { font-size: 10px; padding: 0 3px; }
+    .bar { gap: 8px; }
+    .btn { padding: 9px 12px; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Fattest First</h1>
+    <p class="sub">Experiment № 150 · December 26, 2026</p>
+    <p class="lede">A pile of new books, and you'd like to fill as few shelves as possible. No fast way is known that always finds the fewest. But put the fattest books away first and you'll never be far off.</p>
+  </div>
+
+  <div class="rules" id="rules" role="group" aria-label="How to shelve them">
+    <button class="rule" data-rule="come"><b>As they come</b><small>First shelf with room</small><span class="count"></span></button>
+    <button class="rule" data-rule="snug"><b>Snuggest gap</b><small>As they come, tightest space</small><span class="count"></span></button>
+    <button class="rule" data-rule="fat"><b>Fattest first</b><small>Then first shelf with room</small><span class="count"></span></button>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <div class="case"><div class="inner" id="inner"><div class="waiting" id="waiting"></div></div></div>
+  <div class="lentbar" id="lentbar" hidden></div>
+
+  <div class="bar">
+    <button class="btn" id="play">Play</button>
+    <button class="btn" id="step">One book</button>
+    <button class="btn" id="hand" aria-pressed="false">Shelve by hand</button>
+    <button class="btn" id="fresh">New books</button>
+    <button class="btn pink" id="oddone">The book you can't lend</button>
+  </div>
+
+  <p class="foot">Tap any book to lend it out and see the rest shelved again. Every shelf is 524 mm long, and only thickness counts. Pink stripes mark a shelf that was tried and had no room. New piles are picked so that shelving them as they come wastes a shelf; whether fattest first does better is left to luck.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 150 · The story</p>
+    <h2 id="storyTitle">Fattest First</h2>
+    <h3>Why I picked it</h3>
+    <p>It's Boxing Day, so I wanted something about fitting things into boxes. Computer scientists call this bin packing, and it turns up wherever things of fixed size go into spaces of fixed size: parcels in vans, files on disks, lengths of pipe cut from stock. Books on shelves is the version I can picture most easily.</p>
+    <p>Finding the very fewest shelves is NP-hard, which means nobody knows a method that is both quick and always right. So people use a rule of thumb. This one is called first-fit decreasing: sort by size, biggest first, and put each thing in the first space that will take it.</p>
+    <h3>What I enjoy about it</h3>
+    <p>It's a rule of thumb with a guarantee. David Johnson showed in his 1973 thesis that, for big piles, it never uses more than about 22% extra (eleven ninths of the fewest possible). It took until 2007 for György Dósa to pin down the exact worst case, for a rule you can explain in one breath.</p>
+    <p>And then there's the book you can't lend. Fattest first gets those 33 books onto seven shelves with no space left over. Take one away and it needs eight. Fewer books, more shelves. The missing book leaves a gap early on, other books settle into it, and everything after them lands somewhere worse. I set a computer looking for a small example and it never got below 29 books, so you're unlikely to meet one at home.</p>
+    <h3>Something you might take away</h3>
+    <p>Do the awkward things first, while there's still room to move. Small things fit into whatever is left; big ones don't. It works for car boots and suitcases, and I suspect for weeks.</p>
+    <p>But a good rule of thumb is still only that. It makes each choice without looking ahead, so making the problem easier doesn't always make its answer better.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+/* CORE START */
+// Shelves are SHELF mm long. A library is a list of thicknesses in whole mm.
+const SHELF = 524;
+const RULES = {
+  come: { sort: false, snug: false },   // First Fit, in arrival order
+  snug: { sort: false, snug: true },    // Best Fit, in arrival order
+  fat:  { sort: true,  snug: false },   // First Fit Decreasing
+};
+
+// Returns one step per book: which book, the shelves that had no room, where it went.
+function pack(sizes, rule) {
+  const { sort, snug } = RULES[rule];
+  const order = sizes.map((_, i) => i);
+  if (sort) order.sort((a, b) => sizes[b] - sizes[a] || a - b);
+  const room = [], steps = [];
+  for (const i of order) {
+    const full = [];
+    let at = -1;
+    for (let s = 0; s < room.length; s++) {
+      if (room[s] < sizes[i]) { full.push(s); continue; }
+      if (at < 0 || room[s] < room[at]) at = s;
+      if (!snug) break;                 // first fit: stop at the first shelf with room
+    }
+    const opened = at < 0;
+    if (opened) { at = room.length; room.push(SHELF); }
+    room[at] -= sizes[i];
+    steps.push({ book: i, full, shelf: at, opened });
+  }
+  return { steps, count: room.length, room };
+}
+
+// The true fewest shelves, by exhaustive search with pruning. `known` is a number
+// of shelves already known to be enough. Gives up (exact:
+// false) after `limit` tries, when `count` is only the smallest not ruled out.
+function fewest(sizes, limit = 400000, known = Infinity) {
+  const s = [...sizes].sort((a, b) => b - a), total = s.reduce((a, b) => a + b, 0);
+  const upper = Math.min(known, pack(sizes, 'fat').count);
+  let tries = 0;
+  for (let k = Math.ceil(total / SHELF); k < upper; k++) {
+    const room = Array(k).fill(SHELF), spare = k * SHELF - total;
+    const place = (i, wasted) => {
+      if (i === s.length) return true;
+      if (++tries > limit) return false;
+      const seen = new Set();
+      for (let b = 0; b < k; b++) {
+        const r = room[b];
+        if (r < s[i] || seen.has(r)) continue;   // shelves with equal room are interchangeable
+        seen.add(r);
+        room[b] -= s[i];
+        const dead = room[b] < s[s.length - 1] ? room[b] : 0;  // too small for any book
+        const ok = wasted + dead <= spare && place(i + 1, wasted + dead);
+        room[b] = r;
+        if (ok) return true;
+      }
+      return false;
+    };
+    if (place(0, 0)) return { count: k, exact: true };
+    if (tries > limit) return { count: k, exact: false };
+  }
+  return { count: upper, exact: true };
+}
+
+// Cut k nearly full shelves into books, then shuffle. The offcuts add up to less
+// than one shelf, so k shelves are enough and k - 1 can't be.
+function newLibrary(k, rnd) {
+  const sizes = [];
+  for (let s = 0; s < k; s++) {
+    let left = SHELF - Math.floor(rnd() * 36);
+    const parts = 3 + Math.floor(rnd() * 3);
+    for (let p = parts; p > 1; p--) {
+      const top = Math.min(260, left - 28 * (p - 1));
+      const cut = Math.max(28, Math.min(top, Math.round(left / p * (0.35 + 1.3 * rnd()))));
+      sizes.push(cut); left -= cut;
+    }
+    sizes.push(left);
+  }
+  for (let i = sizes.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [sizes[i], sizes[j]] = [sizes[j], sizes[i]];
+  }
+  return sizes;
+}
+/* CORE END */
+
+// 33 books that fattest first fits on 7 shelves exactly. Without the 46 it needs 8.
+const TRAP = [442,252,252,252,252,252,252,252,127,127,127,127,127,106,106,106,106,85,84,46,37,37,12,12,12,10,10,10,10,10,10,9,9];
+
+const $ = id => document.getElementById(id);
+const SHORT = ['Moths', 'Butter', 'Gravel', 'Rust', 'Tides', 'Pockets', 'Ferries', 'Hinges', 'On Damp', 'Kettles', 'Soot', 'Brisk', 'Plum', 'Lanterns', 'Fog', 'Wrens', 'Turnips', 'Half Past', 'Thimble', 'Oh, Geese', 'Drizzle', 'Mittens', 'Salt Road', 'Mild Peril', 'Biscuits', 'Low Tide'];
+const LONG = ['The Big Book of Small Boats', 'A Field Guide to Fields', "Other People's Sheds", 'Eleven Umbrellas', 'How to Fold a Map', 'Lesser Cheeses', 'Owls, Mostly', 'Notes on String', 'Bees at Night', 'Unsent Postcards', 'Minor Volcanoes', 'A Treatise on Toast', 'The Wrong Ladder', 'Snow, Volume Two', 'Knots for Two', 'The Button Year', 'Advanced Naps', 'Cold Swims', 'The Quiet Kettle', 'A Short Life of Soup', 'Marmalade Law', 'Left-Handed Bread', 'Ghosts of the Bypass', 'Mending Everything'];
+const CLOTH = [['#5b4bb0','#f3dca6'], ['#a83f78','#ffe3ef'], ['#d9a441','#3a1c1c'], ['#2f6f74','#f3dca6'], ['#e6d6bd','#5a2238'], ['#7d2740','#f3dca6'], ['#34406f','#dfe0ff'], ['#c4623c','#fff0d8'], ['#8d7bd1','#1e1436'], ['#4f6b45','#f1e6c4'], ['#e59ab8','#4b1532'], ['#3a2a4f','#ffbfe0']];
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const shelves = n => `${NUM[n] || n} shel${n === 1 ? 'f' : 'ves'}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+const inner = $('inner'), say = t => { $('say').innerHTML = t; };
+let books = [], known = 5, rule = 'come', run, here = [], done = 0, timer = 0, odd = -1;
+let byHand = false, onShelf = [], held = -1, goal = 0, rows = [], geo = {}, swallow = false;
+
+const mix = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const present = () => books.map((_, i) => i).filter(i => !books[i].lent);
+const thick = ids => ids.map(i => books[i].w);
+const tag = i => `<b>${books[i].title}</b> (${books[i].w} mm)`;
+
+function setBooks(sizes, k) {
+  stop();
+  inner.querySelectorAll('.book').forEach(e => e.remove());
+  known = k; odd = -1; held = -1; leaveHand();
+  const small = mix([...SHORT], Math.random), large = mix([...LONG], Math.random), dye = mix([...CLOTH], Math.random);
+  books = sizes.map((w, i) => {
+    const wide = w >= 110, title = (wide ? large : small).pop();
+    const el = document.createElement('button');
+    el.className = `book s${Math.floor(Math.random() * 4)}`;
+    const [c, ink] = dye[i % dye.length];
+    el.style.setProperty('--c', c); el.style.setProperty('--ink', ink);
+    el.setAttribute('aria-label', `${title}, ${w} mm`);
+    el.title = `${title}, ${w} mm`;
+    el.innerHTML = '<span></span>';
+    el.firstChild.textContent = title;
+    inner.append(el);
+    const b = { w, title, el, h: 0.79 + 0.17 * Math.random(), lent: false };
+    wire(el, i);
+    return b;
+  });
+}
+function pickLibrary(fatWins) {
+  for (;;) {
+    const s = newLibrary(5, Math.random), n = r => pack(s, r).count;
+    if (n('come') === 6 && n('snug') <= 6 && n('fat') <= (fatWins ? 5 : 6)) return s;
+  }
+}
+
+/* ---------- shelving by rule ---------- */
+function start(r, from) {
+  stop(); leaveHand();
+  rule = r; here = present(); run = pack(thick(here), rule);
+  done = from === 'end' ? run.steps.length : 0;
+  draw();
+}
+function stop() { clearInterval(timer); timer = 0; $('play').textContent = 'Play'; }
+function play() {
+  if (timer) { stop(); return; }
+  if (byHand || done >= run.steps.length) start(rule);
+  if (!run.steps.length) return;
+  $('play').textContent = 'Pause';
+  timer = setInterval(advance, Math.max(230, Math.min(520, 10000 / run.steps.length)));
+}
+function advance() {
+  if (done < run.steps.length) done++;
+  if (done >= run.steps.length) stop();
+  draw(); narrate();
+}
+function narrate() {
+  if (done >= run.steps.length) { say(verdict()); return; }
+  if (!done) return;
+  const s = run.steps[done - 1], i = here[s.book], n = s.shelf + 1;
+  const tried = s.full.map(x => x + 1);
+  const list = tried.length > 1 ? `shelves ${tried.slice(0, -1).join(', ')} and ${tried.at(-1)}` : `shelf ${tried[0]}`;
+  say(`${tag(i)}. ` + (s.opened ? (tried.length ? `No room on ${list}, so it starts shelf ${n}.` : `It starts shelf ${n}.`)
+    : (tried.length ? `No room on ${list}. ` : '') + (rule === 'snug' ? `Shelf ${n} is the tightest fit.` : `Shelf ${n} has room.`)));
+}
+function verdict() {
+  const best = fewest(thick(here), 400000, known), c = run.count;
+  if (!c) return 'Every book is out on loan.';
+  if (c === best.count) return `${cap(shelves(c))}, and ${c === 1 ? 'that' : 'no arrangement'} ${c === 1 ? "is all you need" : 'could use fewer'}.`;
+  return best.exact ? `${cap(shelves(c))}. These books would fit on ${NUM[best.count]}, so this order wasted ${NUM[c - best.count]}.`
+    : `${cap(shelves(c))}. It takes at least ${NUM[best.count]}.`;
+}
+function lend(i, out) {
+  if (timer || done < run.steps.length) { stop(); }
+  const before = run.count;
+  books[i].lent = out;
+  if (i === odd) odd = -1;
+  start(rule, 'end');
+  const lead = out ? `You lent out ${tag(i)}.` : `${tag(i)} is back.`;
+  if (out && run.count > before) say(`${lead} One book fewer, and now it takes ${shelves(run.count)} instead of ${NUM[before]}. ${NUM[known] === NUM[before] ? cap(NUM[before]) + ' would still do, but this rule can\'t see how.' : ''}`);
+  else say(`${lead} ${verdict()}`);
+}
+
+/* ---------- shelving by hand ---------- */
+function leaveHand() { byHand = false; held = -1; inner.classList.remove('hand'); $('hand').setAttribute('aria-pressed', 'false'); }
+function takeOver() {
+  stop();
+  here = present();
+  if (!here.length) return;
+  const p = pack(thick(here), 'come');
+  onShelf = Array.from({ length: p.count + 1 }, () => []);
+  p.steps.forEach(s => onShelf[s.shelf].push(here[s.book]));
+  run = p; done = p.steps.length;
+  byHand = true; held = -1; goal = fewest(thick(here), 400000, known).count;
+  inner.classList.add('hand'); $('hand').setAttribute('aria-pressed', 'true');
+  draw();
+  say(p.count > goal ? `These are on ${shelves(p.count)} and would fit on ${NUM[goal]}. Drag books about, or tap one and then a gap, until you've emptied ${p.count - goal === 1 ? 'a shelf' : NUM[p.count - goal] + ' shelves'}. The bottom shelf is spare.`
+    : `These are already on ${shelves(goal)}, the fewest there can be. Move them about if you like.`);
+}
+const roomOn = s => SHELF - onShelf[s].reduce((t, i) => t + books[i].w, 0);
+function move(i, to) {
+  const from = onShelf.findIndex(s => s.includes(i));
+  held = -1;
+  if (to === from || to < 0 || to >= onShelf.length) { draw(); return; }
+  if (roomOn(to) < books[i].w) { draw(); say(`${tag(i)} won't fit: shelf ${to + 1} has ${roomOn(to)} mm spare.`); return; }
+  onShelf[from] = onShelf[from].filter(x => x !== i);
+  onShelf[to].push(i);
+  draw();
+  const used = onShelf.filter(s => s.length).length;
+  say(used <= goal ? `${cap(shelves(used))}. You did it: nobody could use fewer.` : `${cap(shelves(used))} in use, and ${NUM[goal]} would do.`);
+}
+function wire(el, i) {
+  let sx = 0, sy = 0, ox = 0, oy = 0, on = false, moved = false;
+  el.addEventListener('pointerdown', e => {
+    if (!byHand || e.button) return;
+    const at = books[i].at;
+    on = true; moved = false; swallow = false; sx = e.clientX; sy = e.clientY; ox = at[0]; oy = at[1];
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!on) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    if (!moved) { moved = true; held = i; draw(); el.classList.add('drag'); }
+    el.style.transform = `translate(${ox + dx}px, ${oy + dy}px)`;
+  });
+  el.addEventListener('pointerup', e => {
+    if (!on) return;
+    on = false;
+    if (!moved) return;
+    swallow = true; setTimeout(() => { swallow = false; }, 0);
+    el.classList.remove('drag');
+    const y = e.clientY - inner.getBoundingClientRect().top - geo.top;
+    move(i, Math.floor(y / geo.pitch));
+  });
+  el.addEventListener('pointercancel', () => { if (on) { on = false; held = -1; el.classList.remove('drag'); draw(); } });
+  el.addEventListener('click', () => {
+    if (swallow) { swallow = false; return; }
+    if (!byHand) { lend(i, true); return; }
+    held = held === i ? -1 : i;
+    draw();
+    if (held === i) say(`${tag(i)}. ${onShelf.some((s, n) => !s.includes(i) && roomOn(n) >= books[i].w) ? 'Tap a lit gap to put it there.' : 'No other shelf has room for it yet.'}`);
+  });
+}
+
+/* ---------- drawing ---------- */
+function draw() {
+  const W = inner.clientWidth, small = W < 560, H = small ? 74 : 92, pitch = H + 10;
+  const px = W / SHELF, strip = small ? 34 : 42, top = byHand ? 0 : strip + 12;
+  geo = { top, pitch };
+  const steps = run.steps.slice(0, done);
+  const layout = byHand ? onShelf : [];
+  if (!byHand) steps.forEach(s => (layout[s.shelf] ||= []).push(here[s.book]));
+  const count = byHand ? onShelf.length : Math.max(known + 1, run.count);
+
+  while (rows.length < count) {
+    const n = rows.length, el = document.createElement('div'), gap = document.createElement('button');
+    el.className = 'shelf'; gap.className = 'gap';
+    gap.addEventListener('click', () => { if (held >= 0) move(held, n); });
+    el.append(gap); inner.insertBefore(el, inner.children[n + 1] || null);
+    rows.push({ el, gap });
+  }
+  const last = !byHand && done && done < run.steps.length ? run.steps[done - 1] : null;
+  rows.forEach(({ el, gap }, n) => {
+    el.hidden = n >= count;
+    if (el.hidden) return;
+    el.style.top = top + n * pitch + 'px'; el.style.height = H + 'px';
+    const used = (layout[n] || []).reduce((t, i) => t + books[i].w, 0), free = SHELF - used;
+    const can = byHand && held >= 0 && !layout[n].includes(held) && free >= books[held].w;
+    gap.style.left = used * px + 'px';
+    gap.hidden = !free;
+    gap.disabled = !can;
+    gap.classList.toggle('can', can);
+    gap.classList.toggle('tried', !!last && last.full.includes(n));
+    gap.textContent = free * px > 50 ? (used ? `${free} mm` : byHand && n === count - 1 ? 'spare shelf' : 'empty') : '';
+    gap.setAttribute('aria-label', `Shelf ${n + 1}, ${free} mm free`);
+  });
+  inner.style.height = top + count * pitch + 'px';
+
+  const waiting = $('waiting');
+  waiting.hidden = byHand; waiting.style.height = strip + 'px';
+  waiting.textContent = !byHand && done >= run.steps.length ? 'the pile is empty' : '';
+
+  const put = (i, x, y, sx, sy) => {
+    const b = books[i];
+    b.at = [x, y];
+    b.el.style.transform = `translate(${x}px, ${y}px)` + (sx ? ` scale(${sx}, ${sy})` : '');
+  };
+  books.forEach((b, i) => {
+    const w = Math.max(2, b.w * px - 1), h = Math.round(H * b.h), t = b.el.firstChild;
+    b.el.style.width = w + 'px'; b.el.style.height = h + 'px';
+    // Titles run across the spine if they fit, and down it if they don't.
+    const across = b.w >= 110 || w > b.title.length * (small ? 6 : 7.5) + 10;
+    b.el.classList.toggle('wide', across); b.el.classList.toggle('tall', !across);
+    t.style.fontSize = across ? '' : Math.min(13, w * 0.62, Math.max(8, (h - 28) / (b.title.length * 0.58))) + 'px';
+    t.hidden = w < 13;
+    b.el.classList.toggle('lent', b.lent);
+    b.el.classList.toggle('odd', i === odd);
+    b.el.classList.toggle('held', i === held);
+    b.el.classList.toggle('now', !!last && here[last.book] === i);
+  });
+  layout.forEach((ids, n) => {
+    let x = 0;
+    for (const i of ids || []) { put(i, x * px, top + n * pitch + H - Math.round(H * books[i].h)); x += books[i].w; }
+  });
+  // What is still waiting lies in the tray on top, squeezed, in the order it will go.
+  if (!byHand) {
+    const all = books.reduce((t, b) => t + b.w, 0), sx = SHELF / all;
+    let x = 0;
+    run.steps.forEach((s, n) => {
+      const i = here[s.book], sy = (strip - 8) / (H * 0.96);
+      if (n >= done) put(i, x * px * sx, strip - 2 - H * books[i].h * sy, sx, sy);
+      x += books[i].w;
+    });
+  }
+
+  const ids = present(), sizes = thick(ids);
+  document.querySelectorAll('.rule').forEach(b => {
+    b.setAttribute('aria-pressed', String(!byHand && b.dataset.rule === rule));
+    const c = pack(sizes, b.dataset.rule).count;
+    b.querySelector('.count').innerHTML = `${c}<i>shel${c === 1 ? 'f' : 'ves'}</i>`;
+  });
+  $('step').disabled = byHand;
+  const out = books.map((_, i) => i).filter(i => books[i].lent), bar = $('lentbar');
+  bar.hidden = !out.length;
+  bar.replaceChildren(...(out.length ? ['Out on loan:', ...out.map(i => {
+    const b = document.createElement('button');
+    b.textContent = `${books[i].title}, ${books[i].w} mm ↩`;
+    b.setAttribute('aria-label', `Put back ${books[i].title}`);
+    b.addEventListener('click', () => lend(i, false));
+    return b;
+  })] : []));
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll('.rule').forEach(b => b.addEventListener('click', () => { start(b.dataset.rule); play(); }));
+$('play').addEventListener('click', play);
+$('step').addEventListener('click', () => { stop(); if (done >= run.steps.length) start(rule); advance(); });
+$('hand').addEventListener('click', () => { if (byHand) { start(rule, 'end'); say(verdict()); } else takeOver(); });
+$('fresh').addEventListener('click', () => { setBooks(pickLibrary(), 5); start(rule); play(); });
+$('oddone').addEventListener('click', () => {
+  let s;
+  do s = mix([...TRAP], Math.random); while (pack(s, 'come').count !== 8 || pack(s, 'snug').count > 8);
+  setBooks(s, 7);
+  odd = s.indexOf(46);
+  start('fat', 'end');
+  say(`Fattest first gets these 33 books onto seven shelves with nothing to spare. Now lend out the one outlined in pink, ${tag(odd)}.`);
+});
+// Redraw without the sliding, for the first look and when the window changes size.
+function drawStill() { inner.classList.add('still'); draw(); void inner.offsetWidth; inner.classList.remove('still'); }
+let wasWide = 0;
+new ResizeObserver(() => { if (inner.clientWidth !== wasWide) { wasWide = inner.clientWidth; drawStill(); } }).observe(inner);
+
+const story = $('story');
+const shut = () => { if (story.classList.contains('open')) { story.classList.remove('open'); $('openStory').focus(); } };
+$('openStory').addEventListener('click', () => { story.classList.add('open'); $('card').focus(); });
+$('closeStory').addEventListener('click', shut);
+story.addEventListener('click', e => { if (e.target === story) shut(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); if (held >= 0) { held = -1; draw(); } } });
+
+setBooks(pickLibrary(true), 5);
+start('come', 'end');
+drawStill();
+say(verdict() + ' Try <b>Fattest first</b>.');
+</script>
+</body>
+</html>
