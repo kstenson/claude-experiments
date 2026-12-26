@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "Mostly Quiet",
+  "title": "Back in the Park",
   "mood": {
-    "label": "Uneasy calm",
-    "score": -0.14,
-    "summary": "Uneasy calm (43): Ukraine's Christmas truce was mostly holding but expires tonight. A suicide bomber killed at least 27 in Pakistan, and floods killed at least 115 in Kinshasa. In Bolivia, 26 trapped miners came out alive; one died.",
+    "label": "Uneasy",
+    "score": -0.18,
+    "summary": "Uneasy (41): missiles hit Kyiv about an hour after the Christmas truce ended, and a mudslide in Peru killed at least 73. Tripoli's international airport reopened after 12 years, and families returned to a park in Port-au-Prince.",
     "palette": {
-      "bg": "#0c1a1a",
-      "bg2": "#1b3835",
-      "accent": "#e6b85c",
-      "accent2": "#8fb8c9",
-      "text": "#eef3ea"
+      "bg": "#1a0f14",
+      "bg2": "#3d1f2b",
+      "accent": "#f28a5b",
+      "accent2": "#7fc4a0",
+      "text": "#f7ede6"
     }
   },
   "style": {
-    "genre": "slow bossa nova — piano, dan tranh, vibraphone, CR-78",
-    "key": "E",
-    "scale": "aeolian",
-    "bpm": 100,
+    "genre": "minor-key Haitian kompa — xylophone, tenor recorder, organ, congas",
+    "key": "B",
+    "scale": "harmonic minor",
+    "bpm": 120,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (sampled piano; VCSL dan tranh, soft vibraphone, marimba, wine glass, clave, cabasa; Roland CR-78 drums), sine sub-bass"
+    "Strudel default library (VCSL xylophone, tenor recorder, 8-inch organ, sampled piano, hand chimes, conga, cowbell; E-mu Drumulator drums), sine sub-bass"
   ],
-  "pattern": "stack(s(\"bd ~ ~ bd bd ~ ~ bd\").bank(\"RolandCompurhythm78\").gain(\"0.5 0 0 0.3 0.45 0 0 0.3\").lpf(1800), s(\"hh*8\").bank(\"RolandCompurhythm78\").gain(\"[0.16 0.08 0.12 0.08]*2\").hpf(3000).pan(0.62), s(\"<[clave ~ ~ clave ~ ~ clave ~] [~ ~ clave ~ ~ clave ~ ~]>\").n(1).gain(0.2).pan(0.32).room(0.3), s(\"cabasa*8\").n(\"<0 1 2 3>\").gain(\"[0.05 0.1]*4\").pan(0.72).room(0.15).mask(\"<0 1 1 1>/8\"), note(\"<[e2 ~ ~ b1 b1 ~ ~ b1] [c2 ~ ~ g2 g2 ~ ~ g2] [a1 ~ ~ e2 e2 ~ ~ e2] [b1 ~ ~ fs2 fs2 ~ ~ d2] [e2 ~ ~ b2 b2 ~ ~ b2] [g2 ~ ~ d2 d2 ~ ~ b1] [c2 ~ ~ g2 g2 ~ ~ c2] [d2 ~ ~ a1 a1 ~ ~ d2]>\").s(\"marimba\").lpf(1200).gain(0.5), note(\"<e1 c2 a1 b1 e1 g1 c2 d2>\").s(\"sine\").attack(0.03).release(0.3).gain(0.16), note(\"<[g3,b3,d4] [g3,b3,e4] [g3,c4,e4] [fs3,a3,d4] [g3,b3,fs4] [fs3,b3,d4] [e3,g3,b3] [fs3,a3,e4]>\").struct(\"<[x ~ x ~ ~ x ~ ~] [x ~ ~ x ~ x ~ ~]>\").s(\"dantranh\").clip(1.4).release(0.15).lpf(sine.range(1800,3600).slow(16)).gain(0.24).pan(0.4).room(0.25), note(\"<[g4,b4] [e4,g4] [a4,e4] [fs4,a4] [g4,b4] [g4,d4] [e4,g4] [fs4,a4]>\").s(\"wineglass_slow\").attack(0.4).clip(1).release(0.6).gain(0.1).room(0.6).mask(\"<1 0 1 1>/8\"), note(\"<[~ b4 d5 b4@2 a4 g4 a4] [b4@3 g4 e4@2 ~@2] [~ c5 e5 c5@2 b4 a4 b4] [a4@3 fs4 d4@2 ~@2] [~ e5 g5 e5@2 d5 b4 d5] [d5@2 b4 a4@2 g4 ~@2] [~ g4 b4 c5@2 b4 g4 fs4] [a4@2 fs4 e4@3 ~@2]>\").s(\"piano\").clip(1.2).release(0.25).gain(0.42).lpf(4500).room(0.35).pan(0.52).mask(\"<0 1 0 1>/8\"), note(\"<[e5@3 fs5 g5@4] [~@2 e5 d5 b4@4] [c5@3 d5 e5@4] [~@2 d5 b4 a4@4] [g5@3 fs5 e5@4] [~@2 d5 b4 d5@4] [e5@3 d5 c5@4] [~@2 b4 a4 fs4@4]>\").s(\"vibraphone_soft\").gain(0.3).room(0.5).delay(0.18).delaytime(0.45).delayfeedback(0.25).pan(0.6).mask(\"<0 0 1 0>/8\"), note(\"<~ [~@6 e5 g5] ~ [~@6 d5 fs5] ~ [~@6 g5 b5] ~ [~@6 fs5 d5]>\").s(\"vibraphone_soft\").gain(0.2).room(0.6).pan(0.68).mask(\"<1 0 0 1>/8\"))",
+  "pattern": "stack(s(\"[bd ~ ~ ~ bd ~ ~ <~ bd>], [~ ~ ~ rim ~ ~ rim ~]\").bank(\"EmuDrumulator\").gain(0.42).lpf(3500).room(0.12), s(\"hh*16\").bank(\"EmuDrumulator\").gain(\"[0.13 0.04 0.09 0.05]*4\").hpf(3500).pan(0.62), s(\"cowbell ~ cowbell ~ cowbell cowbell ~ cowbell\").n(\"<0 0 0 1>\").gain(\"0.15 0 0.1 0 0.15 0.08 0 0.1\").lpf(4000).pan(0.34).room(0.2).mask(\"<0 1 1 1>/8\"), s(\"~ conga ~ conga ~ ~ conga conga\").n(\"<[~ 2 ~ 6 ~ ~ 12 14] [~ 2 ~ 6 ~ ~ 14 12]>\").gain(\"0 0.24 0 0.2 0 0 0.28 0.22\").pan(0.42).room(0.2), note(\"<[b1 ~ ~ fs2 b2 ~ fs2 ~] [e2 ~ ~ b1 e2 ~ g2 ~] [fs2 ~ ~ cs2 fs2 ~ as1 ~] [b1 ~ ~ fs2 b1 ~ d2 ~] [g2 ~ ~ d2 g2 ~ b1 ~] [e2 ~ ~ b1 e2 ~ d2 ~] [cs2 ~ ~ g2 cs2 ~ e2 ~] [fs2 ~ ~ cs2 fs2 ~ as1 ~]>\").s(\"piano1\").clip(1.3).release(0.12).lpf(850).gain(0.5), note(\"<b1 e1 fs1 b1 g1 e1 cs2 fs1>\").s(\"sine\").attack(0.03).release(0.3).gain(0.16), note(\"<[fs3,b3,d4] [g3,b3,e4] [fs3,as3,e4] [fs3,b3,d4] [g3,b3,d4] [g3,b3,e4] [g3,cs4,e4] [fs3,as3,cs4]>\").struct(\"<[~ x ~ x ~ x ~ x] [~ x ~ x ~ [x x] ~ x]>\").s(\"organ_8inch\").clip(0.55).release(0.08).lpf(sine.range(1100,2600).slow(16)).gain(0.17).pan(0.58).room(0.2), note(\"<[b3 d4 fs4 d4 b4 fs4 d4 fs4] [b3 e4 g4 e4 b4 g4 e4 g4] [as3 cs4 e4 cs4 fs4 e4 cs4 e4] [b3 d4 fs4 d4 b4 fs4 d4 cs4] [b3 d4 g4 d4 b4 g4 d4 g4] [b3 e4 g4 e4 b4 g4 e4 g4] [cs4 e4 g4 e4 cs5 g4 e4 g4] [as3 cs4 fs4 cs4 as4 fs4 cs4 as3]>\").s(\"piano1\").clip(0.8).release(0.1).gain(\"[0.2 0.12 0.16 0.12]*2\").hpf(250).pan(0.36).delay(0.15).delaytime(0.375).delayfeedback(0.2).room(0.25), note(\"<[~ b4 d5 fs5 ~ e5 d5 cs5] [e5@2 ~ g5 ~ fs5 e5 ~] [~ fs5 e5 cs5 ~ as4 cs5 e5] [d5@2 b4 ~ ~@4] [~ g5 fs5 d5 ~ b4 d5 g5] [fs5 e5 ~ b4 ~ g4 b4 e5] [~ g5 e5 cs5 ~ g4 cs5 e5] [as4@2 cs5 fs5 ~@4]>\").s(\"xylophone_medium_pp\").gain(0.36).room(0.3).pan(0.54).mask(\"<0 1 0 1>/8\"), note(\"<[fs4@3 d4@5] [g4@3 e4@5] [fs4@2 e4 cs4@5] [d4@6 ~@2] [d4@3 g4@5] [b4@3 g4@5] [g4@2 e4 cs4@5] [as3@3 cs4@3 fs4@2]>\").s(\"recorder_tenor_sus\").attack(0.05).release(0.25).gain(0.32).room(0.5).pan(0.48).mask(\"<0 0 1 1>/8\"), note(\"<[~@4 fs5@4] ~ [~@4 e5@4] ~ [~@4 d5@4] ~ [~@4 g5@4] fs5>\").s(\"handchimes\").gain(0.15).room(0.65).pan(0.7).mask(\"<1 0 1 0>/8\"))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "Mostly quiet, both sides say,",
-        "each with a list of the other one's wrongs.",
-        "Someone asked could the truce please stay;",
-        "the answer was no, and the night isn't long."
+        "The truce ran out at the time it was given,",
+        "and Kyiv had an hour, about.",
+        "Eleven hurt, and the cold let in,",
+        "and the taps and the lights went out."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Twenty-six up from the flooded seam,",
-        "and one who won't see the year.",
-        "Thirty years gone from the Han's wide stream,",
-        "and now the otters are here."
+        "Mud in the rain came down on Peru,",
+        "seventy-three, and sixty to find.",
+        "In Tripoli now there's a plane coming through,",
+        "twelve years of shut gates behind."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Mostly quiet. I'll take what there is,",
-        "sweep up the crumbs, turn the radio low.",
-        "Mostly quiet isn't what peace is,",
-        "but it's near enough home that you'd know the road."
+        "But they're back in the park in Port-au-Prince,",
+        "and somebody's kid wants a swing.",
+        "Nobody's saying it's all mended since,",
+        "but somebody's starting to sing."
       ]
     }
   ]
