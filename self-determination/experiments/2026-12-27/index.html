@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Too Little, Too Much — Experiment 151</title>
+<meta name="description" content="The Stern–Brocot tree, drawn with Ford circles: close in on any number by adding the tops and bottoms of two fractions that are both wrong." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #07070f radial-gradient(80% 55% at 50% 35%, #17153a 0%, #07070f 100%) no-repeat;
+    color: #ecebf5;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ffe3a8; outline-offset: 2px; }
+
+  .page { overflow-x: clip; max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a5a3bd; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-size: 2.1rem; font-weight: 650; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a5a3bd; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #c9c7dc; margin-top: 10px; max-width: 68ch; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(124,124,255,0.25); border-color: #9c9cff; }
+  .slide { flex: 1 1 200px; display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: #a5a3bd; min-height: 44px; }
+  .slide input { flex: 1; min-width: 0; accent-color: #ffe3a8; height: 28px; }
+
+  .stage { border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; overflow: hidden; background: #090914; }
+  canvas { display: block; width: 100%; height: 480px; touch-action: pan-y; cursor: ew-resize; }
+  .sum { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid rgba(255,255,255,0.12); text-align: center; font-variant-numeric: tabular-nums; }
+  .sum div { padding: 11px 6px 12px; }
+  .sum div + div { border-left: 1px solid rgba(255,255,255,0.1); }
+  .sum small { display: block; font-size: 0.78rem; color: #a5a3bd; margin-bottom: 3px; }
+  .sum b { font-size: 1.35rem; font-weight: 650; }
+  .low { color: #aeaeff; } .high { color: #ff9bd1; } .mid { color: #ffe3a8; }
+
+  .say { min-height: 4.7em; font-size: 1rem; line-height: 1.55; max-width: 74ch; }
+  .say b { font-weight: 650; }
+  .best { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; color: #a5a3bd; min-height: 40px; }
+  .best button { background: rgba(255,227,168,0.08); border: 1px solid rgba(255,227,168,0.3); color: #ffe3a8; border-radius: 9px; padding: 6px 11px; min-height: 40px; font-variant-numeric: tabular-nums; }
+  .best button:hover { background: rgba(255,227,168,0.2); }
+  .best button[aria-current="true"] { background: #ffe3a8; color: #17132a; }
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a5a3bd; max-width: 76ch; }
+
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 14px; }
+    h1 { font-size: 1.75rem; }
+    canvas { height: 360px; }
+    .btn { padding: 9px 12px; }
+    .bar { gap: 8px; }
+    .say { font-size: 0.95rem; min-height: 7.8em; }
+    .sum b { font-size: 1.1rem; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Too Little, Too Much</h1>
+    <p class="sub">Experiment № 151 · December 27, 2026</p>
+    <p class="lede">Some numbers never come out even, like the days in a year. To find a good fraction for one, take a fraction that's too small and one that's too big, then add the tops and add the bottoms. The new fraction always lands between them. Keep whichever pair still has your number in the middle, and go again.</p>
+  </div>
+
+  <div class="bar" id="picks" role="group" aria-label="Number to look for">
+    <button class="btn" data-t="year">Leap years</button>
+    <button class="btn" data-t="fifth">Piano keys</button>
+    <button class="btn" data-t="pi">Pi</button>
+    <button class="btn" data-t="gold">Golden ratio</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="view" role="img" aria-label="Circles of many sizes resting on a number line, one for each fraction, with a beam of light at the number being looked for"></canvas>
+    <div class="sum">
+      <div class="low"><small>Too little</small><b id="low"></b></div>
+      <div class="mid"><small id="midWord">New</small><b id="mid"></b></div>
+      <div class="high"><small>Too much</small><b id="high"></b></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="btn" id="play">Play</button>
+    <button class="btn" id="undo">Back</button>
+    <button class="btn" id="step">Next fraction</button>
+    <label class="slide"><span>Move the beam</span><input type="range" id="slider" min="0.02" max="0.98" step="0.0001" /></label>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+  <div class="best" id="best"></div>
+
+  <p class="foot">Every circle stands on its own fraction, and the bigger the bottom number, the smaller the circle. Violet ones are too little, pink ones too much. No two ever overlap, and the new circle exactly fills the space under the pair it came from. If the beam passes through a circle, that fraction is unusually good for its size. You can drag the beam in the picture too.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 151 · The story</p>
+    <h2 id="storyTitle">Too Little, Too Much</h2>
+    <h3>Why I picked it</h3>
+    <p>The year is nearly over, and it won't end neatly. The Earth takes about 365.2422 days to go round its seasons, so a calendar that wants to keep up with them has to choose a fraction to stand in for the leftover bit. One leap day every four years is a good start. I wanted to see how you'd find a better one.</p>
+    <p>The method is called the Stern–Brocot tree. Moritz Stern, a mathematician, published it in 1858. Achille Brocot, a Paris clockmaker, found it for himself and published it in 1861, because he needed gear wheels with a number of teeth he could really cut.</p>
+    <h3>What I enjoy about it</h3>
+    <p>Adding the tops and the bottoms is the classic mistake with fractions, the one that gets crossed out at school. It's the wrong way to add. It turns out to be exactly the right way to look in between.</p>
+    <p>The circles are Lester Ford's, from 1938. I like that you can see the arithmetic: two circles touch, there's a gap beneath them, and one more circle fits it perfectly. I also like that the calendar on the wall isn't the best on offer. It has 97 leap days every 400 years. Eight every 33 would be closer, with smaller numbers. But the one we have is easier to work out from the date, and that counts for something.</p>
+    <h3>Something you might take away</h3>
+    <p>You can get a long way without knowing the answer, as long as you can tell which side of it you're on. One wrong guess doesn't say much. Two wrong guesses, one on each side, have it trapped.</p>
+    <p>And decide how good is good enough. A better fraction is always there if you keep going, but it costs you bigger numbers.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+/* CORE START */
+// Fractions are [top, bottom]. Walk down the Stern-Brocot tree towards x, starting
+// from the whole numbers either side of it. Each step tries the mediant of the pair.
+function descend(x, maxBottom) {
+  const whole = Math.floor(x);
+  let low = [whole, 1], high = [whole + 1, 1];
+  const nearest = x - whole <= 0.5 ? low : high;
+  let bestErr = Math.abs(nearest[0] - x);
+  const steps = [];
+  for (;;) {
+    const mid = [low[0] + high[0], low[1] + high[1]];
+    if (mid[1] > maxBottom) break;
+    const diff = mid[0] / mid[1] - x, err = Math.abs(diff);
+    const side = err < 1e-12 ? 0 : diff < 0 ? -1 : 1;     // -1 too little, 1 too much, 0 exact
+    const record = err < bestErr;                         // closest so far
+    if (record) bestErr = err;
+    steps.push({ low, high, mid, side, err, record });
+    if (!side) break;
+    if (side < 0) low = mid; else high = mid;
+  }
+  return { nearest, steps };
+}
+
+// Every Ford circle (centre p/q, radius 1/2q²) of radius at least `small` that could
+// show between `from` and `to`. Whatever comes from a pair sits between that pair.
+function circles(from, to, small) {
+  const out = [], a = Math.floor(from) - 1, b = Math.ceil(to) + 1, stack = [];
+  for (let n = a; n <= b; n++) {
+    out.push([n, 1]);
+    if (n < b) stack.push([n, 1, n + 1, 1]);
+  }
+  while (stack.length) {
+    const [p, q, r, s] = stack.pop(), top = p + r, bottom = q + s;
+    if (r / s < from || p / q > to || 0.5 / (bottom * bottom) < small) continue;
+    out.push([top, bottom]);
+    stack.push([p, q, top, bottom], [top, bottom, r, s]);
+  }
+  return out;
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const fr = f => `${f[0]}/${f[1]}`;
+const twoFigures = v => Number(v.toPrecision(2)).toLocaleString('en');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const decimals = (f, d = 6) => (f[0] / f[1]).toFixed(d);
+const TARGETS = {
+  year: {
+    x: 0.24219, digits: 5, stop: 128,
+    intro: 'A year is about 365.24219 days. What fraction of years should get a leap day? None is too little and all of them is too much.',
+    means: (f, e) => `${plural(f[0], 'leap day')} every ${f[1]} years, a day out after about ${twoFigures(1 / e)} years.`,
+    notes: { 4: "This was Julius Caesar's calendar.", 33: 'That beats the calendar we use, which has 97 every 400 years and is a day out after about 3,200.', 128: "Good enough to stop: the year itself doesn't stay steady for that long." },
+  },
+  fifth: {
+    x: Math.log2(1.5), digits: 5, stop: 53,
+    intro: 'Two notes a perfect fifth apart sound sweet together, but a fifth is an awkward 0.58496 of an octave. If you cut the octave into equal steps, how many steps would hit it?',
+    means: (f, e) => `Cut the octave into ${f[1]} equal steps, and ${f[0]} of them ${f[0] === 1 ? 'makes' : 'make'} a fifth, out by ${twoFigures(e * 1200)} hundredths of a semitone.`,
+    notes: { 12: "That's the piano: twelve keys to the octave, and a fifth is seven of them.", 53: 'Closer than most ears could tell, if you can face 53 keys to the octave.' },
+  },
+  pi: {
+    x: Math.PI, digits: 6, stop: 113,
+    intro: 'Pi is more than 3 and less than 4. So start with 3/1 and 4/1.',
+    means: f => `That's ${decimals(f, 8)}, and pi is 3.14159265.`,
+    notes: { 7: 'The one from school.', 113: 'Zu Chongzhi had this one in fifth-century China. To beat it you need a bottom number of 16,604.' },
+  },
+  gold: {
+    x: (Math.sqrt(5) - 1) / 2, digits: 6, stop: 144,
+    intro: 'The golden ratio is 1.618034. This is the part after the point, 0.618034, and no number is harder to pin down with fractions.',
+    means: f => `That's ${decimals(f)}. The target is 0.618034.`,
+    notes: { 144: 'It has switched sides at every single step, and it always will. The tops and bottoms are all Fibonacci numbers.' },
+  },
+};
+
+let name = 'year', goal = TARGETS.year, x = goal.x, walk, n = 0, timer = 0;
+const cam = { x: 0.5, w: 2 };
+let aim = { x: 0.5, w: 2 }, raf = 0, last = 0, dragging = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const canvas = $('view'), g = canvas.getContext('2d');
+let cw = 0, ch = 0;
+const FLOOR = 34;       // room under the number line, in pixels
+
+/* ---------- where we are ---------- */
+const at = () => walk.steps[n];
+const isEnd = () => n >= walk.steps.length - 1 || at().mid[1] >= goal.stop;
+function choose(key) {
+  halt();
+  name = key; goal = TARGETS[key]; x = goal.x; n = 0;
+  walk = descend(x, 2000);
+  refresh(); look();
+  Object.assign(cam, aim);     // a new number starts from the whole view, with no long pan
+}
+function moveBeam(v) {
+  const whole = Math.floor(x), old = walk;
+  halt();
+  x = whole + Math.min(0.98, Math.max(0.02, v - whole));
+  if (name !== 'yours') {
+    name = 'yours';
+    goal = { x, digits: 4, stop: 200, means: f => `That's ${decimals(f)}.`, notes: {} };
+  }
+  walk = descend(x, 2000);
+  // Stay as deep as the old and new routes agree.
+  let k = 0;
+  while (k < n && k + 1 < walk.steps.length && fr(walk.steps[k + 1].mid) === fr(old.steps[k + 1].mid)) k++;
+  n = k;
+  refresh();
+}
+function closest() {
+  let f = walk.nearest;
+  for (let i = 0; i <= n; i++) if (walk.steps[i].record) f = walk.steps[i].mid;
+  return f;
+}
+
+/* ---------- playing ---------- */
+function halt() { clearTimeout(timer); timer = 0; $('play').textContent = 'Play'; }
+function play() {
+  if (timer) { halt(); return; }
+  if (isEnd()) { n = 0; refresh(); look(); }
+  $('play').textContent = 'Pause';
+  timer = setTimeout(tick, 900);
+}
+function tick() {
+  n++;
+  // A long run on one side goes by faster and faster.
+  let run = 0;
+  while (run < n && walk.steps[n - run - 1].side === at().side) run++;
+  const pause = goal.notes[at().mid[1]] && at().record;
+  if (isEnd()) halt();
+  else timer = setTimeout(tick, pause ? 3200 : Math.max(110, 1300 * 0.82 ** run));
+  refresh(); look();
+}
+function go(k) { halt(); n = Math.max(0, Math.min(walk.steps.length - 1, k)); refresh(); look(); }
+
+/* ---------- words ---------- */
+function refresh() {
+  const s = at(), m = fr(s.mid);
+  $('low').textContent = fr(s.low); $('high').textContent = fr(s.high); $('mid').textContent = m;
+  $('midWord').textContent = s.side < 0 ? 'New: too little' : s.side > 0 ? 'New: too much' : 'New: exact';
+  const sum = `<b class="low">${fr(s.low)}</b> and <b class="high">${fr(s.high)}</b> make <b class="mid">${m}</b>.`;
+  let t = n === 0 && goal.intro ? goal.intro + ' ' : name === 'yours' ? `You're looking for ${x.toFixed(4)}. ` : '';
+  t += sum + ' ';
+  if (!s.side) t += "That's it exactly.";
+  else {
+    t += s.side < 0 ? `Too little, so it takes over from ${fr(s.low)}. ` : `Too much, so it takes over from ${fr(s.high)}. `;
+    if (n || !goal.intro) t += goal.means(s.mid, s.err) + ' ';
+    if (s.record && goal.notes[s.mid[1]]) t += goal.notes[s.mid[1]];
+    if (name === 'yours' && isEnd()) t += `Nothing with a bottom number up to ${s.mid[1]} gets closer than ${fr(closest())}.`;
+  }
+  $('say').innerHTML = t;
+
+  const list = [[walk.nearest, 0]];
+  for (let i = 0; i <= n; i++) if (walk.steps[i].record) list.push([walk.steps[i].mid, i]);
+  $('best').replaceChildren('Closest so far:', ...list.slice(-14).map(([f, i]) => {
+    const b = document.createElement('button');
+    b.textContent = fr(f);
+    if (f === at().mid) b.setAttribute('aria-current', 'true');
+    b.setAttribute('aria-label', `Go back to ${fr(f)}`);
+    b.addEventListener('click', () => go(i));
+    return b;
+  }));
+  document.querySelectorAll('#picks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === name)));
+  $('undo').disabled = n === 0;
+  $('step').disabled = n >= walk.steps.length - 1;
+  $('slider').value = x - Math.floor(x);
+  $('slider').setAttribute('aria-valuetext', x.toFixed(4));
+}
+
+/* ---------- picture ---------- */
+// Keep the beam in the middle, and get close enough to see the newest circle.
+function look() {
+  const s = at(), r = 0.5 / (s.mid[1] * s.mid[1]);
+  const pair = 2.3 * Math.max(x - s.low[0] / s.low[1], s.high[0] / s.high[1] - x);
+  const off = 2.6 * (Math.abs(s.mid[0] / s.mid[1] - x) + r);
+  aim = { x, w: Math.max(off, Math.min(pair, 15 * r)) };
+  if (calm.matches) { Object.assign(cam, aim); }
+  wake();
+}
+function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+function frame(now) {
+  raf = 0;
+  const dt = last ? Math.min(50, now - last) : 16; last = now;
+  const k = 1 - Math.exp(-dt / 170);
+  if (!dragging) {
+    // Slide in screen terms, so the beam never leaves the picture during a zoom.
+    const off = (aim.x - cam.x) / cam.w * (1 - k);
+    cam.w *= (aim.w / cam.w) ** k;
+    cam.x = aim.x - off * cam.w;
+    const still = Math.abs(Math.log(aim.w / cam.w)) < 0.0005 && Math.abs(aim.x - cam.x) < cam.w * 0.0002;
+    if (still) Object.assign(cam, aim); else raf = requestAnimationFrame(frame);
+  }
+  draw();
+}
+function draw() {
+  if (!cw) return;
+  const scale = cw / cam.w, floor = ch - FLOOR, X = v => cw / 2 + (v - cam.x) * scale, s = at();
+  const bx = X(x), mine = fr(s.mid);
+  g.clearRect(0, 0, cw, ch);
+
+  const glow = g.createLinearGradient(bx - 90, 0, bx + 90, 0);
+  glow.addColorStop(0, 'rgba(255,227,168,0)'); glow.addColorStop(0.5, 'rgba(255,227,168,0.13)'); glow.addColorStop(1, 'rgba(255,227,168,0)');
+  g.fillStyle = glow; g.fillRect(bx - 90, 0, 180, floor);
+
+  const labels = [];
+  for (const f of circles(cam.x - cam.w / 2, cam.x + cam.w / 2, 0.8 / scale)) {
+    const r = scale * 0.5 / (f[1] * f[1]), px = X(f[0] / f[1]), y = floor - r;
+    if (f[0] < 0 || px + r < 0 || px - r > cw) continue;
+    const id = fr(f), isMid = id === mine, isEdge = id === fr(s.low) || id === fr(s.high);
+    const lit = Math.abs(px - bx) < r, less = f[0] / f[1] < x, rgb = isMid ? '255,227,168' : less ? '124,124,255' : '255,124,195';
+    const a = isMid ? 0.5 : isEdge ? 0.36 : lit ? 0.3 : 0.17;
+    g.beginPath(); g.arc(px, y, r, 0, Math.PI * 2);
+    if (r > 3 && r < 4000) {
+      const fill = g.createRadialGradient(px - r * 0.3, y - r * 0.35, r * 0.05, px, y, r);
+      fill.addColorStop(0, `rgba(${rgb},${a * 1.25})`); fill.addColorStop(0.7, `rgba(${rgb},${a * 0.5})`); fill.addColorStop(1, `rgba(${rgb},${a})`);
+      g.fillStyle = fill;
+    } else g.fillStyle = `rgba(${rgb},${a * 0.8})`;
+    g.fill();
+    g.lineWidth = isMid || isEdge ? 2.2 : 1;
+    g.strokeStyle = `rgba(${rgb},${isMid || isEdge ? 1 : lit ? 0.85 : 0.5})`;
+    g.stroke();
+    if (r > 11) labels.push([f, px, y, r, isMid || isEdge]);
+  }
+
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, floor + 0.5); g.lineTo(cw, floor + 0.5); g.stroke();
+  g.strokeStyle = '#ffe3a8'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(bx, 0); g.lineTo(bx, floor + 7); g.stroke();
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [f, px, y, r, bright] of labels) {
+    const size = Math.min(30, r * 1.05 / Math.max(1.5, String(Math.max(f[0], f[1])).length * 0.72));
+    if (size < 7 || y < size || px < size || px > cw - size) continue;
+    g.font = `600 ${size}px ui-sans-serif, system-ui, sans-serif`;
+    const wide = Math.max(g.measureText(f[0]).width, g.measureText(f[1]).width) / 2 + size * 0.12;
+    // A dark halo keeps the numbers readable where the beam runs behind them.
+    g.lineJoin = 'round'; g.strokeStyle = 'rgba(9,9,20,0.75)'; g.lineWidth = size * 0.28;
+    g.strokeText(f[0], px, y - size * 0.6); g.strokeText(f[1], px, y + size * 0.66);
+    g.fillStyle = g.strokeStyle = bright ? '#fff' : 'rgba(236,235,245,0.75)';
+    g.fillText(f[0], px, y - size * 0.6); g.fillText(f[1], px, y + size * 0.66);
+    g.lineWidth = Math.max(1, size * 0.07);
+    g.beginPath(); g.moveTo(px - wide, y); g.lineTo(px + wide, y); g.stroke();
+  }
+  g.font = '600 13px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = '#ffe3a8';
+  g.fillText(x.toFixed(goal.digits), Math.max(40, Math.min(cw - 40, bx)), floor + 19);
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll('#picks button').forEach(b => b.addEventListener('click', () => { choose(b.dataset.t); play(); }));
+$('play').addEventListener('click', play);
+$('step').addEventListener('click', () => go(n + 1));
+$('undo').addEventListener('click', () => go(n - 1));
+$('slider').addEventListener('input', e => { moveBeam(Math.floor(x) + Number(e.target.value)); look(); });
+
+let from = null;
+canvas.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  from = { px: e.clientX, x };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!from) return;
+  const dx = e.clientX - from.px;
+  if (!dragging) {
+    if (Math.abs(dx) < 5) return;
+    dragging = true; canvas.setPointerCapture(e.pointerId);
+  }
+  moveBeam(from.x + dx * cam.w / cw);
+  wake();
+});
+const drop = () => { if (dragging) { dragging = false; look(); } from = null; };
+canvas.addEventListener('pointerup', drop);
+canvas.addEventListener('pointercancel', drop);
+addEventListener('pointerup', () => { if (!dragging) from = null; });
+
+new ResizeObserver(() => {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cw = canvas.clientWidth; ch = canvas.clientHeight;
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}).observe(canvas);
+
+const story = $('story');
+const shut = () => { if (story.classList.contains('open')) { story.classList.remove('open'); $('openStory').focus(); } };
+$('openStory').addEventListener('click', () => { story.classList.add('open'); $('card').focus(); });
+$('closeStory').addEventListener('click', shut);
+story.addEventListener('click', e => { if (e.target === story) shut(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+
+choose('year');
+</script>
+</body>
+</html>
