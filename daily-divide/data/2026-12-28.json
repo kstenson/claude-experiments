@@ -1,0 +1,374 @@
+{
+  "date": "2026-12-28",
+  "topic": "Trump won't sign the chip bill Congress passed without a no vote: closing China's smuggling routes, or wrecking a useful truce?",
+  "question": "Congress says tougher chip controls are overdue. Trump says they are needless and make an attack on Taiwan 'inevitable.' Whose checkable claims hold up?",
+  "summary": "President Trump said Sunday he will not sign the Export Controls Modernization Act, but will not stop it either. Without a signature or veto it is expected to become law on January 1. Three days earlier he had said he would sign it.\n\nThe bill bars sales of Nvidia's top Blackwell chips to companies in China. It requires notice to Congress before older H200 chips are sold there, calls for checks on where exported chips end up, and presses allies to limit chipmaking equipment. The Senate passed it by unanimous consent and the House by 331-0.\n\nTrump called it 'not necessary' and said it has killed a Chinese plan to double farm purchases. A text sent to Republican lawmakers on his behalf reportedly said it makes a Chinese attack on Taiwan 'inevitable.' His post also described Taiwan as part of China, which is not U.S. policy.\n\nThis is not a clean party fight. Republican senators wrote much of the bill. We score its backers, with Democrats among the loudest, as the left's case, and Trump's objections as the right's.\n\nThe backers have strong evidence that chips are reaching China. Trump is right that Beijing is threatening to retaliate, and some independent analysts share his doubts about going further. His most dramatic claims have no public evidence behind them.",
+  "needle": -22,
+  "verdict": "Leans toward the bill's backers, many of them Republicans. The smuggling problem is documented by a State Department cable and federal charges, and enforcement slowed. Trump's best point is the cost: China has promised countermeasures, and serious analysts doubt that tighter rules will buy much more time. But he offers no evidence that an attack on Taiwan is now 'inevitable,' Beijing has not announced any cut in farm purchases, and the existing powers he cites were not stopping the smuggling. The backers have gaps. How far the law would slow China is a guess, and they say little about the price. The meter can't settle whether a calmer relationship with Beijing is worth more than a wider lead in AI.",
+  "weights": {
+    "factualAccuracy": 0.6,
+    "reasoningHonesty": 0.4
+  },
+  "verificationNote": "We could not open the bill's text on Congress.gov, so its contents come from ABC, AP and TechTarget, which agree on the main points. The text message to Republicans was first reported by Axios, which blocked us. We rely on outlets quoting it, including CBS, which obtained the message itself. We read excerpts of Trump's post in several outlets, not the original. We also did not read the State Department cable; CBS did. Smuggling totals are estimates or allegations, and the main U.S. case is unresolved. The Wall Street Journal's and New York Times' reports were not read. Quotes come from the linked pages.",
+  "sources_consulted": [
+    "CBS News (State Department cable)",
+    "AP (via PBS News, indictment)",
+    "The National News Desk (cable)",
+    "CBS News (Lutnick testimony)",
+    "CFO Dive",
+    "Yahoo News (Meeks quote)",
+    "ABC News (won't sign)",
+    "Stock Analysis (summarizing Axios)",
+    "TechTarget",
+    "Fox Business (won't sign)",
+    "investingLive",
+    "UkrAgroConsult (USDA bookings)",
+    "CBS News (won't sign)",
+    "Reuters (via WHTC)",
+    "UnHerd",
+    "AP (via PBS News)",
+    "Brookings (one-China policy)",
+    "NBC News",
+    "Foreign Policy (Kyle Chan, Brookings)",
+    "Yahoo Finance (market reaction)",
+    "The National News Desk (Congress)",
+    "ABC News (House vote)",
+    "Washington Examiner",
+    "Wikipedia (ZTE, 2018)",
+    "House Foreign Affairs Committee (2023)",
+    "Fortune",
+    "Global Policy Watch",
+    "Tech Policy Press (hearing transcript)",
+    "ABC News (via GMA)",
+    "Reuters (via RTÉ)",
+    "Radio Free Asia"
+  ],
+  "sides": {
+    "left": {
+      "label": "The bill's backers (Democrats such as Warren and Meeks, joined by Republican China hawks such as Cotton)",
+      "framing": "China is getting America's best AI chips through smugglers and shell companies. The Commerce Department was not stopping it, so Congress had to.",
+      "factualAccuracy": 74,
+      "reasoningHonesty": 64,
+      "score": 70,
+      "strongestPoint": "The problem is well documented. A State Department cable cited at least $1.2 billion in smuggled hardware over 18 months, and prosecutors allege a separate $2.5 billion scheme.",
+      "weakestPoint": "They rarely address the costs: possible rare earth curbs, angry allies and pressure on farmers. The claim that the law could stretch America's AI lead to two years is a forecast, not a finding."
+    },
+    "right": {
+      "label": "President Trump and the White House",
+      "framing": "The administration already has the powers it needs. The bill insults China, ends a valuable truce, hurts farmers and makes Taiwan less safe.",
+      "factualAccuracy": 52,
+      "reasoningHonesty": 42,
+      "score": 48,
+      "strongestPoint": "Retaliation is a real risk. China's Commerce Ministry has promised countermeasures, and a Brookings scholar who supports existing controls argues that this bill goes too far.",
+      "weakestPoint": "The biggest warnings, an 'inevitable' attack and a 'DEAD' farm deal, come without evidence. He said he would sign the bill three days before calling it 'bad and dangerous' for national security."
+    }
+  },
+  "facts": [
+    {
+      "claim": "Advanced Nvidia chips have been smuggled into China on a large scale.",
+      "side": "left",
+      "verdict": "supported",
+      "confidence": "medium",
+      "evidence": "CBS: the June cable cites at least $1.2 billion in smuggled hardware reaching China over 18 months, through a 'systemic, industrial-scale diversion network.' AP: an indictment involves an alleged $2.5 billion in diverted Nvidia technology.",
+      "explanation": "Diplomats and prosecutors point the same way, from separate evidence. The exact scale is uncertain: one figure is an official estimate and the other an allegation. In the U.S. case, one defendant has pleaded guilty and another not guilty. Megaspeed, the Singapore company at the center of the scandal, denies smuggling.",
+      "source": "CBS News (State Department cable)",
+      "url": "https://www.cbsnews.com/news/state-department-warning-nvidia-chips-industrial-scale-diversion/",
+      "corroboration": [
+        {
+          "source": "AP (via PBS News, indictment)",
+          "url": "https://www.pbs.org/newshour/nation/chinese-ceo-working-on-behalf-of-megaspeed-diverted-nvidia-ai-chips-to-china-u-s-indictment-alleges"
+        },
+        {
+          "source": "The National News Desk (cable)",
+          "url": "https://komonews.com/news/nation-world/state-dep-states-there-was-an-industrial-scale-diversion-of-nvidia-chips-sent-to-china-congress-senate-pat-fallon-chinese-spy-rrt"
+        }
+      ]
+    },
+    {
+      "claim": "The Commerce Department was 'asleep at the wheel' on enforcing chip controls.",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "CBS: Commerce went 13 months without adding anyone to its trade blacklist, the longest gap since 2008. Sen. Chris Van Hollen's chart: 'over 440' additions a year in 2022-2024, 183 in 2025, 'just seven this year.'",
+      "explanation": "The phrase is Rep. Gregory Meeks's, a Democrat. The chart also came from a Democrat, and CBS did not check its totals. Republican senators were harsh too. Commerce answers that it has charged 18 people and raised penalties 20-fold, figures CBS did not verify. Commerce Secretary Howard Lutnick said the trade team chose to hold off on over 100 companies, so the pause was partly policy, not neglect.",
+      "source": "CBS News (Lutnick testimony)",
+      "url": "https://www.cbsnews.com/news/breaking-down-lutnicks-claims-during-his-congressional-testimony-on-nvidia-chip-scandal/",
+      "corroboration": [
+        {
+          "source": "CBS News (State Department cable)",
+          "url": "https://www.cbsnews.com/news/state-department-warning-nvidia-chips-industrial-scale-diversion/"
+        },
+        {
+          "source": "CFO Dive",
+          "url": "https://www.cfodive.com/news/lutnick-shifts-blame-failure-limit-nvidia-ai-chip-exports-china-trump/886250/"
+        },
+        {
+          "source": "Yahoo News (Meeks quote)",
+          "url": "https://www.yahoo.com/news/politics/articles/house-passes-bill-tighten-ai-213504001.html"
+        }
+      ]
+    },
+    {
+      "claim": "The bill is 'not necessary' because the administration already has the authority it needs.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "A White House official said the bill 'largely codifies policies the President has already put in place.' ABC: it also requires 15 days' notice to Congress on H200 sales and limits Chinese access through cloud providers.",
+      "explanation": "There is something to this. Blackwell sales to China were already barred, and Commerce has wide licensing powers. But the bill adds things a policy does not: notice to Congress, higher fines, more overseas inspectors and deadlines for allies. It also stops a later president from quietly reversing course. Existing powers had not stopped the smuggling.",
+      "source": "ABC News (won't sign)",
+      "url": "https://abcnews.com/Politics/trump-sign-chip-export-control-bill-become-law/story?id=139199507",
+      "corroboration": [
+        {
+          "source": "Stock Analysis (summarizing Axios)",
+          "url": "https://stockanalysis.com/news/white-house-chip-bill-taiwan-attack-warning/"
+        },
+        {
+          "source": "TechTarget",
+          "url": "https://www.techtarget.com/news/senate-passes-sweeping-expansion-of-ai-chip-export-controls/886481/"
+        },
+        {
+          "source": "CBS News (State Department cable)",
+          "url": "https://www.cbsnews.com/news/state-department-warning-nvidia-chips-industrial-scale-diversion/"
+        }
+      ]
+    },
+    {
+      "claim": "Because of the bill, China's plan to double its purchases of U.S. farm goods is 'DEAD.'",
+      "side": "right",
+      "verdict": "unverifiable",
+      "confidence": "medium",
+      "evidence": "investingLive: 'Beijing has not announced any cancellation of farm purchases.' USDA data: China had booked 19.8 million tons of U.S. soybeans for this season by December 3, against 4 million a year earlier.",
+      "explanation": "Only Trump has described the doubling plan in public, so neither the offer nor its collapse can be checked. China's existing pledge of 25 million tons of soybeans a year through 2028 has not been withdrawn. The worry is reasonable, since China stopped buying U.S. soybeans during the 2025 tariff fight.",
+      "source": "Fox Business (won't sign)",
+      "url": "https://www.foxbusiness.com/politics/trump-says-he-wont-sign-ai-chip-export-bill-cites-damage-farmers-china-ties",
+      "corroboration": [
+        {
+          "source": "investingLive",
+          "url": "https://investinglive.com/stocks/no-veto-from-trump-china-chip-curbs-set-to-become-law-despite-his-farm-warning/"
+        },
+        {
+          "source": "UkrAgroConsult (USDA bookings)",
+          "url": "https://ukragroconsult.com/en/news/us-and-china-to-extend-trade-truce-amid-rising-purchases-of-us-soybeans/"
+        },
+        {
+          "source": "CBS News (won't sign)",
+          "url": "https://www.cbsnews.com/news/trump-chip-export-bill-will-not-sign-allow-to-move-forward/"
+        }
+      ]
+    },
+    {
+      "claim": "The bill makes a Chinese attack on Taiwan 'inevitable.'",
+      "side": "right",
+      "verdict": "unverifiable",
+      "confidence": "medium",
+      "evidence": "The text sent to Republican lawmakers on Trump's behalf, as reported: 'Now that attack is inevitable!'",
+      "explanation": "This is a prediction, and no intelligence or Chinese statement has been offered to support it. Beijing has threatened trade countermeasures, not force. A milder version is arguable: UnHerd's writer says a China less dependent on Taiwanese chips has less reason to keep the peace. That is a long way from 'inevitable.' The message was first reported by Axios; CBS also obtained it.",
+      "source": "CBS News (won't sign)",
+      "url": "https://www.cbsnews.com/news/trump-chip-export-bill-will-not-sign-allow-to-move-forward/",
+      "corroboration": [
+        {
+          "source": "Stock Analysis (summarizing Axios)",
+          "url": "https://stockanalysis.com/news/white-house-chip-bill-taiwan-attack-warning/"
+        },
+        {
+          "source": "Reuters (via WHTC)",
+          "url": "https://whtc.com/2026/12/27/trump-calls-taiwan-part-of-china-in-social-media-post/"
+        },
+        {
+          "source": "UnHerd",
+          "url": "https://unherd.com/2026/12/washingtons-ai-chip-crackdown-could-boost-china/?edition=us"
+        }
+      ]
+    },
+    {
+      "claim": "Taiwan, where most of these chips are made, is part of China.",
+      "side": "right",
+      "verdict": "mostly-false",
+      "confidence": "high",
+      "evidence": "Trump's post: 'Remember, almost all Chips are made in China (Taiwan!)' The text to lawmakers: 'Taiwan, which makes virtually all Chips, Worldwide, is China.' Reuters: since 1979 the U.S. has kept a 'one China' policy that takes no official position on Taiwan's sovereignty.",
+      "explanation": "He is right that chip production depends heavily on Taiwan. But Washington acknowledges Beijing's claim to the island without accepting it. Taiwan's foreign ministry called the remark erroneous and said 'Taiwan is Taiwan.' The White House and State Department had not responded to Reuters, so we can't say whether policy has changed.",
+      "source": "Reuters (via WHTC)",
+      "url": "https://whtc.com/2026/12/27/trump-calls-taiwan-part-of-china-in-social-media-post/",
+      "corroboration": [
+        {
+          "source": "CBS News (won't sign)",
+          "url": "https://www.cbsnews.com/news/trump-chip-export-bill-will-not-sign-allow-to-move-forward/"
+        },
+        {
+          "source": "AP (via PBS News)",
+          "url": "https://www.pbs.org/newshour/politics/trump-says-he-wont-sign-ai-chips-export-control-bill-but-it-can-become-law-without-him"
+        },
+        {
+          "source": "Brookings (one-China policy)",
+          "url": "https://www.brookings.edu/articles/understanding-the-one-china-policy"
+        }
+      ]
+    },
+    {
+      "claim": "The bill risks serious economic retaliation from China.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "medium",
+      "evidence": "China's Commerce Ministry: 'If the United States insists on going its own way, China will resolutely take countermeasures.' Yahoo Finance: China supplies over 90% of the global rare earth supply chain.",
+      "explanation": "This is Trump's strongest argument. Brookings scholar Kyle Chan, writing in Foreign Policy, also warns that China could use its hold on rare earths to disrupt chipmaking. The size and timing are unknown: Beijing has not named its response. The Netherlands and the European Union object to the bill as well.",
+      "source": "NBC News",
+      "url": "https://www.nbcnews.com/politics/white-house/trump-wont-sign-ai-chip-export-bill-unanimously-passed-cong-rcna616142",
+      "corroboration": [
+        {
+          "source": "Foreign Policy (Kyle Chan, Brookings)",
+          "url": "https://foreignpolicy.com/2026/12/23/chips-ai-exports-trump-act-semiconductor/"
+        },
+        {
+          "source": "Yahoo Finance (market reaction)",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/trump-says-china-chip-bill-015220510.html"
+        },
+        {
+          "source": "CBS News (won't sign)",
+          "url": "https://www.cbsnews.com/news/trump-chip-export-bill-will-not-sign-allow-to-move-forward/"
+        }
+      ]
+    },
+    {
+      "claim": "Cutting off chips and closing loopholes will substantially extend America's AI lead.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "low",
+      "evidence": "Rep. George Whitesides, a California Democrat, said it could stretch a lead of six to nine months to as much as two years. Chan: the U.S. already has 'more than a 10 times compute advantage,' yet the performance gap is six to nine months.",
+      "explanation": "Both sides start from a similar estimate of today's gap and disagree about what comes next. Chan supports current controls and wants loopholes closed, but expects diminishing returns from tightening. A technology analyst called the bill 'a set of speed bumps, not a wall.' The two-year figure is a forecast we could not trace to a study.",
+      "source": "The National News Desk (Congress)",
+      "url": "https://thenationaldesk.com/top-videos/congress-follows-through-on-stricter-chips-export-rules-more-possible-in-2027-nvidia-jensen-huang-smuggling",
+      "corroboration": [
+        {
+          "source": "Foreign Policy (Kyle Chan, Brookings)",
+          "url": "https://foreignpolicy.com/2026/12/23/chips-ai-exports-trump-act-semiconductor/"
+        },
+        {
+          "source": "TechTarget",
+          "url": "https://www.techtarget.com/news/senate-passes-sweeping-expansion-of-ai-chip-export-controls/886481/"
+        }
+      ]
+    },
+    {
+      "claim": "Congress passed the bill without opposition.",
+      "side": "both",
+      "verdict": "supported",
+      "confidence": "high",
+      "evidence": "ABC: the House vote was 331-0, with 166 Republicans and 165 Democrats in favor and 101 members not voting. Fox Business: the Senate passed it by unanimous consent.",
+      "explanation": "No one voted no, and the margin was large enough to override a veto. The support is slightly thinner than 'unanimous' suggests: about a quarter of House members were absent, and a unanimous consent vote records no names.",
+      "source": "ABC News (House vote)",
+      "url": "https://abcnews.com/Politics/house-vote-senate-passed-chip-export-control-package/story?id=139093252",
+      "corroboration": [
+        {
+          "source": "Fox Business (won't sign)",
+          "url": "https://www.foxbusiness.com/politics/trump-says-he-wont-sign-ai-chip-export-bill-cites-damage-farmers-china-ties"
+        },
+        {
+          "source": "Washington Examiner",
+          "url": "https://www.washingtonexaminer.com/policy/technology/4845164/trump-chips-export-restrictions-bill-allow-to-become-law/"
+        }
+      ]
+    }
+  ],
+  "powerLens": {
+    "thesis": "Would each side say the same if the other party ran the Commerce Department? In 2023 a Democratic administration ran it, and Republicans in Congress accused it of letting China slip past chip controls. The complaint now comes mainly from the other direction, although this time many Republicans have kept making it.",
+    "precedent": {
+      "case": "Republican committee chairs against Biden's Commerce Department (October 2023)",
+      "what": "House chairmen Michael McCaul and Mike Gallagher urged the White House to fix Commerce's enforcement of chip controls. They blamed its 'lack of resolve' for the progress of a leading Chinese chipmaker.",
+      "mirror": "The charge then, that Commerce had the tools and would not use them, is almost word for word the charge against Lutnick now. The difference is that Biden's team was tightening its chip rules that year, while Trump has loosened some.",
+      "source": "House Foreign Affairs Committee (2023)",
+      "url": "https://foreignaffairs.house.gov/news/press-releases/mccaul-gallagher-urge-white-house-rectify-commerce-s-export-control-failures",
+      "corroboration": [
+        {
+          "source": "Fortune",
+          "url": "https://fortune.com/2023/12/02/ai-chip-export-controls-china-nvidia-raimondo/"
+        }
+      ]
+    },
+    "flips": [
+      {
+        "who": "Right (Howard Lutnick)",
+        "then": "January 2025, at his confirmation hearing: the U.S. must stop China from 'using our tools to compete with us.'",
+        "now": "December 2026, explaining why companies were not blacklisted: the trade team 'thought it would be better to work it out with China and have strategic stability with China.' He says that decision was not his.",
+        "source": "Global Policy Watch",
+        "url": "https://www.globalpolicywatch.com/2025/02/what-commerce-secretary-nominee-howard-lutnicks-confirmation-hearing-tells-us-about-technology-policy-in-the-trump-administration/",
+        "corroboration": [
+          {
+            "source": "Tech Policy Press (hearing transcript)",
+            "url": "https://techpolicy.press/transcript-of-commerce-secretary-howard-lutnicks-testimony-to-the-senate-banking-committee"
+          },
+          {
+            "source": "CFO Dive",
+            "url": "https://www.cfodive.com/news/lutnick-shifts-blame-failure-limit-nvidia-ai-chip-exports-china-trump/886250/"
+          }
+        ]
+      },
+      {
+        "who": "Left (Gina Raimondo)",
+        "then": "As Biden's commerce secretary she said 'trying to hold China back is a fool's errand,' and in 2023 that Nvidia 'can, will and should sell AI chips to China.'",
+        "now": "December 2026: she accuses Lutnick of 'dereliction of duty' for rolling back her controls. She stands by the older remarks, saying they concerned ordinary chips, and in 2023 she did say of the most advanced ones: 'We cannot let China get these chips. Period.'",
+        "source": "ABC News (via GMA)",
+        "url": "https://www.goodmorningamerica.com/news/story/raimondo-lutnick-enabled-china-gain-ground-us-ai-138883963",
+        "corroboration": [
+          {
+            "source": "Fortune",
+            "url": "https://fortune.com/2023/12/02/ai-chip-export-controls-china-nvidia-raimondo/"
+          }
+        ]
+      }
+    ],
+    "longRun": "Presidents of both parties have wanted room to trade chip limits for something else, and Congress has wanted rules that can't be traded away. In 2018 the Senate tried to block Trump's settlement with the Chinese phone maker ZTE and failed. This time Congress is on course to win. Expect the next president, of either party, to complain about the same limits.",
+    "appliedToScore": "Neither side gets extra credit for toughness on China. The needle rests on the smuggling evidence, the enforcement record and the lack of support for Trump's largest claims.",
+    "source": "Wikipedia (ZTE, 2018)",
+    "url": "https://en.wikipedia.org/wiki/ZTE"
+  },
+  "pattern": {
+    "thesis": "This bill is the latest case of a security measure weighed against Trump's relationship with Xi Jinping. In several earlier ones the measure was loosened or put on hold. Seen alone, Sunday's post looks like a dispute over one bill.",
+    "campaigns": [
+      {
+        "where": "H200 chips, December 2025",
+        "what": "Trump allowed Nvidia to sell its second-best AI chip to China, with the U.S. collecting 25%. He kept the more powerful Blackwell chips off limits. A former Obama-era official called it 'a terrible mistake to trade off national security for advantages in trade.'",
+        "authorization": "Loosened by the president",
+        "source": "Reuters (via RTÉ)",
+        "url": "https://www.rte.ie/news/business/2025/1209/1547993-us-to-allow-nvidia-h200-chip-shipments-to-china-trump",
+        "corroboration": [
+          {
+            "source": "Foreign Policy (Kyle Chan, Brookings)",
+            "url": "https://foreignpolicy.com/2026/12/23/chips-ai-exports-trump-act-semiconductor/"
+          }
+        ]
+      },
+      {
+        "where": "Taiwan arms package, 2026",
+        "what": "A package worth about $14 billion has awaited Trump's approval since at least March. After meeting Xi in May he said it was on hold and called it a bargaining chip. Senators from both parties have pressed him to send it to Congress.",
+        "authorization": "On hold as of mid-December",
+        "source": "Radio Free Asia",
+        "url": "https://rfa.org/english/china/2026/12/18/china-trump-xi-taiwan-arms-sales/",
+        "corroboration": []
+      },
+      {
+        "where": "Blacklisting Chinese companies, 2025-2026",
+        "what": "Lutnick testified that more than 100 companies were proposed for the trade blacklist, but the administration's trade team held off to seek stability with Beijing. Commerce added Megaspeed in November, after pressure from lawmakers.",
+        "authorization": "Paused, then partly resumed",
+        "source": "CFO Dive",
+        "url": "https://www.cfodive.com/news/lutnick-shifts-blame-failure-limit-nvidia-ai-chip-exports-china-trump/886250/",
+        "corroboration": [
+          {
+            "source": "CBS News (Lutnick testimony)",
+            "url": "https://www.cbsnews.com/news/breaking-down-lutnicks-claims-during-his-congressional-testimony-on-nvidia-chip-scandal/"
+          }
+        ]
+      }
+    ],
+    "takeaway": "The recurring question is whether limits set for security reasons should be up for trade. The 'one-off' tell: calling each concession a clever deal, or calling each one a surrender, without counting what the U.S. got in return.",
+    "source": "CFO Dive",
+    "url": "https://www.cfodive.com/news/lutnick-shifts-blame-failure-limit-nvidia-ai-chip-exports-china-trump/886250/"
+  },
+  "notAdjudicable": [
+    "How much economic pain is worth accepting to slow a rival's military and AI progress.",
+    "Whether a steadier relationship with Beijing makes the world safer than a wider technology lead does.",
+    "How much freedom a president should have to bargain with security rules that Congress would rather fix in law.",
+    "Whether it is fair to press allies such as the Netherlands and Japan to give up business for an American strategy.",
+    "Whether farmers should bear the cost of a fight over technology they don't make."
+  ],
+  "biasWatch": "The bias to watch is judging a policy by how frightening the story around it is. 'World War III' and 'our best chips in enemy hands' both make a dull question about licenses and inspections feel like life or death, and fear makes people stop asking for evidence. The tell is a confident prediction with no stated reason behind it. When someone says the bill makes war inevitable, ask what Beijing has actually said or done. When someone says it will keep America years ahead, ask who measured that and how. A second tell is silence about cost: a supporter who never mentions rare earths, or an opponent who never mentions smuggling, is giving you half the picture."
+}
