@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Lowest Way Out — Experiment 152</title>
+<meta name="description" content="Priority-flood: rain on a landscape of stone blocks, and work out exactly where the water stays by closing in from the edge, lowest wall first." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070912 radial-gradient(75% 60% at 50% 45%, #1b1c40 0%, #070912 100%) no-repeat;
+    color: #ecebf6;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a5c2; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-size: 2.1rem; font-weight: 680; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a3a5c2; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #c9cae0; margin-top: 10px; max-width: 68ch; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(124,124,255,0.28); border-color: #9c9cff; }
+  .btn.pink { border-color: rgba(255,124,195,0.65); color: #ffd2ea; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; overflow: hidden; }
+  .seg .btn { border: 0; border-radius: 0; }
+  .seg .btn + .btn { border-left: 1px solid rgba(255,255,255,0.16); }
+  .seg .btn:focus-visible { outline-offset: -3px; }
+
+  .say { min-height: 3.1em; font-size: 1rem; line-height: 1.55; max-width: 74ch; }
+  .say b { font-weight: 650; color: #ffd2ea; }
+  .tally { font-size: 0.85rem; color: #9fdcf5; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+  canvas { display: block; width: 100%; touch-action: pan-y; cursor: pointer; border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a3a5c2; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 12px; }
+    h1 { font-size: 1.75rem; }
+    .say { font-size: 0.95rem; min-height: 6.2em; }
+    .btn { padding: 9px 12px; font-size: 0.86rem; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>The Lowest Way Out</h1>
+    <p class="sub">Experiment № 152 · December 28, 2026</p>
+    <p class="lede">Rain falls on a block of stone until every hollow is full, and the rest runs off the sides. Where does the water stay, and how deep? Start at the edge and close in, always from the lowest wall.</p>
+  </div>
+
+  <div class="bar" id="places" role="group" aria-label="Landscape">
+    <button class="btn" data-place="crater">Crater</button>
+    <button class="btn" data-place="terraces">Terraces</button>
+    <button class="btn" data-place="rooms">Courtyards</button>
+    <button class="btn" data-place="hills">Hills</button>
+  </div>
+
+  <div class="bar">
+    <button class="btn" id="play">Play</button>
+    <button class="btn" id="step">One step</button>
+    <div class="seg" id="tools" role="group" aria-label="What a tap does">
+      <button class="btn" data-tool="look">Way out</button>
+      <button class="btn" data-tool="lower">Dig</button>
+      <button class="btn" data-tool="raise">Build</button>
+    </div>
+    <button class="btn pink" id="pull">Pull the worst stone</button>
+    <button class="btn" id="undo" disabled>Undo</button>
+    <button class="btn" id="turn">Turn</button>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <canvas id="view" tabindex="0" role="application" aria-label="Landscape of stone columns. Arrow keys move between columns, Enter uses the chosen tool."></canvas>
+  <p class="tally" id="tally"></p>
+
+  <p class="foot">Tap a column to see how its water would leave; dig or build to change the walls. Pink columns are the current wall while the flood closes in. Water moves between columns that share a side, not a corner, and the outermost columns always drain. Pressing a landscape again makes a new one, picked so that at least one stone is worth pulling.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 152 · The story</p>
+    <h2 id="storyTitle">The Lowest Way Out</h2>
+    <h3>Why I picked it</h3>
+    <p>There's a well-known programming puzzle about rain on a bar chart: how much water collects between the bars? In a flat chart it's easy. Each spot fills to the lower of the tallest wall on its left and the tallest on its right.</p>
+    <p>I wanted the version with a third dimension, because there the easy rule breaks. Checking the walls in all four directions promises too much water, since a real puddle can slip round a corner that none of those four straight lines ever crosses.</p>
+    <p>The method here is called priority-flood. Richard Barnes, Clarence Lehman and David Mulla gave it that name in a 2014 paper on elevation maps, where false pits have to be filled before you can trace which way the rivers run. Forms of it had been found before.</p>
+    <h3>What I enjoy about it</h3>
+    <p>It asks the question backwards. I'd be tempted to stand in a hollow and hunt for the way out. This stands outside and lets the way in come to it. The wall starts as the outer edge, and the lowest column in it always goes next. Any new neighbour that's lower than that column must fill to its height, and that answer is final, because every other way in is at least as high.</p>
+    <p>Then there's the worst stone. That button tries removing every column in turn, floods the whole landscape again each time, and keeps the one that loses the most water. In the crater it's usually a plain bit of rim, no different to look at from the stones on either side.</p>
+    <h3>Something you might take away</h3>
+    <p>The highest walls have no say in how much a lake holds. Only the lowest gap does. You could double the height of every other wall and not gain a drop.</p>
+    <p>So if something keeps draining away, adding to its strong side won't help. Walk round the outside and look for the low bit.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+(() => {
+/* CORE START */
+const N = 24, CELLS = N * N, TOP = 13;
+
+function neighbours(c) {
+  const x = c % N, y = (c - x) / N, out = [];
+  if (x > 0) out.push(c - 1);
+  if (x < N - 1) out.push(c + 1);
+  if (y > 0) out.push(c - N);
+  if (y < N - 1) out.push(c + N);
+  return out;
+}
+const NEAR = Array.from({ length: CELLS }, (_, c) => neighbours(c));
+const isEdge = c => NEAR[c].length < 4;
+
+// Priority-flood. h: column heights. Returns, for every column,
+//   level: height of the surface once it is full (level > h means water)
+//   from:  the column it was reached from, one step nearer the edge (-1 at the edge)
+//   found, settled: the step at which it joined the wall, and left it
+//   order: columns in the order they were taken
+function flood(h) {
+  const level = new Int16Array(CELLS), from = new Int16Array(CELLS).fill(-1);
+  const found = new Int16Array(CELLS).fill(-1), settled = new Int16Array(CELLS), order = [];
+  // Binary heap of keys: height first, then order of arrival. key = level * CELLS + arrival.
+  const heap = [], who = new Int16Array(CELLS);
+  let arrivals = 0;
+  const push = c => {
+    who[arrivals] = c;
+    const key = level[c] * CELLS + arrivals++;
+    let i = heap.length;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p] <= key) break;
+      heap[i] = heap[p]; i = p;
+    }
+    heap[i] = key;
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop(), n = heap.length;
+    if (n) {
+      let i = 0;
+      for (;;) {
+        let k = 2 * i + 1;
+        if (k >= n) break;
+        if (k + 1 < n && heap[k + 1] < heap[k]) k++;
+        if (heap[k] >= last) break;
+        heap[i] = heap[k]; i = k;
+      }
+      heap[i] = last;
+    }
+    return who[top % CELLS];
+  };
+
+  for (let c = 0; c < CELLS; c++) if (isEdge(c)) { level[c] = h[c]; found[c] = 0; push(c); }
+  while (heap.length) {
+    const c = pop();
+    order.push(c);
+    settled[c] = order.length;
+    for (const n of NEAR[c]) {
+      if (found[n] >= 0) continue;
+      level[n] = Math.max(h[n], level[c]);   // lower than the wall? it fills to the wall
+      from[n] = c; found[n] = order.length;
+      push(n);
+    }
+  }
+  return { level, from, found, settled, order };
+}
+
+function volume(h, level) {
+  let v = 0;
+  for (let c = 0; c < CELLS; c++) v += level[c] - h[c];
+  return v;
+}
+
+// Try removing every column in turn; return the one whose loss drains the most.
+function worstStone(h) {
+  const before = volume(h, flood(h).level), g = h.slice();
+  let best = { cell: -1, lost: 0, before };
+  for (let c = 0; c < CELLS; c++) {
+    if (!h[c]) continue;
+    g[c] = 0;
+    const lost = before - volume(g, flood(g).level);
+    if (lost > best.lost) best = { cell: c, lost, before };
+    g[c] = h[c];
+  }
+  return best;
+}
+
+// The columns water passes on its way from c to the edge.
+function wayOut(f, c) {
+  const path = [c];
+  while (f.from[c] >= 0) path.push(c = f.from[c]);
+  return path;
+}
+
+/* ---------- landscapes ---------- */
+function noise(rnd, size) {            // smooth random values in 0..1
+  const g = Array.from({ length: 400 }, rnd), s = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    x /= size; y /= size;
+    const i = Math.floor(x), j = Math.floor(y), u = s(x - i), v = s(y - j), at = (a, b) => g[b * 20 + a];
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+  };
+}
+const int = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
+
+const PLACES = {
+  crater(rnd) {
+    const rough = noise(rnd, 3), mid = (N - 1) / 2, notch = rnd() * 2 * Math.PI, gap = 6 + rnd() * 2;
+    return (x, y) => {
+      const dx = x - mid, dy = y - mid, r = Math.hypot(dx, dy) + (rough(x, y) - 0.5) * 1.6;
+      const turn = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - notch), Math.cos(Math.atan2(dy, dx) - notch)));
+      const rim = Math.min(10.5 + rough(y, x) * 2, gap + turn * 9);
+      const out = r > 8 ? Math.exp(-((r - 8) ** 2) / 2.2) : Math.exp(-((r - 8) ** 2) / 4);
+      const isle = 8.5 * Math.exp(-(Math.hypot(dx - 1, dy + 1) ** 2) / 3.2);
+      return Math.max(1 + rough(x, y) * 1.4, rim * out, isle);
+    };
+  },
+  terraces(rnd) {
+    const floor = [9, 6, 3, 1], rough = noise(rnd, 2), spill = floor.map(() => int(rnd, 5, 18));
+    return (x, y) => {
+      if (x === 0 || y === 0 || y === N - 1 || x > 20) return rough(x, y) * 1.6;
+      const b = Math.floor((x - 1) / 5), end = (x - 1) % 5 === 4;
+      if (y === 1 || y === N - 2 || x === 1) return floor[b] + 4;
+      if (end) return floor[b] + (Math.abs(y - spill[b]) < 1 ? 2 : 3);
+      return floor[b] - (rough(x, y) > 0.55 ? 1 : 0);
+    };
+  },
+  rooms(rnd) {
+    // Walls on lines 1, 8, 15 and 22; each stretch has its own height and perhaps a door.
+    const across = {}, wall = k => across[k] || (across[k] = { h: int(rnd, 5, 10), at: int(rnd, 1, 6), door: rnd() < 0.42 ? int(rnd, 1, 4) : -1 });
+    const rough = noise(rnd, 2);
+    return (x, y) => {
+      if (isEdge(y * N + x)) return rough(x, y) * 1.5;
+      const a = (x - 1) % 7, b = (y - 1) % 7, i = Math.floor((x - 1) / 7), j = Math.floor((y - 1) / 7);
+      if (!a && !b) return 11;
+      if (a && b) return rough(x, y) * 2.4;
+      const w = wall(a ? `h${i},${j}` : `v${i},${j}`), k = a || b;
+      return k === w.at && w.door >= 0 ? w.door : w.h;
+    };
+  },
+  hills(rnd) {
+    const big = noise(rnd, 5.3), small = noise(rnd, 2.2);
+    return (x, y) => ((big(x, y) * 0.72 + small(x, y) * 0.28) - 0.16) * 18;
+  },
+};
+function makeLand(name, rnd) {
+  const f = PLACES[name](rnd), h = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) h.push(Math.max(0, Math.min(TOP, Math.round(f(x, y)))));
+  return h;
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say = t => { $('say').innerHTML = t; };
+const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+let h = [], f, k = CELLS, playing = false, tool = 'look', turn = 0, place = 'crater';
+let shown = new Float32Array(CELLS);       // the surface as drawn, easing towards its target
+let path = [], picked = -1, hole = -1, hover = -1, cursor = -1, past = [];
+let W = 0, H = 0, tw = 0, th = 0, zh = 0, oy = 0, lastT = 0, carry = 0, dirty = true;
+
+/* ---------- drawing ---------- */
+const BASE = -2;
+const cellAt = (u, v) => {
+  const m = N - 1, [x, y] = [[u, v], [v, m - u], [m - u, m - v], [m - v, u]][turn];
+  return y * N + x;
+};
+const viewOf = c => {
+  const m = N - 1, x = c % N, y = (c - x) / N;
+  return [[x, y], [m - y, x], [m - x, m - y], [y, m - x]][turn];
+};
+const px = (u, v) => W / 2 + (u - v) * tw;
+const py = (u, v, z) => oy + (u + v) * th - z * zh;
+
+function resize() {
+  const w = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+  if (!w || !h.length) return;
+  W = w; tw = (W - 8) / (2 * N); th = tw * 0.54; zh = tw * 0.66;
+  oy = 10;
+  for (let c = 0; c < CELLS; c++) {
+    const x = c % N, y = (c - x) / N, back = Math.min(x, N - 1 - x) + Math.min(y, N - 1 - y);
+    oy = Math.max(oy, h[c] * zh - back * th + 10);
+  }
+  H = oy + 2 * N * th - BASE * zh + 8;
+  canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dirty = true;
+}
+const STOPS = [[58, 52, 104], [112, 96, 176], [186, 160, 222], [255, 220, 206]];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, m = 1, a = 1) => `rgba(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)},${a})`;
+function stone(z) {
+  const t = Math.min(2.999, z / TOP * 3), i = Math.floor(t);
+  return mix(STOPS[i], STOPS[i + 1], t - i);
+}
+const STONE = Array.from({ length: TOP + 1 }, (_, z) => stone(z));
+const PINK = [255, 124, 195], DUSK = [30, 31, 52];
+
+function quad(ax, ay, bx, by, cx, cy, dx, dy, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.lineTo(dx, dy); ctx.closePath(); ctx.fill();
+}
+function top(u, v, z, fill, edge) {
+  const x = px(u, v), y = py(u, v, z);
+  quad(x, y, x + tw, y + th, x, y + 2 * th, x - tw, y + th, fill);
+  if (edge) { ctx.strokeStyle = edge; ctx.stroke(); }
+}
+// side 0 is the face towards +u (lower right), side 1 towards +v (lower left)
+function side(u, v, s, hi, lo, fill) {
+  const x = px(u, v), y = py(u, v, 0) + 2 * th, ex = s ? x - tw : x + tw, ey = y - th;
+  quad(x, y - hi * zh, ex, ey - hi * zh, ex, ey - lo * zh, x, y - lo * zh, fill);
+  return [x, y, ex, ey];
+}
+
+function draw(t) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = Math.max(0.5, tw * 0.05);
+  for (let d = 0; d <= 2 * N - 2; d++) for (let u = Math.max(0, d - N + 1); u <= Math.min(N - 1, d); u++) {
+    const v = d - u, c = cellAt(u, v), z = h[c];
+    const known = f.found[c] >= 0 && f.found[c] <= k, wall = known && f.settled[c] > k;
+    let col = STONE[z];
+    if (!known) col = mix(col, DUSK, 0.72);
+    else if (wall) col = mix(col, PINK, 0.8);
+    const wet = shown[c] - z > 0.03;
+
+    for (let s = 0; s < 2; s++) {
+      const n = s ? (v < N - 1 ? cellAt(u, v + 1) : -1) : (u < N - 1 ? cellAt(u + 1, v) : -1);
+      const lo = n < 0 ? BASE : h[n];
+      if (lo < z) {
+        const [x, y, ex, ey] = side(u, v, s, z, lo, css(col, s ? 0.62 : 0.4));
+        ctx.strokeStyle = 'rgba(6,6,20,0.3)';
+        ctx.beginPath();
+        for (let q = lo + 1; q < z; q++) { ctx.moveTo(x, y - q * zh); ctx.lineTo(ex, ey - q * zh); }
+        ctx.stroke();
+      }
+      const open = n < 0 ? BASE : shown[n];
+      if (wet && open < shown[c] - 0.05) side(u, v, s, shown[c], Math.max(z, lo), 'rgba(64,170,235,0.45)');
+    }
+    top(u, v, z, css(col), 'rgba(8,8,26,0.28)');
+    if (wet) {
+      const deep = Math.min(1, (shown[c] - z) / 8);
+      const shine = calm ? 0 : Math.sin(t * 0.0011 + u * 0.9 + v * 0.35) * Math.sin(t * 0.0007 - v * 0.8 + u * 0.2);
+      const w = mix([92, 214, 246], [24, 74, 168], deep);
+      top(u, v, shown[c], css(w, 1 + shine * 0.13, 0.66 + 0.26 * deep));
+      if (wall) top(u, v, shown[c], 'rgba(255,124,195,0.5)');
+    }
+    if (c === hover || c === cursor) { ctx.lineWidth *= 2.5; top(u, v, Math.max(z, shown[c]), 'rgba(255,255,255,0.22)', '#fff'); ctx.lineWidth /= 2.5; }
+  }
+  if (hole >= 0) { const [u, v] = viewOf(hole); ring(px(u, v), py(u, v, shown[hole]) + th); }
+  drawPath();
+}
+function ring(x, y) {
+  ctx.lineWidth = Math.max(2.5, tw * 0.2); ctx.strokeStyle = '#ff7cc3';
+  ctx.beginPath(); ctx.arc(x, y, Math.max(7, tw * 0.7), 0, 7); ctx.stroke();
+}
+function drawPath() {
+  if (path.length === 0) return;
+  const at = c => { const [u, v] = viewOf(c); return [px(u, v), py(u, v, Math.max(h[c], shown[c])) + th]; };
+  const pts = path.map(at);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const [w, s] of [[tw * 0.55, 'rgba(8,8,24,0.75)'], [tw * 0.24, '#fff3c9']]) {
+    ctx.lineWidth = Math.max(w, s[0] === '#' ? 2 : 4); ctx.strokeStyle = s;
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff3c9';
+  ctx.beginPath(); ctx.arc(...pts[0], Math.max(3.5, tw * 0.32), 0, 7); ctx.fill();
+  const lip = f.level[picked] > h[picked] ? path.findIndex(c => h[c] === f.level[picked]) : -1;
+  if (lip >= 0) ring(...pts[lip]);
+}
+
+/* ---------- the loop ---------- */
+const target = c => f.found[c] >= 0 && f.found[c] <= k ? f.level[c] : h[c];
+function frame(t) {
+  const dt = Math.min(60, t - lastT); lastT = t;
+  if (playing) {
+    carry += dt * CELLS / 7500;
+    while (carry >= 1 && k < CELLS) { k++; carry--; }
+    tally();
+    if (k >= CELLS) { playing = false; finish(); }
+    dirty = true;
+  }
+  const ease = calm ? 1 : 1 - Math.exp(-dt / 130);
+  let wet = false;
+  for (let c = 0; c < CELLS; c++) {
+    const g = target(c), d = g - shown[c];
+    if (d) { shown[c] = Math.abs(d) < 0.02 ? g : shown[c] + d * ease; dirty = true; }
+    if (shown[c] < h[c]) shown[c] = h[c];
+    if (shown[c] > h[c]) wet = true;
+  }
+  if (dirty || (wet && !calm)) { dirty = false; draw(t); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- words ---------- */
+function tally() {
+  if (k < CELLS) { $('tally').textContent = `${many(k, 'column')} of ${CELLS} settled`; return; }
+  const seen = new Set(); let pools = 0, deepest = 0;
+  for (let c = 0; c < CELLS; c++) {
+    deepest = Math.max(deepest, f.level[c] - h[c]);
+    if (f.level[c] === h[c] || seen.has(c)) continue;
+    pools++;
+    const stack = [c]; seen.add(c);
+    while (stack.length) for (const n of NEAR[stack.pop()]) if (f.level[n] > h[n] && !seen.has(n)) { seen.add(n); stack.push(n); }
+  }
+  const v = volume(h, f.level);
+  $('tally').textContent = v ? `${many(v, 'block')} of water in ${many(pools, 'pool')}, ${deepest} deep at most` : 'No water stays here';
+}
+function buttons() {
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  $('undo').disabled = !past.length;
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
+  document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === place));
+}
+function finish() {
+  const v = volume(h, f.level);
+  say(v ? 'Every hollow is full. Tap any water to see <b>the lowest way out</b>, the one gap that decides how deep it gets.'
+        : 'Nothing stays. From every column there is a way to the edge that never climbs.');
+  tally(); buttons();
+}
+function clearMarks() { path = []; picked = -1; hole = -1; dirty = true; }
+
+/* ---------- actions ---------- */
+function load(name) {
+  place = name; past = []; clearMarks();
+  // Keep a landscape only if it holds some water and one stone matters to it.
+  for (let tries = 0; tries < 40; tries++) {
+    h = makeLand(name, Math.random); f = flood(h);
+    if (volume(h, f.level) < 60) continue;
+    const b = worstStone(h);
+    if (b.lost >= b.before * 0.25) break;
+  }
+  shown = Float32Array.from(h);
+  resize();
+  begin();
+}
+function begin() {
+  clearMarks(); carry = 0;
+  if (calm) { k = CELLS; playing = false; finish(); return; }
+  k = 0; playing = true;
+  say('The wall starts as the outer edge, in pink. <b>The lowest column in it always goes next</b>, and brings its neighbours in.');
+  tally(); buttons();
+}
+function step() {
+  playing = false; clearMarks();
+  if (k >= CELLS) { k = 0; say('Back to the start. The wall is the outer edge, in pink. Its lowest column goes first.'); tally(); buttons(); return; }
+  let fresh = [], c;
+  do { c = f.order[k++]; fresh = NEAR[c].filter(n => f.found[n] === k); } while (!fresh.length && k < CELLS);
+  if (!fresh.length) { k = CELLS; finish(); return; }
+  hole = c;
+  const lv = f.level[c], sunk = fresh.filter(n => h[n] < lv).length, dry = fresh.length - sunk;
+  const who = fresh.length === 1 ? 'It brings in one new neighbour' : `It brings in ${fresh.length} new neighbours`;
+  const what = !sunk ? ', no lower than itself, so no water stays there.'
+    : !dry ? `, lower than itself, so ${sunk === 1 ? 'that one fills' : 'they fill'} to <b>${lv}</b>.`
+    : `. ${sunk === 1 ? 'One is' : `${sunk} are`} lower, so ${sunk === 1 ? 'it fills' : 'they fill'} to <b>${lv}</b>. The rest stay${dry === 1 ? 's' : ''} dry.`;
+  say(`The lowest column left in the wall stands at <b>${lv}</b>. ${who}${what}`);
+  tally(); buttons();
+}
+function settle() { playing = false; k = CELLS; f = flood(h); dirty = true; tally(); buttons(); }
+function look(c) {
+  playing = false; k = CELLS; hole = -1; dirty = true;
+  picked = c; path = wayOut(f, c);
+  const deep = f.level[c] - h[c], far = path.length - 1;
+  if (deep) {
+    const lip = path.findIndex(q => h[q] === f.level[c]);
+    say(`The water here is <b>${deep} deep</b>. To leave, it has to rise to ${f.level[c]} and slip over the ringed column, ${many(lip, 'step')} away. No other way out is lower.`);
+  } else say(far ? `Dry. Rain landing here reaches the edge in ${many(far, 'step')} without ever climbing.` : 'This column is on the edge, so rain runs straight off it.');
+  tally(); buttons();
+}
+function remember() { past.push(h.slice()); if (past.length > 200) past.shift(); }
+function change(c, by) {
+  const z = Math.max(0, Math.min(TOP, h[c] + by));
+  if (z === h[c]) { say(by < 0 ? 'That column is already down to the ground.' : 'That column is as tall as they go.'); return; }
+  const was = volume(h, f.level);
+  remember(); clearMarks();
+  h[c] = z; settle();
+  if (by > 0) resize();
+  const d = volume(h, f.level) - was;
+  say(`${by < 0 ? 'Dug down' : 'Built up'} to ${z}. ` + (d > 0 ? `The land now holds <b>${many(d, 'more block')}</b> of water.`
+    : d < 0 ? `<b>${many(-d, 'block')}</b> of water gone.` : 'The amount of water is the same.'));
+}
+function pull() {
+  const b = worstStone(h);
+  if (b.cell < 0) { settle(); say('No single stone matters here: taking any one away loses no water.'); return; }
+  remember(); clearMarks();
+  h[b.cell] = 0; settle(); hole = b.cell;
+  // Turn the land so the gap faces the viewer.
+  let near = -1, best = turn;
+  for (let q = 0; q < 4; q++) { turn = q; const [u, v] = viewOf(hole); if (u + v > near) { near = u + v; best = q; } }
+  turn = best;
+  say(`Took away the ringed column. <b>${b.lost} of ${b.before} blocks</b> of water ran out, and no other single column would have lost more.`);
+}
+
+/* ---------- wiring ---------- */
+function hit(e) {
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  for (let d = 2 * N - 2; d >= 0; d--) for (let u = Math.max(0, d - N + 1); u <= Math.min(N - 1, d); u++) {
+    const v = d - u, dx = Math.abs(mx - px(u, v));
+    if (dx > tw) continue;
+    const c = cellAt(u, v), y = py(u, v, Math.max(h[c], shown[c])), s = dx * th / tw;
+    if (my >= y + s && my <= py(u, v, BASE) + 2 * th - s) return c;
+  }
+  return -1;
+}
+const use = c => tool === 'look' ? look(c) : change(c, tool === 'raise' ? 1 : -1);
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const c = hit(e);
+  if (c !== hover) { hover = c; dirty = true; }
+});
+canvas.addEventListener('pointerleave', () => { hover = -1; dirty = true; });
+canvas.addEventListener('click', e => {
+  cursor = -1;
+  const c = hit(e);
+  if (c >= 0) use(c); else { clearMarks(); }
+});
+canvas.addEventListener('keydown', e => {
+  const move = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+  if (move) {
+    e.preventDefault();
+    const [u, v] = cursor < 0 ? [N >> 1, N >> 1] : viewOf(cursor), fit = q => Math.max(0, Math.min(N - 1, q));
+    cursor = cellAt(fit(u + move[0]), fit(v + move[1])); dirty = true;
+  } else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { e.preventDefault(); use(cursor); }
+});
+canvas.addEventListener('blur', () => { cursor = -1; dirty = true; });
+
+document.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => load(b.dataset.place)));
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { tool = b.dataset.tool; buttons(); }));
+$('play').addEventListener('click', () => {
+  if (playing) { playing = false; buttons(); tally(); }
+  else if (k >= CELLS) begin();
+  else { clearMarks(); playing = true; buttons(); }
+});
+$('step').addEventListener('click', step);
+$('pull').addEventListener('click', pull);
+$('undo').addEventListener('click', () => { if (!past.length) return; h = past.pop(); clearMarks(); settle(); say('Put back.'); });
+$('turn').addEventListener('click', () => { turn = (turn + 1) % 4; dirty = true; });
+
+const story = $('story');
+const openStory = () => { story.classList.add('open'); $('card').scrollTop = 0; $('card').focus(); };
+const closeStory = () => { if (!story.classList.contains('open')) return; story.classList.remove('open'); $('openStory').focus(); };
+$('openStory').addEventListener('click', openStory);
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+window.addEventListener('keydown', e => {
+  if (!story.classList.contains('open')) return;
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab') { e.preventDefault(); $('closeStory').focus(); }
+});
+
+new ResizeObserver(resize).observe(canvas.parentElement);
+load('crater');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
