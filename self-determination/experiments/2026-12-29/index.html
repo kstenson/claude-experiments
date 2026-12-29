@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swap Where They Land — Experiment 153</title>
+<meta name="description" content="Siteswap: write a juggling pattern as a row of numbers, test whether anyone could juggle it, and flatten it to the plain pattern underneath." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070912 radial-gradient(75% 60% at 50% 45%, #1b1c40 0%, #070912 100%) no-repeat;
+    color: #ecebf6;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a5c2; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-size: 2.1rem; font-weight: 680; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a3a5c2; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #c9cae0; margin-top: 10px; max-width: 68ch; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(124,124,255,0.28); border-color: #9c9cff; }
+  .btn.pink { border-color: rgba(255,124,195,0.65); color: #ffd2ea; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; overflow: hidden; }
+  .seg .btn { border: 0; border-radius: 0; }
+  .seg .btn + .btn { border-left: 1px solid rgba(255,255,255,0.16); }
+  .seg .btn:focus-visible { outline-offset: -3px; }
+
+  .say { min-height: 3.1em; font-size: 1rem; line-height: 1.55; max-width: 74ch; }
+  .say b { font-weight: 650; color: #ffd2ea; }
+  .tally { font-size: 0.85rem; color: #9fdcf5; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+  canvas { display: block; width: 100%; border-radius: 14px; }
+
+  .tiles { display: flex; gap: 8px; }
+  .tile { flex: 1 1 0; min-width: 0; max-width: 112px; display: grid; border: 1px solid rgba(255,255,255,0.18); border-radius: 13px; overflow: hidden; background: rgba(255,255,255,0.04); text-align: center; }
+  .tile button { background: none; border: 0; min-height: 40px; font-size: 1.05rem; color: #a3a5c2; }
+  .tile button:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+  .tile button:disabled { opacity: 0.3; cursor: default; }
+  .tile button:focus-visible { outline-offset: -3px; }
+  .tile .digit { font-size: 1.9rem; font-weight: 680; color: #ecebf6; min-height: 52px; font-variant-numeric: tabular-nums; }
+  .tile .digit[aria-pressed="true"] { background: rgba(124,124,255,0.42); }
+  .tile .lands { font-size: 0.78rem; line-height: 1.25; color: #9fdcf5; padding: 6px 2px 7px; border-top: 1px solid rgba(255,255,255,0.12); }
+  .tile .lands b { display: block; font-size: 1.05rem; }
+  .tile.clash { border-color: #ff7cc3; }
+  .tile.clash .lands { color: #ffd2ea; background: rgba(255,124,195,0.2); }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a3a5c2; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 12px; }
+    h1 { font-size: 1.75rem; }
+    .say { font-size: 0.95rem; min-height: 6.2em; }
+    .btn { padding: 9px 12px; font-size: 0.86rem; }
+    .tiles { gap: 5px; }
+    .tile .lands { font-size: 0.7rem; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Swap Where They Land</h1>
+    <p class="sub">Experiment № 153 · December 29, 2026</p>
+    <p class="lede">A juggling pattern can be written as a row of numbers. Each one says how many beats until that ball is thrown again, so bigger means higher. Most rows end in a crash. A little arithmetic tells you which, before anyone picks up a ball.</p>
+  </div>
+
+  <div class="bar" id="presets" role="group" aria-label="Patterns">
+    <button class="btn" data-p="3">3</button>
+    <button class="btn" data-p="441">441</button>
+    <button class="btn" data-p="531">531</button>
+    <button class="btn" data-p="7441">7441</button>
+    <button class="btn" data-p="97531">97531</button>
+    <button class="btn" data-p="543">543, a crash</button>
+    <button class="btn" id="surprise">Surprise me</button>
+  </div>
+
+  <canvas id="view" role="img" aria-label="A juggler performing the pattern, above a timeline where each throw is an arc from the beat it leaves to the beat it lands."></canvas>
+
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <div class="tiles" id="tiles" role="group" aria-label="The pattern, one throw per beat"></div>
+  <p class="tally" id="tally"></p>
+
+  <div class="bar">
+    <button class="btn pink" id="flatten">Flatten one step</button>
+    <button class="btn" id="longer">Add a beat</button>
+    <button class="btn" id="shorter">Remove a beat</button>
+    <button class="btn" id="undo">Undo</button>
+    <button class="btn" id="play">Pause</button>
+    <button class="btn" id="slow" aria-pressed="false">Slow</button>
+  </div>
+
+  <p class="foot">Use + and − to change a throw. Tap one number, then another, to trade where those two land. The hands take turns, so odd throws cross to the other hand and even throws come back to the same one. A 1 is a quick pass across, a 2 is short enough to just hold on to, and a 0 is an empty hand. The row repeats for ever, so landings are counted round the row: past the last beat, start again at the first.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 153 · The story</p>
+    <h2 id="storyTitle">Swap Where They Land</h2>
+    <h3>Why I picked it</h3>
+    <p>Juggling looks like the last thing you could write down. But in the 1980s a few jugglers found that you can leave out almost everything (the hands, the style, the shape in the air) and keep one number per throw. Paul Klimek had the idea in Santa Cruz in 1981. Groups at Caltech and in Cambridge reached it on their own a few years later. It's called siteswap.</p>
+    <p>I like that the notation did more than record tricks people already knew. Once patterns were rows of numbers, you could write down new rows, check them on paper, and go and learn them.</p>
+    <h3>What I enjoy about it</h3>
+    <p>The check is so small. Add each number to its place in the row, wrap round at the end, and see where every ball lands. If all the landings are different, it works. If two match, two balls arrive in one hand at once.</p>
+    <p>Then there's the flattening. Take a highest throw with a lower one straight after it, and trade their landings. The two of them change height, and no other throw has to. Keep going, and a row that works always ends up as the same number over and over, which is how many balls you need. A row that doesn't work gets stuck on some number followed by one less, and those two land together.</p>
+    <p>In 1994 Joe Buhler, David Eisenbud, Ron Graham and Colin Wright published a count of the patterns. With three balls and a row of three, there are exactly 37, if you count each starting point separately and include plain old 333.</p>
+    <h3>Something you might take away</h3>
+    <p>Run the flattening backwards and you get every pattern there is, starting from the dullest one. 97531 looks like showing off, and underneath it's 55555 with the landings traded.</p>
+    <p>The average is a trap, though. 543 averages exactly four balls, and all three throws come down on the same beat. Having enough hands on average doesn't help if everything turns up at once.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+(() => {
+/* CORE START */
+const HIGH = 9, LONG = 7;
+
+// Where each throw lands, counted round the row: beat i plus its height, wrapped.
+const landings = a => a.map((v, i) => (i + v) % a.length);
+// A row can be juggled exactly when no two throws land on the same beat.
+const works = a => new Set(landings(a)).size === a.length;
+const sum = a => a.reduce((s, v) => s + v, 0);
+
+// Trade the landings of beats i and j. Returns a new row, or null if one of
+// them would have to land before it was thrown, or fly higher than HIGH.
+function trade(a, i, j) {
+  if (i > j) [i, j] = [j, i];
+  const n = a.length, d = j - i, e = n - d, ok = v => v >= 0 && v <= HIGH;
+  for (const [x, y] of [[a[j] + d, a[i] - d], [a[j] - e, a[i] + e]])
+    if (ok(x) && ok(y)) { const b = a.slice(); b[i] = x; b[j] = y; return b; }
+  return null;
+}
+
+// One step of the flattening algorithm: find a highest throw with a lower one
+// straight after it, and trade their landings.
+//   flat:  every throw is the same, so the row works
+//   stuck: the next throw is exactly one lower, so the two land together
+function flattenStep(a) {
+  const n = a.length, m = Math.max(...a);
+  const i = a.findIndex((v, q) => v === m && a[(q + 1) % n] < m);
+  if (i < 0) return { flat: true };
+  const j = (i + 1) % n;
+  if (a[j] === m - 1) return { stuck: true, i, j };
+  const next = a.slice();
+  next[i] = a[j] + 1; next[j] = m - 1;
+  return { next, i, j };
+}
+
+// Juggle a row from a standing start. A beat with no ball coming down to it
+// uses a fresh one that was waiting in the hand. Stops at the first beat where
+// a landing clashes.
+function newRun(a) { return { a, throws: [], due: new Map(), balls: 0, firsts: [], crash: null }; }
+function extend(run, upto) {
+  const { a, throws, due } = run;
+  while (!run.crash && throws.length <= upto) {
+    const t = throws.length, v = a[t % a.length], here = due.get(t) || [];
+    due.delete(t);
+    if (here.length > 1 || (here.length && !v)) { run.crash = { beat: t, who: here, empty: !v }; return; }
+    const th = { t, v, ball: -1 };
+    if (v) {
+      if (here.length) th.ball = here[0].ball;
+      else { th.ball = run.balls++; run.firsts.push(th); }
+      if (!due.has(t + v)) due.set(t + v, []);
+      due.get(t + v).push(th);
+    }
+    throws.push(th);
+  }
+}
+
+function surprise(rnd) {
+  const pick = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+  for (;;) {
+    let a = Array(pick(3, 6)).fill(pick(3, 5));
+    for (let q = 0; q < 14; q++) {
+      const i = pick(0, a.length - 1), j = pick(0, a.length - 1);
+      if (i !== j) a = trade(a, i, j) || a;
+    }
+    if (new Set(a).size > 2) return a;
+  }
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say = t => { $('say').innerHTML = t; };
+const list = q => q.length < 2 ? `${q[0]}` : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
+const COLORS = ['#8f8fff', '#5fd6f5', '#ffd166', '#7be3a0', '#ff9f6b', '#d59bff', '#f2f2ff', '#b7d957', '#5f9bff'];
+const colour = b => COLORS[b % COLORS.length];
+
+let row = [4, 4, 1], run, past = [], chosen = -1;
+let playing = !calm, slow = false, now = 0, lastT = 0, dirty = true;
+let W = 0, JUG = 0, H = 0, unit = 1, lift = 20;
+
+/* ---------- the juggler ---------- */
+// Time is measured in beats. Hand 0 throws on even beats, hand 1 on odd ones.
+const hold = v => v === 1 ? 0.4 : 1;          // how long a caught ball stays in the hand
+function hand(q, s) {
+  const p = Math.PI * (s - q), side = q ? -1 : 1;
+  return [W / 2 + side * (74 - 32 * Math.cos(p)) * unit, JUG - 92 * unit - 15 * Math.sin(p) * unit];
+}
+const crashTime = () => run.crash ? run.crash.beat - Math.min(...run.crash.who.map(w => hold(w.v))) : Infinity;
+const catchTime = th => run.crash && run.crash.who.includes(th) ? crashTime() : th.t + th.v - hold(th.v);
+
+// Position and speed of a ball in the air, s beats into the show.
+function flight(th, s) {
+  const end = catchTime(th), air = end - th.t, e = s - th.t;
+  const [x0, y0] = hand(th.t % 2, th.t), [x1, y1] = hand((th.t + th.v) % 2, end);
+  return { x: x0 + (x1 - x0) * e / air, y: y0 + (y1 - y0) * e / air - 4 * lift * e * (air - e),
+           vx: (x1 - x0) / air, vy: (y1 - y0) / air - 4 * lift * (air - 2 * e) };
+}
+// After a crash: fall to the floor and bounce until it runs out.
+function fall(p, dt) {
+  const g = 8 * lift, floor = JUG - 16 * unit;
+  let { x, y, vx, vy } = p;
+  for (let q = 0; q < 9; q++) {
+    const hit = (-vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * Math.max(0, floor - y)))) / g;
+    if (dt < hit) return [x + vx * dt, y + vy * dt + g * dt * dt / 2];
+    x += vx * hit; dt -= hit; y = floor; vy = -(vy + g * hit) * 0.55; vx *= 0.6;
+  }
+  return [x, floor];
+}
+// Where every ball is at time s.
+function ballsAt(s) {
+  const c = crashTime(), live = Math.min(s, c), out = [];
+  extend(run, Math.ceil(live) + 1);
+  let waiting = [0, 0];
+  for (const th of run.firsts) if (th.t > live || (th.t === c && live === c)) {
+    if (th.t > c) continue;
+    const q = th.t % 2, [x, y] = hand(q, live), r = waiting[q]++;
+    out.push({ ball: th.ball, x: x + (q ? -1 : 1) * 9 * r * unit, y: y - 6 * r * unit });
+  }
+  for (let t = Math.max(0, Math.floor(live) - HIGH - 1); t < run.throws.length && t <= live; t++) {
+    const th = run.throws[t];
+    if (!th.v || t >= c || live >= t + th.v) continue;
+    const q = (t + th.v) % 2, struck = s >= c && run.crash.who.includes(th);
+    const up = th.v !== 2 && live < catchTime(th);
+    if (struck) {
+      const [x, y] = hand(run.crash.beat % 2, c), k = run.crash.who.indexOf(th) - (run.crash.who.length - 1) / 2;
+      const p = fall({ x, y, vx: (k * 62 + 8) * unit, vy: -Math.sqrt(8 * lift * 30 * unit) }, s - c);
+      out.push({ ball: th.ball, x: p[0], y: p[1] });
+    } else if (up) {
+      const p = flight(th, live);
+      if (s > c) { const [x, y] = fall(p, s - c); out.push({ ball: th.ball, x, y }); }
+      else out.push({ ball: th.ball, x: p.x, y: p.y, th });
+    } else { const [x, y] = hand(q, live); out.push({ ball: th.ball, x, y }); }
+  }
+  return out;
+}
+
+function resize() {
+  const w = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+  if (!w) return;
+  W = w; unit = Math.min(1, W / 420 + 0.08); JUG = W < 640 ? 330 : 370; H = JUG + 168;
+  canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  setLift();
+}
+// Every throw obeys the same gravity; it is scaled so the highest one fits.
+function setLift() {
+  const air = Math.max(...row.map(v => v - hold(v)), 2);
+  lift = Math.min((JUG - 130 * unit) / (air * air), 28);
+  dirty = true;
+}
+
+function stroke(w, style, pts) {
+  ctx.lineWidth = w; ctx.strokeStyle = style;
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+}
+const disc = (x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+
+function drawJuggler(s) {
+  const c = crashTime(), live = Math.min(s, c), mid = W / 2, u = unit, base = JUG - 92 * u, skin = '#3b3c70';
+  stroke(1, 'rgba(255,255,255,0.14)', [[mid - 190 * u, JUG - 8 * u], [mid + 190 * u, JUG - 8 * u]]);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.fillStyle = '#25264d';
+  ctx.beginPath();
+  ctx.moveTo(mid - 30 * u, base - 46 * u); ctx.quadraticCurveTo(mid, base - 58 * u, mid + 30 * u, base - 46 * u);
+  ctx.lineTo(mid + 21 * u, JUG - 8 * u); ctx.lineTo(mid - 21 * u, JUG - 8 * u); ctx.closePath(); ctx.fill();
+  disc(mid, base - 78 * u, 19 * u, skin);
+  for (let q = 0; q < 2; q++) {
+    const side = q ? -1 : 1, [x, y] = hand(q, live), sx = mid + side * 29 * u, sy = base - 42 * u;
+    const dx = x - sx, dy = y + 8 * u - sy, d = Math.hypot(dx, dy), L = 41 * u, b = Math.sqrt(Math.max(0, L * L - d * d / 4));
+    const ex = sx + dx / 2 - side * dy / d * b, ey = sy + dy / 2 + side * dx / d * b;
+    stroke(10 * u, skin, [[sx, sy], [ex, ey], [x, y + 8 * u]]);
+    ctx.lineWidth = 5 * u; ctx.strokeStyle = '#b9b9ff';
+    ctx.beginPath(); ctx.arc(x, y - 1 * u, 12 * u, 0.35, Math.PI - 0.35); ctx.stroke();
+  }
+  const R = 9.5 * u;
+  const balls = ballsAt(s);
+  for (const b of balls) if (b.th) {                     // the path it has just flown
+    for (let q = 14; q > 0; q--) {
+      const back = s - q * 0.07;
+      if (back < b.th.t) continue;
+      const p = flight(b.th, back);
+      ctx.globalAlpha = 0.3 * (1 - q / 15); disc(p.x, p.y, R * (1 - q / 22), colour(b.ball));
+    }
+    ctx.globalAlpha = 1;
+  }
+  for (const b of balls) {
+    disc(b.x, b.y, R, colour(b.ball));
+    disc(b.x - R * 0.3, b.y - R * 0.35, R * 0.28, 'rgba(255,255,255,0.6)');
+  }
+  if (s >= c && s < c + 1.6) {
+    const [x, y] = hand(run.crash.beat % 2, c), z = (s - c) / 1.6;
+    ctx.globalAlpha = 1 - z; ctx.lineWidth = 3; ctx.strokeStyle = '#ff7cc3';
+    ctx.beginPath(); ctx.arc(x, y, (12 + 46 * z) * u, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- the timeline ---------- */
+function drawTimeline(s) {
+  const live = run.crash ? Math.min(s, run.crash.beat) : s, gap = Math.max(27, Math.min(46, W / 15)), here = W * 0.36, base = H - 34;
+  const X = t => here + (t - live) * gap, lo = Math.max(0, Math.floor(live - here / gap) - HIGH - 1), hi = Math.ceil(live + (W - here) / gap) + 1;
+  extend(run, hi);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, JUG, W, H - JUG); ctx.clip();
+  stroke(1, 'rgba(255,255,255,0.14)', [[0, base], [W, base]]);
+  stroke(1.5, 'rgba(255,255,255,0.4)', [[here, JUG + 8], [here, base + 8]]);
+  const last = Math.min(hi, run.throws.length - 1);
+  for (let t = lo; t <= last; t++) {
+    const th = run.throws[t];
+    if (!th.v) continue;
+    const x0 = X(t), x1 = X(t + th.v), r = (x1 - x0) / 2, up = th.v * 12.4, col = colour(th.ball);
+    const begun = t <= live;
+    ctx.globalAlpha = begun ? 1 : 0.38; ctx.lineWidth = begun ? 2.6 : 1.8; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, base, r, up, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+    if (begun && live < t + th.v) {
+      const z = (live - t) / th.v * 2 - 1;
+      ctx.globalAlpha = 1; disc(here, base - up * Math.sqrt(Math.max(0, 1 - z * z)), 4.5, col);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '600 14px ui-sans-serif, system-ui, sans-serif';
+  const end = run.crash ? Math.min(hi, run.crash.beat) : last;
+  for (let t = lo; t <= end; t++) {
+    const x = X(t), bad = run.crash && t === run.crash.beat;
+    disc(x, base, 3, bad ? '#ff7cc3' : '#ecebf6');
+    ctx.fillStyle = bad ? '#ff9fd3' : t % row.length ? '#a3a5c2' : '#ffffff';
+    ctx.fillText(row[t % row.length], x, base + 19);
+    if (bad) { ctx.lineWidth = 2.5; ctx.strokeStyle = '#ff7cc3'; ctx.beginPath(); ctx.arc(x, base, 9, 0, 7); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+function frame(t) {
+  const dt = Math.min(60, t - lastT); lastT = t;
+  if (playing) {
+    now += dt / (slow ? 800 : 290);
+    if (now > crashTime() + (slow ? 6 : 11)) restart();
+    dirty = true;
+  }
+  if (dirty && W) { dirty = false; ctx.clearRect(0, 0, W, H); drawJuggler(now); drawTimeline(now); }
+  requestAnimationFrame(frame);
+}
+function restart() {
+  run = newRun(row); extend(run, 40);
+  // Standing still, show the moment of a crash, or the pattern in full swing.
+  now = playing ? -1.5 : run.crash ? crashTime() - 0.35 : 12.5;
+  dirty = true;
+}
+
+/* ---------- words and tiles ---------- */
+function describe() {
+  const n = row.length, L = landings(row);
+  if (works(row)) {
+    const b = sum(row) / n;
+    return n === 1 ? (b ? `Every throw is a ${b}, so every landing has a beat to itself. It takes <b>${b} ball${b === 1 ? '' : 's'}</b>.` : 'Nothing but empty hands. It works, but it isn’t much of a show.')
+      : `Every throw lands on a beat of its own, so <b>this can be juggled</b>. The average throw is ${b}, and that’s how many balls it takes.`;
+  }
+  const spot = L.find((v, i) => L.indexOf(v) !== i), who = L.flatMap((v, i) => v === spot ? [i + 1] : []);
+  const whole = sum(row) % n === 0 ? ` The average is a whole number, ${sum(row) / n}, but that isn’t enough.` : '';
+  const zero = who.find(i => row[i - 1] === 0), rest = who.filter(i => i !== zero);
+  return zero ? `<b>Crash.</b> Beat ${zero} is meant to be an empty hand, but the throw from beat ${rest[0]} lands there.${whole}`
+    : `<b>Crash.</b> The throws from beats ${list(who)} all come down on beat ${spot + 1}, in the same hand.${whole}`.replace(who.length === 2 ? ' all come' : '\0', ' both come');
+}
+function tiles() {
+  const L = landings(row), box = $('tiles'), keep = document.activeElement && document.activeElement.dataset.key;
+  box.innerHTML = row.map((v, i) => `<div class="tile${L.filter(q => q === L[i]).length > 1 ? ' clash' : ''}">
+    <button data-key="u${i}" data-i="${i}" data-by="1" aria-label="Beat ${i + 1}: throw higher"${v >= HIGH ? ' disabled' : ''}>+</button>
+    <button class="digit" data-key="d${i}" data-i="${i}" aria-pressed="${chosen === i}" aria-label="Beat ${i + 1}, throw ${v}. Choose to trade landings">${v}</button>
+    <button data-key="l${i}" data-i="${i}" data-by="-1" aria-label="Beat ${i + 1}: throw lower"${v <= 0 ? ' disabled' : ''}>−</button>
+    <div class="lands">lands on<b>${L[i] + 1}</b></div></div>`).join('');
+  if (keep) {
+    const el = box.querySelector(`[data-key="${keep}"]`);
+    if (el) (el.disabled ? box.querySelector(`[data-key="d${el.dataset.i}"]`) : el).focus();
+  }
+  const s = sum(row), n = row.length, avg = s / n;
+  $('tally').textContent = `${row.join(' + ')}${n > 1 ? ` = ${s}` : ''}, over ${n} beat${n === 1 ? '' : 's'}: ${Number.isInteger(avg) ? avg : 'about ' + avg.toFixed(2)} on average`;
+  $('undo').disabled = !past.length;
+  $('longer').disabled = n >= LONG; $('shorter').disabled = n <= 1;
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  $('slow').setAttribute('aria-pressed', slow);
+  document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === row.join('')));
+}
+function set(next, words, remember = true) {
+  if (remember) { past.push(row); if (past.length > 200) past.shift(); }
+  row = next; chosen = -1;
+  setLift(); restart(); tiles(); say(words || describe());
+}
+
+/* ---------- actions ---------- */
+$('tiles').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const i = +b.dataset.i;
+  if (b.dataset.by) { const next = row.slice(); next[i] += +b.dataset.by; set(next); return; }
+  if (row.length === 1) { say('Trading needs two throws. Add a beat first.'); return; }
+  if (chosen < 0) { chosen = i; tiles(); say(`Beat ${i + 1} chosen. Now tap another number to <b>trade where they land</b>.`); return; }
+  if (chosen === i) { chosen = -1; tiles(); say(describe()); return; }
+  const from = chosen, next = trade(row, from, i);
+  if (!next) { chosen = -1; tiles(); say(`Beats ${Math.min(from, i) + 1} and ${Math.max(from, i) + 1} can’t trade: one would have to land before it was thrown, or go higher than ${HIGH}.`); return; }
+  if (next.join() === row.join()) { chosen = -1; tiles(); say('Those two already come down together, so trading landings changes nothing.'); return; }
+  const fine = works(next);
+  set(next, `Traded. The row is now <b>${next.join(' ')}</b>, with the same landings and the same total${fine ? ', so it still works.' : '. The clash is still in there somewhere.'}`);
+});
+$('flatten').addEventListener('click', () => {
+  const f = flattenStep(row);
+  if (f.flat) {
+    chosen = -1; tiles();
+    say(`Flat. Every throw is a ${row[0]}, so it takes ${row[0]} ball${row[0] === 1 ? '' : 's'}. Any row that flattens like this can be juggled.`); return;
+  }
+  const { i, j } = f;
+  if (f.stuck) { chosen = -1; tiles(); say(`<b>Stuck.</b> A ${row[i]} followed by a ${row[j]} come down together, one beat apart and one beat different. No amount of trading can fix that, so the row never worked.`); return; }
+  const was = `${row[i]} then ${row[j]}`, is = `${f.next[i]} then ${f.next[j]}`, done = flattenStep(f.next).flat;
+  set(f.next, `The highest throw trades landings with the one after it: ${was} becomes <b>${is}</b>. ` +
+    (done ? `Now it’s flat, so the row works, and it takes ${f.next[0]} ball${f.next[0] === 1 ? '' : 's'}.` : 'Nothing else moves.'));
+});
+$('longer').addEventListener('click', () => set([...row, Math.min(HIGH, Math.round(sum(row) / row.length))]));
+$('shorter').addEventListener('click', () => set(row.slice(0, -1)));
+$('undo').addEventListener('click', () => { if (past.length) set(past.pop(), '', false); });
+$('play').addEventListener('click', () => { playing = !playing; tiles(); });
+$('slow').addEventListener('click', () => { slow = !slow; tiles(); });
+$('surprise').addEventListener('click', () => set(surprise(Math.random)));
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => set([...b.dataset.p].map(Number))));
+
+const story = $('story');
+const openStory = () => { story.classList.add('open'); $('card').scrollTop = 0; $('card').focus(); };
+const closeStory = () => { if (!story.classList.contains('open')) return; story.classList.remove('open'); $('openStory').focus(); };
+$('openStory').addEventListener('click', openStory);
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+window.addEventListener('keydown', e => {
+  if (!story.classList.contains('open')) return;
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab') { e.preventDefault(); $('closeStory').focus(); }
+});
+
+new ResizeObserver(resize).observe(canvas.parentElement);
+set(row, '', false);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
