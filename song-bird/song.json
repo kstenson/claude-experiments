@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "A Chair in Between",
+  "title": "Hand to Hand",
   "mood": {
     "label": "Heavy going",
-    "score": -0.26,
-    "summary": "Heavy going (37): Russian attacks killed at least 13 across Ukraine, holiday stampedes in Nigeria have killed at least 51, and floods killed 10 in Bolivia. One small opening: Caribbean bloc CARICOM offered to mediate between Cuba and the US.",
+    "score": -0.28,
+    "summary": "Heavy going (36): US warplanes struck a Havana shipyard and Cuba cut diplomatic ties, while Russian attacks killed at least eight in Ukraine and thousands fled fighting on Sudan's border. One steadier note: a record 83.8 million Americans volunteered in 2025.",
     "palette": {
-      "bg": "#10131c",
-      "bg2": "#27304a",
-      "accent": "#8fb4dc",
-      "accent2": "#d9a184",
-      "text": "#eef0f5"
+      "bg": "#14120f",
+      "bg2": "#3a2e24",
+      "accent": "#e0a458",
+      "accent2": "#7fa99b",
+      "text": "#f5efe6"
     }
   },
   "style": {
-    "genre": "slow 12/8 blues — chromatic harmonica, folk harp, RX21",
-    "key": "C#",
-    "scale": "aeolian",
-    "bpm": 64,
+    "genre": "slow work song — tenor sax, marimba, anvil, Linn 9000",
+    "key": "Ab",
+    "scale": "dorian",
+    "bpm": 72,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL Super 64 chromatic harmonica, folk harp, wineglass, handchimes, frame drum, tambourine; Yamaha RX21 drums), triangle bass"
+    "Strudel default library (VCSL tenor sax, marimba, quiet pipe organ, glockenspiel, bass drum, claps, anvil, ocean drum; Linn 9000 drums), triangle bass"
   ],
-  "pattern": "stack(s(\"<[bd ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ bd bd ~ ~ ~ ~ ~]>\").bank(\"YamahaRX21\").gain(0.5).lpf(1800).room(0.15), s(\"~ ~ ~ sd ~ ~ ~ ~ ~ sd ~ <~ ~ ~ sd>\").bank(\"YamahaRX21\").gain(0.26).lpf(3800).room(0.35).mask(\"<0 1 1 1>/4\"), s(\"hh*12\").bank(\"YamahaRX21\").gain(\"[0.13 0.05 0.09]*4\").hpf(4000).pan(0.6).mask(\"<0 1 1 1>/4\"), s(\"~ ~ framedrum ~ ~ framedrum ~ ~ framedrum ~ framedrum framedrum\").n(\"<2 5>\").gain(0.17).pan(0.35).room(0.3).mask(\"<1 0 1 1>/4\"), s(\"~ ~ ~ tambourine ~ ~ ~ ~ ~ tambourine ~ ~\").gain(0.09).pan(0.68).room(0.35).mask(\"<0 0 1 1>/4\"), note(\"<[cs2@5 cs2 gs1@3 b1@3] [a1@5 a1 e2@3 cs2@3] [e2@5 e2 b1@3 cs2@3] [b1@5 b1 fs2@3 ds2@3] [cs2@5 cs2 e2@3 gs2@3] [fs1@5 fs1 cs2@3 fs2@3] [a1@5 a1 e2@3 a1@3] [gs1@5 gs1 ds2@3 b1@3]>\").s(\"triangle\").attack(0.02).decay(0.3).sustain(0.6).release(0.15).lpf(420).gain(0.42), note(\"<[cs3 gs3 cs4 e4 cs4 gs3 cs3 gs3 cs4 e4 gs4 e4] [a2 e3 a3 cs4 a3 e3 a2 e3 a3 cs4 e4 cs4] [e3 b3 e4 gs4 e4 b3 e3 b3 e4 gs4 b4 gs4] [b2 fs3 b3 ds4 b3 fs3 b2 fs3 b3 ds4 fs4 ds4] [cs3 gs3 cs4 e4 gs4 e4 cs4 gs3 e4 cs4 gs3 e3] [fs3 cs4 fs4 a4 fs4 cs4 fs3 cs4 fs4 a4 cs5 a4] [a2 e3 a3 cs4 e4 cs4 a3 e3 cs4 a3 e3 cs3] [gs2 ds3 gs3 b3 ds4 b3 gs2 ds3 gs3 b3 gs3 ds3]>\").s(\"folkharp\").gain(\"[0.4 0.24 0.3]*4\").pan(0.4).room(0.35), note(\"<[gs3,cs4,e4] [a3,cs4,e4] [gs3,b3,e4] [fs3,b3,ds4] [gs3,cs4,e4] [a3,cs4,fs4] [a3,cs4,e4] [gs3,b3,ds4]>\").s(\"wineglass_slow\").attack(0.6).release(1.2).lpf(sine.range(1200,2800).slow(16)).gain(0.17).pan(0.58).room(0.7), note(\"<[~@3 gs4@3 e4@2 ds4 cs4@3] [e4@5 cs4 ~@6] [~@3 b4@3 gs4@2 fs4 e4@3] [fs4@6 ds4@3 ~@3] [~@3 gs4@2 b4 cs5@4 b4@2] [a4@5 fs4 ~@6] [~@3 e4@2 fs4 e4@2 cs4 a3@3] [ds4@6 b3@3 ~@3]>\").s(\"super64_vib\").attack(0.04).release(0.25).lpf(3600).gain(0.4).pan(0.5).room(0.4).delay(0.18).delaytime(0.47).delayfeedback(0.3).mask(\"<0 1 1 1>/4\"), note(\"<~ [~@7 e5@2 cs5 a4@2] ~ [~@9 fs5@2 ds5] ~ [~@7 cs5@2 a4 fs4@2] ~ [~@9 gs4@2 b4]>\").s(\"handchimes\").gain(0.24).pan(0.7).room(0.6).mask(\"<0 0 1 1>/4\"))",
+  "pattern": "stack(s(\"<[bassdrum1 ~ ~ ~ bassdrum1 ~ ~ ~] [bassdrum1 ~ ~ bassdrum1 bassdrum1 ~ ~ ~]>\").gain(0.5).lpf(1400).room(0.3), s(\"~ clap ~ <clap clap clap [clap clap]>\").gain(0.26).pan(0.42).room(0.4).mask(\"<0 1 1 1>/4\"), s(\"~ ~ ~ anvil\").n(\"<0 1>\").gain(0.1).lpf(3200).pan(0.7).room(0.6).mask(\"<1 0 1 1>/4\"), s(\"[bd ~ ~ bd] ~ [bd ~ bd ~] ~, ~ sd ~ sd\").bank(\"Linn9000\").gain(0.27).lpf(2600).room(0.2).mask(\"<0 0 1 1>/4\"), s(\"hh*8\").bank(\"Linn9000\").gain(\"[0.06 0.13]*4\").hpf(4000).pan(0.6).mask(\"<0 1 1 1>/4\"), s(\"<oceandrum ~ ~ ~>\").gain(0.16).pan(0.3).room(0.5), note(\"<[af1@3 af1 ef2@2 af1@2] [df2@3 df2 af1@2 df2@2] [af1@3 af1 ef2@2 gf2@2] [gf1@3 gf1 df2@2 gf1@2] [b1@3 b1 gf1@2 b1@2] [df2@3 df2 f2@2 df2@2] [ef2@3 ef2 bf1@2 gf1@2] [af1@3 af1 ef2@2 af1@2]>\").s(\"triangle\").attack(0.02).decay(0.3).sustain(0.6).release(0.15).lpf(420).gain(0.44), note(\"<[af2 ef3 af3 b3 ~ af3 ef3 af3] [df3 af3 df4 f4 ~ df4 af3 f3] [af2 ef3 af3 b3 ~ ef4 b3 af3] [gf2 df3 gf3 bf3 ~ gf3 df3 bf2] [b2 gf3 b3 ef4 ~ b3 gf3 ef3] [df3 af3 df4 f4 ~ af4 f4 df4] [ef3 bf3 ef4 gf4 ~ ef4 bf3 gf3] [af2 ef3 af3 b3 ~ af3 ~ ef3]>\").s(\"marimba\").gain(\"[0.42 0.28]*4\").pan(0.38).room(0.3), note(\"<[ef3,af3,b3] [f3,af3,df4] [ef3,af3,b3] [df3,gf3,bf3] [ef3,gf3,b3] [f3,af3,df4] [ef3,gf3,bf3] [ef3,af3,b3]>\").s(\"pipeorgan_quiet\").attack(0.3).release(0.8).lpf(sine.range(900,2200).slow(16)).gain(0.16).pan(0.58).room(0.6).mask(\"<0 1 1 1>/4\"), note(\"<[af3@2 b3 df4 ef4@3 ~] [f4@2 ef4 df4 af3@3 ~] [~ af3 b3 df4 ef4@2 gf4@2] [df4@3 bf3 gf3@3 ~] [gf4@2 ef4 b3 ef4@3 ~] [f4@2 af4 f4 df4@3 ~] [~ ef4 gf4 ef4 df4@2 bf3@2] [af3@6 ~@2]>\").s(\"sax\").attack(0.03).release(0.25).lpf(3400).gain(0.34).pan(0.5).room(0.4).delay(0.15).delaytime(0.417).delayfeedback(0.25).mask(\"<0 1 1 1>/4\"), note(\"<~ [~@6 af5 f5] ~ [~@6 df5 bf4] ~ [~@5 f5 af5 ~] ~ [~@6 b5 af5]>\").s(\"glockenspiel\").gain(0.13).pan(0.72).room(0.6).mask(\"<0 0 1 1>/4\"))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "Two days of truce, and then it was done.",
-        "At least thirteen killed in Ukraine since then.",
-        "Nigeria's crowds, and at least fifty-one",
-        "who won't come home from a holiday again."
+        "Warplanes hit a Havana shipyard Monday.",
+        "Cuba has cut its ties with the States.",
+        "Three neighbours together are asking for calm;",
+        "the Council sits Tuesday, and everyone waits."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Someone tried setting a clinic alight",
-        "in Beni, with Ebola still around.",
-        "Ten dead in Bolivia's floods. Overnight",
-        "Australia's south waits on tinder ground."
+        "At least eight dead in Ukraine. On Sudan's border",
+        "thousands are fleeing with what they can bring.",
+        "The Paraguay's risen to record high water.",
+        "There's smoke in Australia, and heat in the wind."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Cuba, the States, and a chair in between.",
-        "The neighbours have offered to sit there and talk.",
-        "It isn't a peace. It's an offer. I mean",
-        "to leave the door open, leave it off the lock."
+        "Hand to hand, pass it on down the row,",
+        "a bag full of sand, or a bowl, or a name.",
+        "One in three Americans, last year, did so.",
+        "Nobody paid them. They came all the same."
       ]
     }
   ]
