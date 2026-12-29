@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-29",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Hand to Hand",
+  "mood": {
+    "label": "Heavy going",
+    "score": -0.28,
+    "summary": "Heavy going (36): US warplanes struck a Havana shipyard and Cuba cut diplomatic ties, while Russian attacks killed at least eight in Ukraine and thousands fled fighting on Sudan's border. One steadier note: a record 83.8 million Americans volunteered in 2025.",
+    "palette": {
+      "bg": "#14120f",
+      "bg2": "#3a2e24",
+      "accent": "#e0a458",
+      "accent2": "#7fa99b",
+      "text": "#f5efe6"
+    }
+  },
+  "style": {
+    "genre": "slow work song — tenor sax, marimba, anvil, Linn 9000",
+    "key": "Ab",
+    "scale": "dorian",
+    "bpm": 72,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL tenor sax, marimba, quiet pipe organ, glockenspiel, bass drum, claps, anvil, ocean drum; Linn 9000 drums), triangle bass"
+  ],
+  "pattern": "stack(s(\"<[bassdrum1 ~ ~ ~ bassdrum1 ~ ~ ~] [bassdrum1 ~ ~ bassdrum1 bassdrum1 ~ ~ ~]>\").gain(0.5).lpf(1400).room(0.3), s(\"~ clap ~ <clap clap clap [clap clap]>\").gain(0.26).pan(0.42).room(0.4).mask(\"<0 1 1 1>/4\"), s(\"~ ~ ~ anvil\").n(\"<0 1>\").gain(0.1).lpf(3200).pan(0.7).room(0.6).mask(\"<1 0 1 1>/4\"), s(\"[bd ~ ~ bd] ~ [bd ~ bd ~] ~, ~ sd ~ sd\").bank(\"Linn9000\").gain(0.27).lpf(2600).room(0.2).mask(\"<0 0 1 1>/4\"), s(\"hh*8\").bank(\"Linn9000\").gain(\"[0.06 0.13]*4\").hpf(4000).pan(0.6).mask(\"<0 1 1 1>/4\"), s(\"<oceandrum ~ ~ ~>\").gain(0.16).pan(0.3).room(0.5), note(\"<[af1@3 af1 ef2@2 af1@2] [df2@3 df2 af1@2 df2@2] [af1@3 af1 ef2@2 gf2@2] [gf1@3 gf1 df2@2 gf1@2] [b1@3 b1 gf1@2 b1@2] [df2@3 df2 f2@2 df2@2] [ef2@3 ef2 bf1@2 gf1@2] [af1@3 af1 ef2@2 af1@2]>\").s(\"triangle\").attack(0.02).decay(0.3).sustain(0.6).release(0.15).lpf(420).gain(0.44), note(\"<[af2 ef3 af3 b3 ~ af3 ef3 af3] [df3 af3 df4 f4 ~ df4 af3 f3] [af2 ef3 af3 b3 ~ ef4 b3 af3] [gf2 df3 gf3 bf3 ~ gf3 df3 bf2] [b2 gf3 b3 ef4 ~ b3 gf3 ef3] [df3 af3 df4 f4 ~ af4 f4 df4] [ef3 bf3 ef4 gf4 ~ ef4 bf3 gf3] [af2 ef3 af3 b3 ~ af3 ~ ef3]>\").s(\"marimba\").gain(\"[0.42 0.28]*4\").pan(0.38).room(0.3), note(\"<[ef3,af3,b3] [f3,af3,df4] [ef3,af3,b3] [df3,gf3,bf3] [ef3,gf3,b3] [f3,af3,df4] [ef3,gf3,bf3] [ef3,af3,b3]>\").s(\"pipeorgan_quiet\").attack(0.3).release(0.8).lpf(sine.range(900,2200).slow(16)).gain(0.16).pan(0.58).room(0.6).mask(\"<0 1 1 1>/4\"), note(\"<[af3@2 b3 df4 ef4@3 ~] [f4@2 ef4 df4 af3@3 ~] [~ af3 b3 df4 ef4@2 gf4@2] [df4@3 bf3 gf3@3 ~] [gf4@2 ef4 b3 ef4@3 ~] [f4@2 af4 f4 df4@3 ~] [~ ef4 gf4 ef4 df4@2 bf3@2] [af3@6 ~@2]>\").s(\"sax\").attack(0.03).release(0.25).lpf(3400).gain(0.34).pan(0.5).room(0.4).delay(0.15).delaytime(0.417).delayfeedback(0.25).mask(\"<0 1 1 1>/4\"), note(\"<~ [~@6 af5 f5] ~ [~@6 df5 bf4] ~ [~@5 f5 af5 ~] ~ [~@6 b5 af5]>\").s(\"glockenspiel\").gain(0.13).pan(0.72).room(0.6).mask(\"<0 0 1 1>/4\"))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Warplanes hit a Havana shipyard Monday.",
+        "Cuba has cut its ties with the States.",
+        "Three neighbours together are asking for calm;",
+        "the Council sits Tuesday, and everyone waits."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "At least eight dead in Ukraine. On Sudan's border",
+        "thousands are fleeing with what they can bring.",
+        "The Paraguay's risen to record high water.",
+        "There's smoke in Australia, and heat in the wind."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Hand to hand, pass it on down the row,",
+        "a bag full of sand, or a bowl, or a name.",
+        "One in three Americans, last year, did so.",
+        "Nobody paid them. They came all the same."
+      ]
+    }
+  ]
+}
