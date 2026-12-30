@@ -1,0 +1,366 @@
+{
+  "date": "2026-12-30",
+  "topic": "Judge says selling faster access to Trump's Truth Social posts likely breaks the Constitution: the presidency for sale, or a private data product?",
+  "question": "Now that a judge has ruled, whose checkable claims about the head start, the money, the company's role and the court's reach hold up?",
+  "summary": "A federal judge in New York ruled Tuesday that President Trump and his aides are likely violating the Constitution. The issue is Truth API, a data feed from the president's media company. It charges up to $100,000 a month to deliver posts from Truth Social's top accounts, including Trump's, faster than the public gets them.\n\nWe covered the product's launch on August 2, when the argument was mostly about insider trading. This fight is different. The Intercept and the Freedom of the Press Foundation say official news must reach everyone equally. Judge J. Paul Oetken agreed that they are likely to win, on First and Fifth Amendment grounds.\n\nHe has not stopped anything yet. He wants more arguments by January 15 on what an order could lawfully require.\n\nThe White House calls the ruling 'an outrageous intrusion' and says it will appeal. Its lawyers say a private company runs the product, the posts are free to read, and the head start is at most a twentieth of a second. Critics say the president uses his office to create the news, sends it first to a company he partly owns, and profits when traders pay to see it sooner.\n\nThe basic facts are mostly agreed. The size of the head start is not. The judge leaned on a figure of 17 seconds, which comes from a test of 15 posts that did not measure the paid feed itself.",
+  "needle": -20,
+  "verdict": "Leans left, toward the critics. The government's own lawyers concede that paying customers get the president's posts faster. He is the sole beneficiary of the company's largest shareholder, and Republican senators have objected too. The defense is right that a private company runs the feed and that selling fast data is common, but neither point answers the objection that this seller belongs partly to the president. Critics overreach in places: the scheme has not been halted, and the 17-second figure is weak evidence. The law is still unsettled: this is one trial judge's early ruling, and an appeal is promised. The meter does not decide how much a president should be allowed to earn from his businesses.",
+  "weights": {
+    "factualAccuracy": 0.6,
+    "reasoningHonesty": 0.4
+  },
+  "verificationNote": "We read the 69-page ruling, the White House's September brief and the plaintiffs' November letter about the delay. We traced the 17-second figure to its source and read that too. Money claims were checked against Trump Media's own SEC filings. We compared coverage from Fox News, AP, NBC, CNN and Politico. We could not open The Hill's own page, Courthouse News or the 1985 precedent, which is quoted from the ruling. Trump Media's court brief is described only through the ruling and news reports. The names of paying customers come from Reuters, as relayed by other outlets, and those firms declined to comment. We looked for a detailed conservative defense of the product written after the ruling and did not find one we could read.",
+  "sources_consulted": [
+    "Opinion and Order, Intercept Media v. Trump",
+    "White House defendants' brief",
+    "Plaintiffs' letter to the judge",
+    "TruthSignal",
+    "Fox News",
+    "AP (via Click2Houston)",
+    "NBC News",
+    "CNN (via Yahoo News Singapore)",
+    "CBS News/AP (via Yahoo)",
+    "Politico (via Yahoo)",
+    "The Hill (via AOL)",
+    "Jerusalem Post",
+    "MS NOW",
+    "UPI",
+    "Libertarian Institute",
+    "The Intercept",
+    "Trump Media annual report",
+    "Trump Media third-quarter results",
+    "CBS News (July launch)",
+    "Yahoo Finance (customers)",
+    "X enterprise documentation",
+    "CBS News/AP (2013)",
+    "Fox Business (2013)",
+    "TheWrap",
+    "AP (via Yahoo, 2013)",
+    "Mother Jones (2013)",
+    "WJLA (2016)",
+    "CBS New York (2016)",
+    "WBUR (2016)",
+    "House Judiciary Democrats",
+    "Fortune",
+    "The Block",
+    "UPI (via Yahoo, 2025)",
+    "HuffPost (via Yahoo, 2025)",
+    "PBS News"
+  ],
+  "sides": {
+    "left": {
+      "label": "Critics of the paid feed (The Intercept, the Freedom of the Press Foundation, watchdog groups and Democrats such as Raskin, joined by Republicans such as Cassidy and Collins)",
+      "framing": "Official news belongs to everyone at the same moment. A president should not send it first to his own company and profit when others pay to see it sooner.",
+      "factualAccuracy": 72,
+      "reasoningHonesty": 64,
+      "score": 69,
+      "strongestPoint": "The White House's lawyers wrote that the product 'functions to deliver posts to subscribers faster than non-subscribers can access them.' The president is the sole beneficiary of the trust that is the company's largest shareholder.",
+      "weakestPoint": "Their best number for the head start, 17 seconds, comes from a small test that did not examine the paid feed, as their own lawyers partly acknowledged. One of their lawyers praised the court for 'halting' a scheme that is still running. Democrats were more relaxed about donor access when their own leaders were accused."
+    },
+    "right": {
+      "label": "The White House, its lawyers and Trump Media",
+      "framing": "A private company sells an ordinary data product. The posts are free for anyone to read, and a judge has no business telling a president where he may speak.",
+      "factualAccuracy": 50,
+      "reasoningHonesty": 48,
+      "score": 49,
+      "strongestPoint": "The ruling breaks new ground. Presidents have long given news to outlets that charge for it, and it is unsettled how far a court can go in limiting where a president's words are posted.",
+      "weakestPoint": "They call the head start 'entirely negligible' while the company charges up to $100,000 a month for it. Their comparisons to newspapers and other platforms skip the central fact, which is that the president profits. Trump himself once called paid access 'disgraceful.'"
+    }
+  },
+  "facts": [
+    {
+      "claim": "Paying customers get the president's posts before the general public can see them.",
+      "side": "left",
+      "verdict": "supported",
+      "confidence": "high",
+      "evidence": "White House lawyers, quoted in the ruling: 'Truth API functions to deliver posts to subscribers faster than non-subscribers can access them.'",
+      "explanation": "Both sides accept this, so the dispute is over how much faster. The posts remain free to read. Critics say subscribers therefore learned first of Monday's strike on Cuba, which Trump announced on Truth Social. That follows from how the feed works, but we found no measurement of that particular post.",
+      "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+      "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf",
+      "corroboration": [
+        {
+          "source": "Fox News (ruling)",
+          "url": "https://foxnews.com/politics/judge-rules-charging-100k-month-early-access-trumps-truth-social-posts-likely-unconstitutional"
+        },
+        {
+          "source": "AP (via Click2Houston)",
+          "url": "https://www.click2houston.com/business/2026/12/29/judge-says-trump-likely-violates-constitution-with-truth-social-posts-fed-first-to-wall-street/"
+        }
+      ]
+    },
+    {
+      "claim": "The head start is at most 50 milliseconds, which is 'entirely negligible.'",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "White House brief: 'at most, a subscriber to Truth API receives a 50-millisecond advantage.' The judge declined to credit the company's 'self-serving, after-the-fact statements' and doubted that Bloomberg would pay $100,000 a month for a negligible benefit.",
+      "explanation": "The figure comes from Trump Media's interim chief executive and its top lawyer, and has not been independently tested. Evidence-gathering is under way. It could still prove right about the size. 'Negligible' is harder to defend, because the company markets the feed to firms 'most impacted by the cost of a delay in information.' For automated trading, tiny gaps can matter.",
+      "source": "White House defendants' brief (CourtListener)",
+      "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.54.0.pdf",
+      "corroboration": [
+        {
+          "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+          "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf"
+        },
+        {
+          "source": "CBS News (July launch)",
+          "url": "https://www.cbsnews.com/news/truth-api-trump-media/"
+        },
+        {
+          "source": "CNN (via Yahoo News Singapore)",
+          "url": "https://sg.news.yahoo.com/judge-rules-trump-media-100-220845336.html"
+        }
+      ]
+    },
+    {
+      "claim": "An independent study found that subscribers see posts about 17 seconds before everyone else.",
+      "side": "left",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "TruthSignal: 'The latency figures come from 15 posts captured over an 8-hour window.' Plaintiffs' letter: without more evidence from the company, they 'cannot determine the accuracy of the article.'",
+      "explanation": "The judge cited this figure, but the study did not test Truth API. It timed how long posts took to go from Truth Social's timestamp to the firm's own alerts, and about 4 of the 17 seconds were its own delay. It also doesn't know exactly what the timestamp marks. The firm sells Truth Social alerts. The study does suggest that the public feed lags by seconds.",
+      "source": "TruthSignal (delay measurement)",
+      "url": "https://www.truthsignal.io/blog/truth-social-public-feed-latency-measured",
+      "corroboration": [
+        {
+          "source": "Plaintiffs' letter to the judge (CourtListener)",
+          "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.95.0.pdf"
+        },
+        {
+          "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+          "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf"
+        }
+      ]
+    },
+    {
+      "claim": "Trump personally profits from the paid feed.",
+      "side": "left",
+      "verdict": "mostly-supported",
+      "confidence": "high",
+      "evidence": "Ruling: the president is 'sole beneficiary' of a trust holding about 41.4% of Trump Media. Company results: '$1.8 million of subscription growth' from Truth API last quarter. Annual report: 'We have not paid any cash dividends on our common stock to date.'",
+      "explanation": "The feed brings money to a company he partly owns, which can raise the value of his stake. The ruling goes further, saying profits reach him 'via shareholder dividends.' We could not square that with the February annual report, which says none had been paid or were planned. The company's core business also runs at a loss. His interest is real, but we found no sign of cash payments to him.",
+      "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+      "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf",
+      "corroboration": [
+        {
+          "source": "Trump Media third-quarter results (SEC)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1849635/000143774926035886/ex_1007154.htm"
+        },
+        {
+          "source": "Trump Media annual report, February 2026 (SEC)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1849635/000114036126007174/ef20062365_10k.htm"
+        },
+        {
+          "source": "Fox News (ruling)",
+          "url": "https://foxnews.com/politics/judge-rules-charging-100k-month-early-access-trumps-truth-social-posts-likely-unconstitutional"
+        }
+      ]
+    },
+    {
+      "claim": "Truth API is a private company's product, so the Constitution doesn't apply to it.",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "medium",
+      "evidence": "White House brief: 'the Constitution does not regulate private intermediaries' commercial products.' The judge found that Trump Media and the White House act together, and that 'this scheme does not work without Defendants' cooperation and complicity.'",
+      "explanation": "It is true that Trump Media is a private, publicly traded company and was not sued. The judge granted that several of the government's objections 'have some merit' on their own. He still ruled against them because the president founded the company, partly owns it and routinely posts official news there first. He called his holding 'narrow.' A higher court could disagree.",
+      "source": "White House defendants' brief (CourtListener)",
+      "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.54.0.pdf",
+      "corroboration": [
+        {
+          "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+          "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf"
+        },
+        {
+          "source": "Jerusalem Post (ruling)",
+          "url": "https://www.jpost.com/american-politics/article-919753"
+        }
+      ]
+    },
+    {
+      "claim": "Selling traders faster access to information is common in the industry.",
+      "side": "right",
+      "verdict": "mostly-supported",
+      "confidence": "high",
+      "evidence": "X tells business customers they can 'stream 100% of public posts in real-time.' In 2013, Thomson Reuters stopped selling a two-second early look at consumer survey data after New York's attorney general asked it to. It defended the right to sell 'non-governmental data.'",
+      "explanation": "The practice is common, though it has drawn legal trouble before. The comparison has a gap. X is not selling posts by an official who owns a large share of X. And Thomson Reuters rested its defense on the data not being the government's. The president's posts often announce official actions.",
+      "source": "X (enterprise data documentation)",
+      "url": "https://docs.x.com/enterprise-api/introduction",
+      "corroboration": [
+        {
+          "source": "CBS News/AP (Thomson Reuters, 2013)",
+          "url": "https://www.cbsnews.com/news/thomson-reuters-suspends-early-data-access"
+        },
+        {
+          "source": "Fox Business (Thomson Reuters, 2013)",
+          "url": "https://www.foxbusiness.com/markets/report-thomson-reuters-suspends-early-data-release.amp"
+        },
+        {
+          "source": "AP (via Click2Houston)",
+          "url": "https://www.click2houston.com/business/2026/12/29/judge-says-trump-likely-violates-constitution-with-truth-social-posts-fed-first-to-wall-street/"
+        }
+      ]
+    },
+    {
+      "claim": "The ruling lets a judge 'control how the President communicates with the American public.'",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "high",
+      "evidence": "Judge Oetken: any order 'shall not reach the President at all' and will not 'police the content of the President's expression.' His draft would bar aides from posting official announcements on Truth Social while subscribers get them first.",
+      "explanation": "The White House overstates it: no order exists, and Trump could still post himself or use other outlets. But the concern isn't empty. Aides help run the account, so the draft order would affect how his official messages go out. The judge was unsure enough about his powers to ask for more briefing. He also floated giving the two plaintiffs free access instead.",
+      "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+      "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf",
+      "corroboration": [
+        {
+          "source": "AP (via Click2Houston)",
+          "url": "https://www.click2houston.com/business/2026/12/29/judge-says-trump-likely-violates-constitution-with-truth-social-posts-fed-first-to-wall-street/"
+        },
+        {
+          "source": "NBC News (ruling)",
+          "url": "https://www.nbcnews.com/politics/donald-trump/judge-says-president-likely-violates-constitution-truth-social-posts-rcna616987"
+        }
+      ]
+    },
+    {
+      "claim": "The court has halted the scheme.",
+      "side": "left",
+      "verdict": "false",
+      "confidence": "high",
+      "evidence": "Brendan Ballou, Public Integrity Project: 'We commend the Court for halting this corrupt and unprecedented scheme.' The ruling: 'the Court issues no injunction today.'",
+      "explanation": "The service can keep operating. The judge refused to dismiss the case and said the plaintiffs are likely to win, which is a major step but not a final decision. Ballou is one of the plaintiffs' lawyers. Most critics and news outlets described the ruling accurately, including The Intercept, which is a plaintiff.",
+      "source": "AP (via Click2Houston)",
+      "url": "https://www.click2houston.com/business/2026/12/29/judge-says-trump-likely-violates-constitution-with-truth-social-posts-fed-first-to-wall-street/",
+      "corroboration": [
+        {
+          "source": "Opinion and Order, Intercept Media v. Trump (CourtListener)",
+          "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.670362/gov.uscourts.nysd.670362.103.0.pdf"
+        },
+        {
+          "source": "The Intercept (plaintiff)",
+          "url": "https://theintercept.com/2026/12/29/trump-truth-social-lawsuit-intercept/"
+        }
+      ]
+    },
+    {
+      "claim": "The objections come from 'left-wing activists' and an 'activist judge appointed by Obama.'",
+      "side": "right",
+      "verdict": "mixed",
+      "confidence": "high",
+      "evidence": "Republican Sen. Bill Cassidy, July: 'I think that's wrong. It's a form of buying access.' Republican Sen. Susan Collins: 'That does not sound appropriate.'",
+      "explanation": "Obama did appoint Oetken, and The Intercept is a left-leaning outlet that is often critical of Trump. But Republican senators raised similar concerns when the product was announced, before any lawsuit. They were objecting on ethics, not endorsing this legal theory. Who appointed a judge also says nothing about whether the reasoning is right.",
+      "source": "TheWrap (Republican senators)",
+      "url": "https://www.thewrap.com/media-platforms/politics/trump-truth-social-early-access-plan-republican-senators-react/",
+      "corroboration": [
+        {
+          "source": "CBS News/AP (via Yahoo)",
+          "url": "https://www.yahoo.com/news/politics/articles/paid-early-access-trump-posts-230315017.html"
+        },
+        {
+          "source": "CNN (via Yahoo News Singapore)",
+          "url": "https://sg.news.yahoo.com/judge-rules-trump-media-100-220845336.html"
+        }
+      ]
+    }
+  ],
+  "powerLens": {
+    "thesis": "Would each side say the same if a Democratic president's supporters were paying for a closer line to him? Something like it happened in 2013, and again around Hillary Clinton in 2016. The parties held each other's positions.",
+    "precedent": {
+      "case": "President Obama and Organizing for Action (2013)",
+      "what": "A group formed to promote Obama's agenda was reported to offer donors who gave or raised $500,000 quarterly meetings with him. The White House said there was no price tag for access, and the group said no one had been promised any. The watchdog Common Cause told Obama to shut it down.",
+      "mirror": "A Republican lawyer called it legal but 'breathtakingly hypocritical.' The White House's answer then resembles today's: this is an outside organization, not us. There is a big difference. The money went to an advocacy group, not to a company Obama owned. What was at issue was meetings, not official announcements.",
+      "source": "Mother Jones (2013)",
+      "url": "https://www.motherjones.com/mojo/2013/02/common-cause-obama-shut-down-organizing-for-action",
+      "corroboration": [
+        {
+          "source": "AP (via Yahoo, 2013)",
+          "url": "https://www.yahoo.com/news/white-house-no-price-tag-131743570.html"
+        }
+      ]
+    },
+    "flips": [
+      {
+        "who": "Right (Donald Trump)",
+        "then": "August 2016, on Clinton Foundation donors who met with Secretary Clinton: 'I think it's disgraceful. I think it's pay-for-play.'",
+        "now": "December 2026: his White House calls a ruling against paid early access to his own posts 'an outrageous intrusion' and promises to appeal.",
+        "source": "WJLA (Clinton Foundation, 2016)",
+        "url": "https://wjla.com/news/nation-world/clinton-campaign-defends-foundation-as-trump-calls-for-special-prosecutor",
+        "corroboration": [
+          {
+            "source": "CBS New York (Trump, 2016)",
+            "url": "https://www.cbsnews.com/amp/newyork/news/trump-clinton-foundation"
+          },
+          {
+            "source": "AP (via Click2Houston)",
+            "url": "https://www.click2houston.com/business/2026/12/29/judge-says-trump-likely-violates-constitution-with-truth-social-posts-fed-first-to-wall-street/"
+          }
+        ]
+      },
+      {
+        "who": "Left (Democratic leaders, then and now)",
+        "then": "August 2016: Clinton's campaign answered a report on donors' access to her by attacking its 'utterly flawed data.' One ally, Ed Rendell, broke ranks. Asked if it looked good, he said: 'No. Absolutely not.'",
+        "now": "July 2026: Rep. Jamie Raskin attacks Trump Media for 'selling early access' to the president's posts and calls it an 'insider-information scheme.' The cases differ, since the foundation was a charity and no trade of money for favors was shown.",
+        "source": "WJLA (Clinton Foundation, 2016)",
+        "url": "https://wjla.com/news/nation-world/clinton-campaign-defends-foundation-as-trump-calls-for-special-prosecutor",
+        "corroboration": [
+          {
+            "source": "House Judiciary Democrats (Raskin)",
+            "url": "https://democrats-judiciary.house.gov/media-center/press-releases/ranking-member-raskin-launches-investigation-into-trump-scheme-to-sell-insider-access-to-his-own-truth-social-posts"
+          }
+        ]
+      }
+    ],
+    "longRun": "Each party sees a sale when the other side's leader is involved and a misunderstanding when its own is. Watchdogs such as Common Cause objected under both. If this ruling survives, it will also bind the next Democratic president who posts official news on a platform he or she profits from.",
+    "appliedToScore": "Neither side gets extra credit for principle. The needle rests on the head start, the ownership stake, the court record and the claims each side made about them."
+  },
+  "pattern": {
+    "thesis": "This is one of several ventures in which people with money at stake can pay something connected to the president. None of those below has been ruled a crime. Seen together, they explain why critics doubt that this one is only a data product.",
+    "campaigns": [
+      {
+        "where": "Trump meme coin, 2025-2026",
+        "what": "In May 2025 the president hosted a dinner for some of the biggest holders of a crypto coin that carries his name. Another was set for November 2026. Several analyses put the fees earned by the family and its partners at more than $300 million.",
+        "authorization": "No court ruling against it that we found",
+        "source": "PBS News",
+        "url": "https://www.pbs.org/newshour/show/trump-familys-cryptocurrency-ties-raise-concerns-as-administration-loosens-regulations",
+        "corroboration": [
+          {
+            "source": "Fox Business (2026 dinner)",
+            "url": "https://foxbusiness.com/politics/top-trump-crypto-meme-coin-holders-awarded-exclusive-dinner-event"
+          }
+        ]
+      },
+      {
+        "where": "World Liberty Financial, 2025-2026",
+        "what": "An investor tied to Abu Dhabi's royal family agreed to put $500 million into the Trump family's crypto company four days before the inauguration, for a 49% stake. The White House says there are 'no conflicts of interest.' The company denies any link to U.S. policy.",
+        "authorization": "Reported in 2026, not disclosed at the time",
+        "source": "Fortune",
+        "url": "https://fortune.com/2026/02/02/world-liberty-financial-spy-sheikh-500-million-trump-family-conflicts-of-interest/",
+        "corroboration": [
+          {
+            "source": "The Block",
+            "url": "https://www.theblock.co/news/deals/2026-02-01-uae-sheikh-secretly-acquired-49-of-trumps-world-liberty-financial-days-before-inauguration-wsj-387931"
+          }
+        ]
+      },
+      {
+        "where": "Qatar's jet, May 2025",
+        "what": "The government accepted a $400 million Boeing 747 from Qatar for use as Air Force One, with plans to pass it to Trump's library later. The Pentagon said the gift followed federal rules. Republican Sen. Rand Paul said it 'just doesn't seem right.'",
+        "authorization": "Accepted by the Pentagon",
+        "source": "UPI (via Yahoo, 2025)",
+        "url": "https://www.yahoo.com/news/u-government-accepts-qatars-gift-232322704.html",
+        "corroboration": [
+          {
+            "source": "HuffPost (via Yahoo, 2025)",
+            "url": "https://www.yahoo.com/news/doesnt-seem-gop-sen-rand-235741462.html"
+          }
+        ]
+      }
+    ],
+    "takeaway": "The recurring question is who can say no when a president's private interests and public role overlap. The 'one-off' tell: defending this product as ordinary business without mentioning who owns it, or treating the other deals as proof about this one."
+  },
+  "notAdjudicable": [
+    "Whether a president should have to give up businesses that gain from his official acts, even if no law requires it.",
+    "Whether a tiny head start for those who can pay is unfair in itself, or just how modern markets work.",
+    "How far courts should go in setting terms for how a president speaks to the public.",
+    "Whether official news should always be posted somewhere no one can profit from it."
+  ],
+  "biasWatch": "The bias to watch is letting one number carry the argument. If you dislike Trump, '17 seconds' feels like proof. If you support him, '50 milliseconds' feels like the end of the matter. The first comes from a small test that never touched the paid feed. The second comes from the company selling it. The tell is quoting your side's number without saying where it came from. Neither number settles the main question either, because the judge said even a tiny delay would count. A second tell is the judge's label: 'Obama appointee' and 'federal judge' describe the same person, and which one you reach for shows what you already think. Try the swap. If a president you dislike owned the company, would you call the delay trivial?"
+}
