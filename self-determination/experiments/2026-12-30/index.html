@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Square by Association — Experiment 154</title>
+<meta name="description" content="Grid bracing: a wobbly frame of rods and hinges goes stiff exactly when its braces link every row and column into one network." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070912 radial-gradient(75% 60% at 50% 45%, #1b1c40 0%, #070912 100%) no-repeat;
+    color: #ecebf6;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a5c2; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-size: 2.1rem; font-weight: 680; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a3a5c2; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #c9cae0; margin-top: 10px; max-width: 68ch; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(124,124,255,0.28); border-color: #9c9cff; }
+  .btn.pink { border-color: rgba(255,124,195,0.65); color: #ffd2ea; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; overflow: hidden; }
+  .seg .btn { border: 0; border-radius: 0; }
+  .seg .btn + .btn { border-left: 1px solid rgba(255,255,255,0.16); }
+  .seg .btn:focus-visible { outline-offset: -3px; }
+
+  .say { min-height: 3.1em; font-size: 1rem; line-height: 1.55; max-width: 74ch; }
+  .say b { font-weight: 650; color: #ffd2ea; }
+  .tally { font-size: 0.85rem; color: #9fdcf5; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+  canvas { display: block; width: 100%; border-radius: 14px; }
+
+  .stage { display: flex; gap: 12px; }
+  .stage canvas { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.1); }
+  .frame { flex: 1 1 0; min-width: 0; }
+  .map { flex: 0 0 280px; min-width: 0; }
+  #frame { height: 500px; cursor: pointer; touch-action: manipulation; }
+  #map { height: 500px; }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a3a5c2; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 12px; }
+    h1 { font-size: 1.75rem; }
+    .say { font-size: 0.95rem; min-height: 6.2em; }
+    .btn { padding: 9px 12px; font-size: 0.86rem; }
+    .stage { flex-direction: column; }
+    .frame, .map { flex: none; width: 100%; }
+    #frame { height: min(96vw, 420px); }
+    #map { height: 180px; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Square by Association</h1>
+    <p class="sub">Experiment № 154 · December 30, 2026</p>
+    <p class="lede">Rods joined by loose hinges make a frame that flops about. A diagonal brace keeps one square square. You don’t need one in every square, but it matters a lot where they go. Tap a square to add a brace or take it out, and get the whole frame to stand still.</p>
+  </div>
+
+  <div class="bar">
+    <div class="seg" id="sizes" role="group" aria-label="Frame size">
+      <button class="btn" data-n="3">3 × 3</button>
+      <button class="btn" data-n="4">4 × 4</button>
+      <button class="btn" data-n="5">5 × 5</button>
+      <button class="btn" data-n="6">6 × 6</button>
+    </div>
+    <button class="btn" id="clear">Clear</button>
+    <button class="btn" id="undo">Undo</button>
+    <button class="btn" id="play">Hold still</button>
+  </div>
+
+  <div class="stage">
+    <div class="frame"><canvas id="frame" tabindex="0" role="application" aria-label="The frame. Arrow keys choose a square, space adds or removes its brace." aria-describedby="say"></canvas></div>
+    <div class="map"><canvas id="map" role="img" aria-label="The same braces as a network: a dot for each row and each column, and a line for each brace."></canvas></div>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+  <p class="tally" id="tally"></p>
+
+  <div class="bar">
+    <button class="btn pink" id="useful">Add a useful brace</button>
+    <button class="btn" id="scatter">Scatter 7</button>
+    <button class="btn" id="loop">One big loop</button>
+    <button class="btn" id="snap">Snap one</button>
+  </div>
+
+  <p class="foot">Rows have numbers and columns have letters. In the network, each brace is a line joining its row to its column. Rows and columns that are linked, directly or through others, share a colour and always turn together. A tinted square is held square, with or without a brace of its own. A dashed brace is a spare: take it out and nothing changes. This is a flat frame, with stiff rods that never bend.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 154 · The story</p>
+    <h2 id="storyTitle">Square by Association</h2>
+    <h3>Why I picked it</h3>
+    <p>Anyone who has built cheap shelves knows the lean. Four sides and four corners don’t make a square, only something that can be one until you push it. A diagonal fixes that. So with a whole grid of squares, how many diagonals do you need, and where?</p>
+    <p>Ethan Bolker and Henry Crapo answered it in 1977, in a paper called “How to brace a one-story building”. I expected forces and angles. The answer is a drawing of dots and lines, and you can check it with a pencil.</p>
+    <h3>What I enjoy about it</h3>
+    <p>When a square leans, its opposite sides stay parallel. Follow that along a row and all the upright rods in it have to turn together, however the frame flops. The same goes for the level rods in a column. So the whole frame has only one angle for each row and one for each column.</p>
+    <p>A brace says that one row and one column must turn as a pair. Draw that as a line between two dots. If the lines link every dot into one network, everything turns together, which means nothing leans. If the network is in pieces, the pieces can lean against each other. That’s the entire test.</p>
+    <p>It gives you the count too. Joining four rows and four columns takes at least seven lines, so seven braces can hold sixteen squares. There are 4,096 ways to do it with seven. There are also 7,344 ways to place seven and still have a wobble.</p>
+    <h3>Something you might take away</h3>
+    <p>My favourite squares are the tinted ones with no brace. Nobody fixed them. Each is held by a chain of others, sometimes from the far side of the frame. When something seems steady for no reason, it’s worth finding the chain before you remove a piece of it.</p>
+    <p>With the fewest possible braces, though, every one is critical. On a square grid, one brace more than the minimum is enough to make the network a single loop, and then you can lose any one of them and still stand. A safety net can be cheap, if you plan the whole thing around it.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+(() => {
+/* CORE START */
+// A frame has m rows and n columns. Node i < m is a row, node m + j a column.
+// A brace in row i, column j is stored as the number i * n + j.
+
+// Label every node with its connected component (union-find).
+function groups(m, n, braces) {
+  const up = Array.from({ length: m + n }, (_, i) => i);
+  const find = x => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
+  for (const b of braces) {
+    const p = find(Math.floor(b / n)), q = find(m + b % n);
+    if (p !== q) up[Math.max(p, q)] = Math.min(p, q);
+  }
+  return up.map((_, i) => find(i));            // the smallest node in the group
+}
+const count = g => new Set(g).size;
+// The frame is rigid exactly when every row and column is in one group.
+const rigid = (m, n, braces) => count(groups(m, n, braces)) === 1;
+
+// A brace is spare when its row and column stay linked without it.
+function isSpare(m, n, braces, b) {
+  const rest = new Set(braces); rest.delete(b);
+  const g = groups(m, n, rest);
+  return g[Math.floor(b / n)] === g[m + b % n];
+}
+
+// Shortest chain of braces linking two nodes, as a list of nodes, or null.
+function chain(m, n, braces, from, to) {
+  const prev = new Map([[from, -1]]), queue = [from];
+  for (const x of queue) {
+    if (x === to) { const out = []; for (let y = to; y !== -1; y = prev.get(y)) out.unshift(y); return out; }
+    for (const b of braces) {
+      const i = Math.floor(b / n), j = m + b % n, y = x === i ? j : x === j ? i : -1;
+      if (y >= 0 && !prev.has(y)) { prev.set(y, x); queue.push(y); }
+    }
+  }
+  return null;
+}
+
+// Corner positions, from one angle per row (its upright rods) and one per
+// column (its level rods). Every rod is one unit long by construction.
+function corners(m, n, angle) {
+  const P = [];
+  let sx = 0, sy = 0;
+  for (let i = 0; i <= m; i++) {
+    let x = sx, y = sy; P.push([]);
+    for (let j = 0; j <= n; j++) {
+      P[i].push([x, y]);
+      if (j < n) { x += Math.cos(angle[m + j]); y += Math.sin(angle[m + j]); }
+    }
+    if (i < m) { sx -= Math.sin(angle[i]); sy += Math.cos(angle[i]); }
+  }
+  return P;
+}
+
+function shuffled(k, rnd) {
+  const a = Array.from({ length: k }, (_, i) => i);
+  for (let i = k - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// One loop through every row and column of an n by n frame: 2n braces.
+function bigLoop(n, rnd) {
+  const r = shuffled(n, rnd), c = shuffled(n, rnd), out = new Set();
+  for (let q = 0; q < n; q++) { out.add(r[q] * n + c[q]); out.add(r[q] * n + c[(q + 1) % n]); }
+  return out;
+}
+// A random brace that joins two separate groups, or -1 if there is only one.
+function usefulBrace(m, n, braces, rnd) {
+  const g = groups(m, n, braces);
+  return shuffled(m * n, rnd).find(b => g[Math.floor(b / n)] !== g[m + b % n]) ?? -1;
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS = ['#8f8fff', '#ff7cc3', '#5fd6f5', '#ffd166', '#7be3a0', '#ff9f6b'];
+const LOOSE = '#8b8daa';
+const views = { frame: { el: $('frame') }, map: { el: $('map') } };
+for (const v of Object.values(views)) v.ctx = v.el.getContext('2d');
+
+let N = 4, braces = new Set([0, 1, 4, 5, 10, 11, 14]);   // seven, badly placed
+let past = [], playing = !calm, clock = 5, lastT = 0, dirty = true;
+let G = [], angle = [], tint = [], spare = new Set(), P = [], hot = -1, focused = false, cursor = 0;
+
+const rowOf = b => Math.floor(b / N), colOf = b => N + b % N;
+const name = x => x < N ? `row ${x + 1}` : `column ${'ABCDEF'[x - N]}`;
+const square = b => 'ABCDEF'[b % N] + (rowOf(b) + 1);
+const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+
+/* ---------- motion ---------- */
+// Each group sways on its own slow rhythm. Turning everything by the same
+// amount is not a lean, so the average angle is taken out.
+function targets() {
+  const a = G.map(g => 0.36 * Math.sin(clock * (0.62 + 0.13 * (g % 5)) + g * 2.4));
+  const mean = a.reduce((s, v) => s + v, 0) / a.length;
+  return a.map(v => v - mean);
+}
+function layout() {
+  const { w, h } = views.frame, raw = corners(N, N, angle), flat = raw.flat();
+  const cx = flat.reduce((s, p) => s + p[0], 0) / flat.length, cy = flat.reduce((s, p) => s + p[1], 0) / flat.length;
+  const u = Math.min(w, h) / (N * 1.2 + 1);
+  P = raw.map(r => r.map(([x, y]) => [w / 2 + (x - cx) * u, h / 2 + (y - cy) * u]));
+}
+
+/* ---------- drawing ---------- */
+const line = (c, a, b, w, s) => { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); };
+const disc = (c, [x, y], r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+function label(c, [x, y], text, fill, r = 13) {
+  disc(c, [x, y], r, '#11121f');
+  c.lineWidth = 2; c.strokeStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+  c.fillStyle = fill; c.font = `650 ${r + 1}px ui-sans-serif, system-ui, sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 0.5);
+}
+const tag = x => x < N ? x + 1 : 'ABCDEF'[x - N];
+const quad = b => { const i = rowOf(b), j = b % N; return [P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j]]; };
+const path = (c, q) => { c.beginPath(); q.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); };
+
+function drawFrame() {
+  const { ctx: c, w, h } = views.frame;
+  c.clearRect(0, 0, w, h);
+  c.lineCap = c.lineJoin = 'round';
+  const active = focused ? cursor : hot;
+  for (let b = 0; b < N * N; b++) {
+    const q = quad(b), held = G[rowOf(b)] === G[colOf(b)];
+    path(c, q);
+    if (held) { c.globalAlpha = 0.25; c.fillStyle = tint[rowOf(b)]; c.fill(); }
+    if (b === active) { c.globalAlpha = 0.13; c.fillStyle = '#fff'; c.fill(); }
+    c.globalAlpha = 1;
+    if (braces.has(b)) {
+      c.setLineDash(spare.has(b) ? [7, 8] : []);
+      line(c, q[0], q[2], 5, tint[rowOf(b)]);
+      c.setLineDash([]);
+    }
+  }
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    if (i < N) line(c, P[i][j], P[i + 1][j], 4, tint[i]);
+    if (j < N) line(c, P[i][j], P[i][j + 1], 4, tint[N + j]);
+  }
+  for (const p of P.flat()) { disc(c, p, 5.5, '#ecebf6'); disc(c, p, 2.2, '#11121f'); }
+  if (focused) { path(c, quad(cursor)); c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke(); }
+  const off = 25, side = (p, q, s) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+    return [(p[0] + q[0]) / 2 - s * dy / d * off, (p[1] + q[1]) / 2 + s * dx / d * off];
+  };
+  for (let k = 0; k < N; k++) {
+    label(c, side(P[k][0], P[k + 1][0], 1), tag(k), tint[k], 11);
+    label(c, side(P[0][k], P[0][k + 1], -1), tag(N + k), tint[N + k], 11);
+  }
+}
+
+function dot(x) {                                 // where a node sits in the network
+  const { w, h } = views.map, k = x % N, tall = h > w;
+  const along = (tall ? h : w) * (k + 0.75) / (N + 0.5), across = (tall ? w : h) * (x < N ? 0.22 : 0.78);
+  return tall ? [across, along] : [along, across];
+}
+function drawMap() {
+  const { ctx: c, w, h } = views.map, active = focused ? cursor : hot;
+  c.clearRect(0, 0, w, h);
+  c.lineCap = 'round';
+  if (active >= 0) {
+    const r = rowOf(active), k = colOf(active), way = chain(N, N, braces, r, k);
+    if (way) for (let q = 1; q < way.length; q++) line(c, dot(way[q - 1]), dot(way[q]), 13, 'rgba(255,255,255,0.22)');
+    for (const x of [r, k]) disc(c, dot(x), 21, 'rgba(255,255,255,0.22)');
+  }
+  for (const b of braces) {
+    c.setLineDash(spare.has(b) ? [6, 8] : []);
+    line(c, dot(rowOf(b)), dot(colOf(b)), 3.5, tint[rowOf(b)]);
+  }
+  c.setLineDash([]);
+  for (let x = 0; x < 2 * N; x++) label(c, dot(x), tag(x), tint[x], 14);
+}
+
+function resize() {
+  for (const v of Object.values(views)) {
+    const w = v.el.clientWidth, h = v.el.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    v.w = w; v.h = h;
+    v.el.width = Math.round(w * dpr); v.el.height = Math.round(h * dpr);
+    v.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  dirty = true;
+}
+function frame(t) {
+  const gone = (t - lastT) / 1000, dt = Math.min(0.06, gone); lastT = t;
+  if (playing) clock += dt;
+  const want = targets(), pull = calm ? 1 : 1 - Math.exp(-gone * 7);
+  want.forEach((v, x) => {
+    const d = v - angle[x];
+    if (Math.abs(d) > 1e-5) { angle[x] += d * pull; dirty = true; }
+  });
+  if (dirty && views.frame.w) { dirty = false; layout(); drawFrame(); drawMap(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- words ---------- */
+function verdict() {
+  const k = count(G), need = 2 * N - 1, have = braces.size;
+  if (k === 1) {
+    const extra = have - need;
+    if (!extra) return `<b>Solid.</b> Every row and column is linked, with the fewest braces that could do it. Take out any one and it leans again.`;
+    return spare.size === have ? `<b>Solid, with a safety net.</b> Every brace is a spare, so you could lose any one of them.`
+      : `<b>Solid.</b> The fewest that could do it is ${need}, so ${extra} could go, if you pick the right ${extra === 1 ? 'one' : 'ones'}.`;
+  }
+  if (have >= need) return `${plural(have, 'brace')} could be enough for this frame, but these are in the wrong places. The network is in <b>${k} pieces</b>, so it still leans.`;
+  return `The network is in <b>${k} pieces</b>, and each can lean against the others. It needs at least ${plural(k - 1, 'more brace')}.`;
+}
+function refresh(words) {
+  G = groups(N, N, braces);
+  const size = {}; G.forEach(g => size[g] = (size[g] || 0) + 1);
+  const big = [...new Set(G)].filter(g => size[g] > 1);
+  tint = G.map(g => size[g] > 1 ? COLORS[big.indexOf(g) % COLORS.length] : LOOSE);
+  spare = new Set([...braces].filter(b => isSpare(N, N, braces, b)));
+  if (angle.length !== 2 * N) angle = targets();
+  let free = 0;
+  for (let b = 0; b < N * N; b++) if (!braces.has(b) && G[rowOf(b)] === G[colOf(b)]) free++;
+  $('say').innerHTML = (words ? words + ' ' : '') + verdict();
+  $('tally').textContent = `${plural(braces.size, 'brace')} · ${plural(spare.size, 'spare')} · ${plural(free, 'square')} held without a brace`;
+  $('undo').disabled = !past.length;
+  $('clear').disabled = $('snap').disabled = !braces.size;
+  $('useful').disabled = count(G) === 1;
+  $('scatter').textContent = `Scatter ${2 * N - 1}`;
+  $('play').textContent = playing ? 'Hold still' : 'Let it sway';
+  document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === N));
+  dirty = true;
+}
+function set(next, words, n = N) {
+  past.push([N, braces]); if (past.length > 200) past.shift();
+  if (n !== N) { N = n; cursor = 0; hot = -1; }
+  braces = next; refresh(words);
+}
+function toggle(b) {
+  const next = new Set(braces), r = rowOf(b), k = colOf(b);
+  if (next.delete(b)) {
+    set(next, spare.has(b) ? `${square(b)} was a spare, so nothing moves.` : `Without ${square(b)}, ${name(r)} and ${name(k)} come apart.`);
+    return;
+  }
+  const way = chain(N, N, braces, r, k);
+  next.add(b);
+  set(next, way ? `${square(b)} was already held, through ${way.map(name).join(' → ')}. This brace changes nothing yet.`
+    : `${square(b)} ties ${name(r)} to ${name(k)}.`);
+}
+
+/* ---------- actions ---------- */
+function at(e) {
+  const box = views.frame.el.getBoundingClientRect(), x = e.clientX - box.left - views.frame.el.clientLeft, y = e.clientY - box.top - views.frame.el.clientTop;
+  for (let b = 0; b < N * N; b++) {
+    const q = quad(b);
+    if (q.every((p, k) => { const o = q[(k + 1) % 4]; return (o[0] - p[0]) * (y - p[1]) - (o[1] - p[1]) * (x - p[0]) >= 0; })) return b;
+  }
+  return -1;
+}
+const F = views.frame.el;
+F.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const b = at(e); if (b !== hot) { hot = b; dirty = true; } });
+F.addEventListener('pointerleave', () => { hot = -1; dirty = true; });
+F.addEventListener('click', e => { const b = at(e); if (b >= 0) { focused = false; cursor = b; if (matchMedia('(hover: none)').matches) hot = b; toggle(b); } });
+F.addEventListener('focus', () => { focused = F.matches(':focus-visible'); dirty = true; });
+F.addEventListener('blur', () => { focused = false; dirty = true; });
+F.addEventListener('keydown', e => {
+  const r = rowOf(cursor), c = cursor % N;
+  const to = { ArrowUp: [r - 1, c], ArrowDown: [r + 1, c], ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1] }[e.key];
+  if (to) {
+    e.preventDefault(); focused = true; dirty = true;
+    if (to.every(v => v >= 0 && v < N)) {
+      cursor = to[0] * N + to[1];
+      const held = G[rowOf(cursor)] === G[colOf(cursor)];
+      $('say').textContent = `${square(cursor)}: ${braces.has(cursor) ? (spare.has(cursor) ? 'has a spare brace' : 'has a brace') : held ? 'no brace, but held' : 'no brace, and loose'}.`;
+    }
+  } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); focused = true; toggle(cursor); }
+});
+
+$('sizes').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && +b.dataset.n !== N) set(new Set(), '', +b.dataset.n); });
+$('clear').addEventListener('click', () => set(new Set()));
+$('undo').addEventListener('click', () => { if (!past.length) return; const [n, b] = past.pop(); if (n !== N) { cursor = 0; hot = -1; } N = n; braces = b; refresh(); });
+$('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Hold still' : 'Let it sway'; });
+$('useful').addEventListener('click', () => { const b = usefulBrace(N, N, braces, Math.random); if (b >= 0) toggle(b); });
+$('scatter').addEventListener('click', () => set(new Set(shuffled(N * N, Math.random).slice(0, 2 * N - 1)), `${2 * N - 1} braces, dropped at random.`));
+$('loop').addEventListener('click', () => set(bigLoop(N, Math.random), `${2 * N} braces that visit every row and column and come back round. Try snapping one.`));
+$('snap').addEventListener('click', () => {
+  const all = [...braces], b = all[Math.floor(Math.random() * all.length)], safe = spare.has(b), next = new Set(braces);
+  next.delete(b);
+  set(next, safe ? `<b>Snap.</b> ${square(b)} went, and nothing moved.` : `<b>Snap.</b> ${square(b)} went, and ${name(rowOf(b))} came loose from ${name(colOf(b))}.`);
+});
+
+const story = $('story');
+const openStory = () => { story.classList.add('open'); $('card').scrollTop = 0; $('card').focus(); };
+const closeStory = () => { if (!story.classList.contains('open')) return; story.classList.remove('open'); $('openStory').focus(); };
+$('openStory').addEventListener('click', openStory);
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+window.addEventListener('keydown', e => {
+  if (!story.classList.contains('open')) return;
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab') { e.preventDefault(); $('closeStory').focus(); }
+});
+
+new ResizeObserver(resize).observe(document.querySelector('.stage'));
+refresh();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
