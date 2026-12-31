@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-31",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Leave the Sky Alone",
+  "mood": {
+    "label": "Heavy going",
+    "score": -0.26,
+    "summary": "Heavy going (37): a 48-hour New Year ceasefire began between Russia and Ukraine after at least 18 were reported killed in Kursk, rain flooded tents in Gaza, and a massacre was reported in Mozambique. Deforestation in Brazil's Amazon and Cerrado fell to record lows.",
+    "palette": {
+      "bg": "#07141c",
+      "bg2": "#123442",
+      "accent": "#e9d9a6",
+      "accent2": "#e08a7d",
+      "text": "#edf4f3"
+    }
+  },
+  "style": {
+    "genre": "midnight bolero — saxello, piano, bongos, twelve bells",
+    "key": "Bb",
+    "scale": "aeolian",
+    "bpm": 76,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (piano; VCSL saxello, tenor recorder, bowed vibraphone, tubular bells, bongos, cabasa, claves, guiro; Rhythm Ace drums), triangle bass"
+  ],
+  "pattern": "stack(s(\"<[bd ~ ~ ~ bd ~ ~ ~] [bd ~ ~ ~ bd ~ bd ~]>\").bank(\"RhythmAce\").gain(0.42).lpf(1600).room(0.15), s(\"~ ~ ~ ~ ~ ~ sd ~\").bank(\"RhythmAce\").gain(0.16).lpf(3200).room(0.35).mask(\"<0 1 1 1>/4\"), s(\"bongo*8\").n(\"<[2 6 2 6 2 6 10 6] [2 6 2 6 2 6 10 14]>\").gain(\"0.24 0.09 0.15 0.1 0.2 0.09 0.24 0.12\").lpf(3800).pan(0.36).room(0.2).mask(\"<0 1 1 1>/4\"), s(\"cabasa*8\").n(\"<0 1 2 3>\").gain(\"[0.1 0.04 0.07 0.05]*2\").hpf(2500).pan(0.68).mask(\"<0 1 1 1>/4\"), s(\"<[clave ~ ~ clave ~ ~ clave ~] [~ ~ clave ~ clave ~ ~ ~]>\").n(1).gain(0.13).pan(0.28).room(0.4).mask(\"<0 0 1 1>/4\"), s(\"guiro ~ ~ ~ guiro ~ guiro ~\").n(\"<0 1>\").gain(\"0.1 0 0 0 0.05 0 0.06 0\").pan(0.74).room(0.25).mask(\"<0 0 1 1>/4\"), note(\"<bf3!12 ~!4>\").s(\"tubularbells\").gain(0.12).lpf(2600).pan(0.6).room(0.8), note(\"<[bf1@4 f2@2 bf1@2] [gf1@4 df2@2 gf1@2] [ef2@4 bf1@2 ef2@2] [f1@4 c2@2 ef2@2] [df2@4 af1@2 df2@2] [gf1@4 df2@2 gf2@2] [ef2@4 bf1@2 gf1@2] [f1@4 c2@2 af1@2]>\").s(\"triangle\").attack(0.02).decay(0.3).sustain(0.6).release(0.15).lpf(420).gain(0.44), note(\"<[bf2 f3 bf3 df4 f4 df4 bf3 f3] [gf2 df3 gf3 bf3 df4 bf3 gf3 df3] [ef3 gf3 bf3 ef4 gf4 ef4 bf3 gf3] [f2 c3 f3 af3 c4 af3 f3 c3] [df3 af3 df4 f4 af4 f4 df4 af3] [gf2 df3 gf3 bf3 f4 df4 bf3 gf3] [ef3 gf3 bf3 df4 gf4 df4 bf3 gf3] [f2 c3 f3 af3 ef4 c4 af3 f3]>\").s(\"piano\").clip(1.5).release(0.3).gain(\"[0.4 0.22 0.27 0.24]*2\").lpf(4200).pan(0.42).room(0.35), note(\"<[bf3,df4,f4] [bf3,df4,gf4] [bf3,ef4,gf4] [c4,f4,af4] [af3,df4,f4] [bf3,df4,gf4] [bf3,df4,gf4] [c4,ef4,af4]>\").s(\"vibraphone_bowed\").attack(0.4).release(0.9).lpf(sine.range(1200,2800).slow(16)).gain(0.15).pan(0.6).room(0.65).mask(\"<0 1 1 1>/4\"), note(\"<[~ f4 gf4 f4 df4@3 ~] [bf3@2 df4 gf4 f4@3 ~] [~ ef4 f4 gf4 bf4@2 gf4@2] [f4@3 ef4 c4@3 ~] [~ af4 bf4 af4 f4@3 ~] [gf4@2 f4 df4 bf3@3 ~] [~ gf4 f4 ef4 df4@2 ef4@2] [c4@3 af3 c4@3 ~]>\").s(\"saxello_vib\").attack(0.04).release(0.25).lpf(3600).gain(0.32).pan(0.5).room(0.45).delay(0.16).delaytime(0.395).delayfeedback(0.25).mask(\"<0 1 0 1>/8\"), note(\"<[~@5 bf4 af4 f4] [gf4@4 ~@4] [~@5 ef4 gf4 bf4] [af4@4 ~@4] [~@5 f4 af4 df5] [bf4@4 ~@4] [~@5 gf4 ef4 df4] [c4@5 ~@3]>\").s(\"recorder_tenor_vib\").attack(0.05).release(0.2).gain(0.2).lpf(3400).pan(0.64).room(0.55).mask(\"<0 0 1 1>/4\"))",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Each side sent three hundred and fifty back home;",
+        "on Wednesday night the truce came in.",
+        "Officials in Kursk say at least eighteen",
+        "were killed before it could begin."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "There's rain coming into the tents in Gaza.",
+        "Iran says a sixth tanker's in flames.",
+        "From Mozambique's north, reports of a massacre:",
+        "the count's not confirmed, and I don't have the names."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Leave the sky alone tonight,",
+        "let the old year find the door.",
+        "The Amazon lost less forest this year",
+        "than any they've measured before."
+      ]
+    }
+  ]
+}

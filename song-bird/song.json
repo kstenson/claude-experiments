@@ -1,57 +1,57 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "Keep Them Warm",
+  "title": "Leave the Sky Alone",
   "mood": {
     "label": "Heavy going",
     "score": -0.26,
-    "summary": "Heavy going (37): missiles hit Kyiv hours before a New Year ceasefire, floods affected 250,000 in Paraguay, and two South Sudan clinics halted work after staff were held at gunpoint. One warmer note: low-cost incubators have treated over 5,000 premature babies.",
+    "summary": "Heavy going (37): a 48-hour New Year ceasefire began between Russia and Ukraine after at least 18 were reported killed in Kursk, rain flooded tents in Gaza, and a massacre was reported in Mozambique. Deforestation in Brazil's Amazon and Cerrado fell to record lows.",
     "palette": {
-      "bg": "#130d1a",
-      "bg2": "#33213f",
-      "accent": "#f2b04e",
-      "accent2": "#b58fd6",
-      "text": "#f6eff4"
+      "bg": "#07141c",
+      "bg2": "#123442",
+      "accent": "#e9d9a6",
+      "accent2": "#e08a7d",
+      "text": "#edf4f3"
     }
   },
   "style": {
-    "genre": "trip-hop lullaby — FM piano, dan tranh, SP-12",
-    "key": "Eb",
-    "scale": "phrygian",
-    "bpm": 80,
-    "swing": 0.1
+    "genre": "midnight bolero — saxello, piano, bongos, twelve bells",
+    "key": "Bb",
+    "scale": "aeolian",
+    "bpm": 76,
+    "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL FM piano, dan tranh, soft harmonica, slit drum, triangles; E-mu SP-12 drums), square bass, sine sub-bass"
+    "Strudel default library (piano; VCSL saxello, tenor recorder, bowed vibraphone, tubular bells, bongos, cabasa, claves, guiro; Rhythm Ace drums), triangle bass"
   ],
-  "pattern": "stack(s(\"<[bd ~ ~ ~ ~ ~ ~ bd ~ ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~ bd]>\").bank(\"EmuSP12\").gain(0.5).lpf(2200).room(0.12), s(\"~ sd ~ <sd sd sd [sd@3 sd]>\").bank(\"EmuSP12\").gain(0.28).lpf(3600).room(0.3).mask(\"<0 1 1 1>/4\"), s(\"[hh@3 hh@2]*8\").bank(\"EmuSP12\").gain(\"[0.13 0.06 0.1 0.07]*2\").hpf(3500).pan(0.62).mask(\"<0 1 1 1>/4\"), s(\"[slitdrum slitdrum] ~ [slitdrum slitdrum] ~\").n(\"<[0 2] [0 3]>\").gain(0.2).lpf(2400).pan(0.34).room(0.3).mask(\"<1 1 0 1>/4\"), s(\"<~ ~ ~ [~ ~ ~ triangles]>\").n(9).gain(0.09).pan(0.75).room(0.6), note(\"<[ef2@3 ~ ~ bf1 ef2 ~] [e2@3 ~ ~ b1 e2 ~] [ef2@3 ~ ~ gf2 ef2 df2] [df2@3 ~ ~ af1 df2 ~] [b1@3 ~ ~ gf1 b1 ~] [af1@3 ~ ~ ef2 af1 ~] [e2@3 ~ ~ b1 e2 e2] [ef2@3 ~ ~ bf1 ~ ef1]>\").s(\"square\").attack(0.015).decay(0.35).sustain(0.5).release(0.12).lpf(sine.range(240,420).slow(16)).gain(0.27), note(\"<ef1 e1 ef1 df1 b1 af1 e1 ef1>\").s(\"sine\").attack(0.05).release(0.4).gain(0.16).mask(\"<0 1 1 1>/4\"), note(\"<[ef3 bf3 gf4 bf3 ef4 bf3 gf3 bf3] [e3 b3 af4 b3 e4 b3 af3 b3] [ef3 bf3 gf4 bf3 bf4 gf4 ef4 bf3] [df3 af3 e4 af3 df4 af3 e3 af3] [ef3 b3 gf4 b3 ef4 b3 gf3 b3] [ef3 af3 b3 ef4 af4 ef4 b3 af3] [e3 b3 af4 b3 e4 b3 af3 e3] [ef3 bf3 gf4 bf3 ef4@4]>\").s(\"fmpiano\").clip(1.4).release(0.3).gain(\"[0.34 0.2 0.27 0.2]*2\").pan(0.42).room(0.35).delay(0.12).delaytime(0.375).delayfeedback(0.25), note(\"<[gf3,bf3,ef4] [af3,b3,e4] [gf3,bf3,ef4] [af3,df4,e4] [gf3,b3,ef4] [af3,b3,ef4] [af3,b3,e4] [gf3,bf3,ef4]>\").s(\"harmonica_soft\").attack(0.35).release(0.7).lpf(sine.range(900,2000).slow(16)).gain(0.12).pan(0.58).room(0.6).mask(\"<0 0 1 1>/4\"), note(\"<[bf4@3 af4 gf4@2 ef4@2] [e4@2 gf4 af4@3 ~@2] [~ bf4 df5 bf4 gf4@3 ~] [af4@2 e4 df4@3 ~@2] [ef5@3 df5 b4@2 gf4@2] [af4@2 b4 ef5@3 ~@2] [~ df5 b4 af4 e4@3 ~] [gf4 e4 ef4@4 ~@2]>\").s(\"dantranh_vibrato\").gain(0.42).pan(0.5).room(0.35).delay(0.18).delaytime(0.5625).delayfeedback(0.3).mask(\"<0 1 1 1>/4\"), note(\"<~ [~@4 b4@2 af4@2] ~ [~@4 e5@4] ~ [~@4 ef5@2 b4@2] ~ [~@3 bf4@5]>\").s(\"dantranh_tremolo\").attack(0.1).release(0.3).gain(0.2).pan(0.7).room(0.55).mask(\"<0 0 1 1>/4\"))",
+  "pattern": "stack(s(\"<[bd ~ ~ ~ bd ~ ~ ~] [bd ~ ~ ~ bd ~ bd ~]>\").bank(\"RhythmAce\").gain(0.42).lpf(1600).room(0.15), s(\"~ ~ ~ ~ ~ ~ sd ~\").bank(\"RhythmAce\").gain(0.16).lpf(3200).room(0.35).mask(\"<0 1 1 1>/4\"), s(\"bongo*8\").n(\"<[2 6 2 6 2 6 10 6] [2 6 2 6 2 6 10 14]>\").gain(\"0.24 0.09 0.15 0.1 0.2 0.09 0.24 0.12\").lpf(3800).pan(0.36).room(0.2).mask(\"<0 1 1 1>/4\"), s(\"cabasa*8\").n(\"<0 1 2 3>\").gain(\"[0.1 0.04 0.07 0.05]*2\").hpf(2500).pan(0.68).mask(\"<0 1 1 1>/4\"), s(\"<[clave ~ ~ clave ~ ~ clave ~] [~ ~ clave ~ clave ~ ~ ~]>\").n(1).gain(0.13).pan(0.28).room(0.4).mask(\"<0 0 1 1>/4\"), s(\"guiro ~ ~ ~ guiro ~ guiro ~\").n(\"<0 1>\").gain(\"0.1 0 0 0 0.05 0 0.06 0\").pan(0.74).room(0.25).mask(\"<0 0 1 1>/4\"), note(\"<bf3!12 ~!4>\").s(\"tubularbells\").gain(0.12).lpf(2600).pan(0.6).room(0.8), note(\"<[bf1@4 f2@2 bf1@2] [gf1@4 df2@2 gf1@2] [ef2@4 bf1@2 ef2@2] [f1@4 c2@2 ef2@2] [df2@4 af1@2 df2@2] [gf1@4 df2@2 gf2@2] [ef2@4 bf1@2 gf1@2] [f1@4 c2@2 af1@2]>\").s(\"triangle\").attack(0.02).decay(0.3).sustain(0.6).release(0.15).lpf(420).gain(0.44), note(\"<[bf2 f3 bf3 df4 f4 df4 bf3 f3] [gf2 df3 gf3 bf3 df4 bf3 gf3 df3] [ef3 gf3 bf3 ef4 gf4 ef4 bf3 gf3] [f2 c3 f3 af3 c4 af3 f3 c3] [df3 af3 df4 f4 af4 f4 df4 af3] [gf2 df3 gf3 bf3 f4 df4 bf3 gf3] [ef3 gf3 bf3 df4 gf4 df4 bf3 gf3] [f2 c3 f3 af3 ef4 c4 af3 f3]>\").s(\"piano\").clip(1.5).release(0.3).gain(\"[0.4 0.22 0.27 0.24]*2\").lpf(4200).pan(0.42).room(0.35), note(\"<[bf3,df4,f4] [bf3,df4,gf4] [bf3,ef4,gf4] [c4,f4,af4] [af3,df4,f4] [bf3,df4,gf4] [bf3,df4,gf4] [c4,ef4,af4]>\").s(\"vibraphone_bowed\").attack(0.4).release(0.9).lpf(sine.range(1200,2800).slow(16)).gain(0.15).pan(0.6).room(0.65).mask(\"<0 1 1 1>/4\"), note(\"<[~ f4 gf4 f4 df4@3 ~] [bf3@2 df4 gf4 f4@3 ~] [~ ef4 f4 gf4 bf4@2 gf4@2] [f4@3 ef4 c4@3 ~] [~ af4 bf4 af4 f4@3 ~] [gf4@2 f4 df4 bf3@3 ~] [~ gf4 f4 ef4 df4@2 ef4@2] [c4@3 af3 c4@3 ~]>\").s(\"saxello_vib\").attack(0.04).release(0.25).lpf(3600).gain(0.32).pan(0.5).room(0.45).delay(0.16).delaytime(0.395).delayfeedback(0.25).mask(\"<0 1 0 1>/8\"), note(\"<[~@5 bf4 af4 f4] [gf4@4 ~@4] [~@5 ef4 gf4 bf4] [af4@4 ~@4] [~@5 f4 af4 df5] [bf4@4 ~@4] [~@5 gf4 ef4 df4] [c4@5 ~@3]>\").s(\"recorder_tenor_vib\").attack(0.05).release(0.2).gain(0.2).lpf(3400).pan(0.64).room(0.55).mask(\"<0 0 1 1>/4\"))",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "Missiles in Kyiv in the hours before",
-        "a two-day truce was due to begin.",
-        "Fourteen hundred prisoners of war",
-        "are still on the list to be home again."
+        "Each side sent three hundred and fifty back home;",
+        "on Wednesday night the truce came in.",
+        "Officials in Kursk say at least eighteen",
+        "were killed before it could begin."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Along the river in Paraguay",
-        "the people are asking: stay, or go?",
-        "The talks with Cuba go well, they say,",
-        "two days from the bombs. Let it be so."
+        "There's rain coming into the tents in Gaza.",
+        "Iran says a sixth tanker's in flames.",
+        "From Mozambique's north, reports of a massacre:",
+        "the count's not confirmed, and I don't have the names."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "Keep them warm, keep them warm through the night,",
-        "the ones who came early, the ones who came small.",
-        "A low-cost box with the heat set right:",
-        "five thousand so far. It's not nothing at all."
+        "Leave the sky alone tonight,",
+        "let the old year find the door.",
+        "The Amazon lost less forest this year",
+        "than any they've measured before."
       ]
     }
   ]
