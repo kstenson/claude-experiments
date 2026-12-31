@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Twelve Dates Agree — Experiment 155</title>
+<meta name="description" content="Conway's Doomsday rule: twelve easy dates always share a weekday, so you can work out the day of any date in your head." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070912 radial-gradient(75% 60% at 50% 45%, #1b1c40 0%, #070912 100%) no-repeat;
+    color: #ecebf6;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid #ff7cc3; outline-offset: 2px; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a5c2; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-size: 2.1rem; font-weight: 680; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #a3a5c2; }
+  .lede { font-size: 0.97rem; line-height: 1.55; color: #c9cae0; margin-top: 10px; max-width: 68ch; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn, .date { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn.pink { border-color: rgba(255,124,195,0.65); color: #ffd2ea; }
+  .date { color-scheme: dark; }
+  .year { display: flex; align-items: center; gap: 8px; }
+  .year output { font-size: 1.35rem; font-weight: 680; font-variant-numeric: tabular-nums; min-width: 3em; text-align: center; }
+  .slide { flex: 1 1 180px; min-width: 0; height: 44px; accent-color: #ff7cc3; cursor: pointer; }
+
+  .stage { position: relative; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; }
+  .stage canvas { display: block; width: 100%; cursor: pointer; border-radius: 8px; touch-action: manipulation; }
+  .stage.asking canvas { visibility: hidden; }
+  .ask { position: absolute; inset: 0; padding: 28px 18px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+  .ask[hidden] { display: none; }
+  .ask h2 { font-size: 1.9rem; letter-spacing: -0.02em; }
+  .ask p { color: #c9cae0; line-height: 1.55; max-width: 46ch; min-height: 3.1em; }
+  .days { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+  .say { min-height: 1.6em; font-size: 1.1rem; line-height: 1.5; }
+  .say b { font-weight: 680; color: #9fe8ff; }
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .steps li { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; color: #c9cae0; }
+  .steps h3 { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a9a9ff; margin-bottom: 6px; }
+  .steps b { color: #ffb5dc; font-weight: 650; }
+  .steps li:last-child b:last-of-type { color: #9fe8ff; }
+
+  .foot { font-size: 0.85rem; line-height: 1.6; color: #a3a5c2; max-width: 76ch; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #13131d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-size: 1.6rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #c7c7d6; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 12px; }
+    h1 { font-size: 1.75rem; }
+    .btn, .date { padding: 9px 12px; font-size: 0.86rem; }
+    .stage { padding: 8px; }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .slide { flex-basis: 100%; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Twelve Dates Agree</h1>
+    <p class="sub">Experiment № 155 · December 31, 2026</p>
+    <p class="lede">The twelve pink dates below, one in each month, fall on the same day of the week. That’s true every year, though which day it is changes. Learn them and you can work out the weekday of any date in your head. Tap a date to see how, or turn the year and watch them move together.</p>
+  </div>
+
+  <div class="bar">
+    <div class="year" role="group" aria-label="Year">
+      <button class="btn" id="prev" aria-label="Previous year">−</button>
+      <output id="year">2026</output>
+      <button class="btn" id="next" aria-label="Next year">+</button>
+    </div>
+    <input class="slide" id="slide" type="range" min="1800" max="2199" value="2026" aria-label="Year" />
+    <input class="date" id="date" type="date" min="1800-01-01" max="2199-12-31" aria-label="Pick a date" />
+    <button class="btn" id="today">Today</button>
+    <button class="btn pink" id="quiz">Quiz me</button>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <div class="stage" id="stage">
+    <canvas id="cal" tabindex="0" role="application" aria-label="A year of dates, one row for each day of the week. Arrow keys move the chosen date." aria-describedby="say"></canvas>
+    <div class="ask" id="ask" hidden>
+      <h2 id="question" tabindex="-1"></h2>
+      <div class="days" id="days"></div>
+      <p id="hintText"></p>
+      <button class="btn" id="hint">Give me the year’s day</button>
+    </div>
+  </div>
+
+  <ol class="steps" id="steps">
+    <li><h3>1 · The century</h3><p id="s1"></p></li>
+    <li><h3>2 · The year</h3><p id="s2"></p></li>
+    <li><h3>3 · The date</h3><p id="s3"></p></li>
+  </ol>
+
+  <p class="foot">Each row is a day of the week, and the months run left to right. The pink dates to remember: 4/4, 6/6, 8/8, 10/10 and 12/12; then 9/5, 5/9, 7/11 and 11/7 (“I work 9 to 5 at the 7-11”); 14 March, which is Pi Day; the last day of February; and 3 January, or 4 January in a leap year. This uses the Gregorian calendar throughout, which some countries only took up in the 1900s.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 155 · The story</p>
+    <h2 id="storyTitle">Twelve Dates Agree</h2>
+    <h3>Why I picked it</h3>
+    <p>It’s the last day of the year, when a lot of calendars get swapped for new ones. I wanted to look at what really changes. Not much does: the same dates come back in the same order, and the days of the week slide along by one, or by two when a leap day gets in the way.</p>
+    <p>John Conway turned that into a mental trick in 1973 and called it the Doomsday rule. He was building on a method Lewis Carroll had published in <i>Nature</i> in 1887. Conway set his computer to quiz him with random dates whenever he logged on, and could usually answer in under two seconds. The quiz here times you too, if you’d like something to beat.</p>
+    <h3>What I enjoy about it</h3>
+    <p>The dates look like a coincidence and aren’t. From 4 April to 6 June is 63 days, exactly nine weeks. The same goes for June to August, August to October and October to December. Each time you cross two months and add two days, and it comes to 63.</p>
+    <p>January and February are the awkward ones, because the leap day lands at the end of February. So the rule uses the last day of February, whatever number that is, and lets January shift by one in a leap year. All the mess is kept in one corner.</p>
+    <p>There’s an odd fact further out. The calendar repeats every 400 years, and those 400 years are a whole number of weeks. So the weekdays can never even out, and the 13th of a month lands on a Friday slightly more often than on any other day.</p>
+    <h3>Something you might take away</h3>
+    <p>I like how little there is to memorise. You could try to learn a whole year of dates, or you could learn twelve and be ready to count a few days from the nearest one. The second is easier to learn and much easier to keep.</p>
+    <p>I think that works for more than calendars. When there’s too much to hold in your head, choose a few points you’re sure of, spread them out well, and practise the short walk from them to everything else.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+(() => {
+/* CORE START */
+// Weekdays are numbered from Sunday = 0. Months are numbered from 1.
+const isLeap = y => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+const monthLength = (y, m) => m === 2 ? (isLeap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
+
+// Step 1: the shared day in a century's first year. It repeats every 400 years.
+const centuryDay = y => [2, 0, 5, 3][Math.floor(y / 100) % 4];
+
+// Step 2: each year since moves it on one day, and each leap year one more.
+function yearDay(y) {
+  const n = y % 100;
+  return (centuryDay(y) + n + Math.floor(n / 4)) % 7;
+}
+
+// Step 3: the date in each month that always falls on the shared day.
+const anchor = (y, m) => [isLeap(y) ? 4 : 3, isLeap(y) ? 29 : 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12][m - 1];
+
+// From the anchor, jump whole weeks to land near the date without leaving the
+// month, then count the last few days. d = anchor + 7 * weeks + days.
+function route(y, m, d) {
+  const a = anchor(y, m);
+  let weeks = Math.round((d - a) / 7);
+  while (a + 7 * weeks > monthLength(y, m)) weeks--;
+  while (a + 7 * weeks < 1) weeks++;
+  return { anchor: a, weeks, land: a + 7 * weeks, days: d - a - 7 * weeks };
+}
+const weekday = (y, m, d) => (((yearDay(y) + route(y, m, d).days) % 7) + 7) % 7;
+/* CORE END */
+
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const FIRST = 1800, LAST = 2199;
+const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+const row = w => (w + 6) % 7;                       // Monday on the top row
+const say = ({ y, m, d }) => `${d} ${MONTHS[m - 1]} ${y}`;
+
+let pick = { y: 2026, m: 12, d: 31 }, quiz = null, right = 0, asked = 0;
+const cal = $('cal'), ctx = cal.getContext('2d');
+let W = 0, H = 0, S = 20, LEFT = 40, bands = 2, cells = [], beam = 0, began = 0, moving = false, hover = null, focused = false;
+
+/* ---------- layout ---------- */
+const TOP = 24, GAP = 16;
+const bandTop = b => b * (TOP + 7 * S + GAP) + TOP;
+const ease = t => 1 - Math.pow(1 - t, 3);
+const progress = () => calm ? 1 : ease(Math.min(1, (performance.now() - began) / 520));
+
+// Every date gets a place: its band of months, its week, and its weekday row.
+function place(animate) {
+  const t = progress(), old = new Map(cells.map(c => [c.m * 32 + c.d, [c.fx + (c.x - c.fx) * t, c.fy + (c.y - c.fy) * t]]));
+  const oldBeam = beam.from + (beam.to - beam.from) * t;
+  cells = [];
+  const per = 12 / bands;
+  for (let b = 0; b < bands; b++) {
+    let slot = row(weekday(pick.y, b * per + 1, 1));
+    for (let m = b * per + 1; m <= (b + 1) * per; m++) for (let d = 1; d <= monthLength(pick.y, m); d++, slot++) {
+      const x = LEFT + Math.floor(slot / 7) * S, y = bandTop(b) + (slot % 7) * S;
+      const from = animate && old.get(m * 32 + d) || [x, y];
+      cells.push({ m, d, b, x, y, fx: from[0], fy: from[1], pink: anchor(pick.y, m) === d });
+    }
+  }
+  const to = row(yearDay(pick.y));
+  beam = { from: animate ? oldBeam : to, to };
+  began = animate ? performance.now() : -1e9;
+  draw();
+}
+function resize() {
+  W = cal.clientWidth;
+  if (!W) return;
+  bands = W < 620 ? 4 : 2;
+  LEFT = W < 620 ? 34 : 46;
+  S = (W - LEFT) / (bands === 4 ? 14 : 28);
+  H = bandTop(bands - 1) + 7 * S + 4;
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  cal.style.height = H + 'px';
+  cal.width = Math.round(W * dpr); cal.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  place(false);
+}
+
+/* ---------- drawing ---------- */
+const box = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+function draw() { if (!moving) { moving = true; requestAnimationFrame(paint); } }
+function paint() {
+  moving = false;
+  const t = progress(), at = c => [c.fx + (c.x - c.fx) * t, c.fy + (c.y - c.fy) * t];
+  const by = beam.from + (beam.to - beam.from) * t, shared = row(yearDay(pick.y));
+  ctx.clearRect(0, 0, W, H);
+  ctx.textBaseline = 'middle';
+  const small = Math.max(10, Math.min(13, S * 0.42)), font = 'px ui-sans-serif, system-ui, sans-serif';
+
+  for (let b = 0; b < bands; b++) {
+    ctx.fillStyle = 'rgba(255,124,195,0.17)';
+    box(0, bandTop(b) + by * S, W, S, 7); ctx.fill();
+    ctx.textAlign = 'left';
+    for (let w = 0; w < 7; w++) {
+      ctx.font = (w === shared ? 700 : 450) + ' ' + Math.max(11, small) + font;
+      ctx.fillStyle = w === shared ? '#ffb5dc' : '#a3a5c2';
+      ctx.fillText(DAYS[(w + 1) % 7].slice(0, 3), 5, bandTop(b) + (w + 0.5) * S);
+    }
+  }
+  const chosen = cells.find(c => c.m === pick.m && c.d === pick.d);
+  for (const c of cells) {
+    const [x, y] = at(c), me = c === chosen;
+    if (c.d === 1) {
+      ctx.textAlign = 'left'; ctx.font = '600 12' + font; ctx.fillStyle = '#c9cae0';
+      ctx.fillText(MONTHS[c.m - 1].slice(0, 3), x + 2, bandTop(c.b) - 11);
+    }
+    box(x + 1, y + 1, S - 2, S - 2, Math.min(6, S * 0.25));
+    ctx.fillStyle = me ? '#7fe3ff' : c.pink ? '#ff7cc3' : c.m % 2 ? 'rgba(124,124,255,0.30)' : 'rgba(124,124,255,0.13)';
+    ctx.fill();
+    if (me && c.pink) { ctx.strokeStyle = '#ff7cc3'; ctx.lineWidth = 3; ctx.stroke(); }
+    if (hover === c && !me) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.textAlign = 'center';
+    ctx.font = (me || c.pink ? 750 : 450) + ' ' + small + font;
+    ctx.fillStyle = me || c.pink ? '#14101f' : '#dcdcf0';
+    ctx.fillText(c.d, x + S / 2, y + S / 2 + 0.5);
+  }
+
+  // The route: whole weeks along the pink row, then a few days up or down.
+  if (t >= 1 && chosen) {
+    const r = route(pick.y, pick.m, pick.d), mid = d => { const c = cells.find(q => q.m === pick.m && q.d === d); return [c.x + S / 2, c.y + S / 2]; };
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let k = 0; k < Math.abs(r.weeks); k++) {
+      const s = Math.sign(r.weeks), p = mid(r.anchor + 7 * s * k), q = mid(r.anchor + 7 * s * (k + 1));
+      ctx.beginPath(); ctx.moveTo(p[0], p[1] - S * 0.38);
+      ctx.quadraticCurveTo((p[0] + q[0]) / 2, p[1] - S * 1.05, q[0], q[1] - S * 0.38); ctx.stroke();
+    }
+    for (let k = 1; k < Math.abs(r.days); k++) {
+      const [x, y] = mid(r.land + k * Math.sign(r.days));
+      box(x - S / 2 + 1.5, y - S / 2 + 1.5, S - 3, S - 3, Math.min(6, S * 0.25)); ctx.stroke();
+    }
+    if (r.weeks && r.days) { const [x, y] = mid(r.land); box(x - S / 2 + 1.5, y - S / 2 + 1.5, S - 3, S - 3, Math.min(6, S * 0.25)); ctx.stroke(); }
+    if (focused) { box(chosen.x - 1, chosen.y - 1, S + 2, S + 2, 7); ctx.lineWidth = 2.5; ctx.stroke(); }
+  }
+  if (t < 1) draw();
+}
+
+/* ---------- words ---------- */
+function explain() {
+  const { y, m, d } = pick, n = y % 100, q = Math.floor(n / 4), c = y - n, sum = n + q;
+  const w = DAYS[weekday(y, m, d)], shared = DAYS[yearDay(y)], r = route(y, m, d);
+  $('s1').innerHTML = `In ${c}, the pink dates fell on a <b>${DAYS[centuryDay(y)]}</b>. From one hundred to the next, that day goes round in turn: Tuesday, Sunday, Friday, Wednesday.`;
+  $('s2').innerHTML = n === 0 ? `${y} is the first year of its hundred, so there is nothing to add. It’s still <b>${shared}</b>.`
+    : `Since then, ${plural(n, 'year')} and ${plural(q, 'leap day')} make ${n} + ${q} = ${sum}. ${sum < 7 ? `Count on ${sum}` : sum % 7 ? `Take off whole weeks and ${sum % 7} ${sum % 7 === 1 ? 'is' : 'are'} left` : 'That’s whole weeks, so nothing changes'}: <b>${shared}</b>.`;
+  const name = `${r.anchor} ${MONTHS[m - 1]}`;
+  let s = `${name} is a pink date, so it’s a <b>${shared}</b>.`;
+  if (r.weeks) s += ` ${r.weeks > 0 ? 'Add' : 'Go back'} ${plural(Math.abs(r.weeks), 'week')} and the ${ordinal(r.land)} is too.`;
+  if (r.days) s += ` Count ${r.days > 0 ? 'on' : 'back'} ${plural(Math.abs(r.days), 'day')}: <b>${w}</b>.`;
+  $('s3').innerHTML = s;
+  return `${say(pick)} is a <b>${w}</b>.`;
+}
+const ordinal = k => k + (k > 10 && k < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th');
+
+function show(next, { words = '', still = false } = {}) {
+  const turned = next.y !== pick.y;
+  pick = { ...next, d: Math.min(next.d, monthLength(next.y, next.m)) };
+  if (quiz) endQuiz();
+  $('year').textContent = pick.y;
+  if (+$('slide').value !== pick.y) $('slide').value = pick.y;
+  const iso = `${pick.y}-${String(pick.m).padStart(2, '0')}-${String(pick.d).padStart(2, '0')}`;
+  if ($('date').value !== iso) $('date').value = iso;
+  $('prev').disabled = pick.y === FIRST; $('next').disabled = pick.y === LAST;
+  const line = explain();
+  $('say').innerHTML = words || line;
+  if (turned || still) place(turned && !still); else draw();
+}
+
+/* ---------- quiz ---------- */
+function endQuiz() { quiz = null; $('ask').hidden = true; $('stage').classList.remove('asking'); $('steps').style.visibility = ''; }
+function startQuiz() {
+  const y = 1900 + Math.floor(Math.random() * 200), m = 1 + Math.floor(Math.random() * 12);
+  quiz = { y, m, d: 1 + Math.floor(Math.random() * monthLength(y, m)), t: performance.now(), helped: false };
+  $('stage').classList.add('asking'); $('ask').hidden = false; $('steps').style.visibility = 'hidden';
+  $('question').textContent = say(quiz) + '?';
+  $('hintText').textContent = `Reminder: the pink dates fell on Wednesday in 1900 and Tuesday in 2000.`;
+  $('hint').disabled = false;
+  $('say').textContent = 'What day of the week is it?';
+  $('question').focus({ preventScroll: true });
+}
+function answer(w) {
+  const q = quiz, truth = weekday(q.y, q.m, q.d), secs = ((performance.now() - q.t) / 1000).toFixed(1), ok = w === truth;
+  asked++; if (ok) right++;
+  const lead = ok ? `Right, in ${secs} seconds${q.helped ? ' with a hint' : ''}: ${say(q)} is a <b>${DAYS[truth]}</b>.` : `Not ${DAYS[w]}. ${say(q)} is a <b>${DAYS[truth]}</b>.`;
+  show({ y: q.y, m: q.m, d: q.d }, { words: `${lead} That’s ${right} out of ${asked}.`, still: true });
+  $('quiz').focus({ preventScroll: true });
+}
+for (let k = 1; k <= 7; k++) {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = DAYS[k % 7];
+  b.addEventListener('click', () => answer(k % 7));
+  $('days').append(b);
+}
+$('hint').addEventListener('click', () => {
+  quiz.helped = true; $('hint').disabled = true;
+  $('hintText').textContent = `In ${quiz.y}, the pink dates are all on a ${DAYS[yearDay(quiz.y)]}. Count from the nearest one.`;
+});
+$('quiz').addEventListener('click', startQuiz);
+
+/* ---------- controls ---------- */
+const turn = y => show({ ...pick, y: Math.max(FIRST, Math.min(LAST, y)) });
+$('prev').addEventListener('click', () => turn(pick.y - 1));
+$('next').addEventListener('click', () => turn(pick.y + 1));
+$('slide').addEventListener('input', e => turn(+e.target.value));
+$('date').addEventListener('input', e => {
+  const [y, m, d] = e.target.value.split('-').map(Number);
+  if (y >= FIRST && y <= LAST && m && d) show({ y, m, d });
+});
+$('today').addEventListener('click', () => { const t = new Date(); show({ y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }); });
+
+function under(e) {
+  const r = cal.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  return cells.find(c => x >= c.x && x < c.x + S && y >= c.y && y < c.y + S) || null;
+}
+cal.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const c = under(e); if (c !== hover) { hover = c; draw(); } });
+cal.addEventListener('pointerleave', () => { hover = null; draw(); });
+cal.addEventListener('click', e => { const c = under(e); if (c) { focused = false; show({ y: pick.y, m: c.m, d: c.d }); } });
+cal.addEventListener('focus', () => { focused = cal.matches(':focus-visible'); draw(); });
+cal.addEventListener('blur', () => { focused = false; draw(); });
+cal.addEventListener('keydown', e => {
+  const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+  if (!by) return;
+  e.preventDefault(); focused = true;
+  const i = cells.findIndex(c => c.m === pick.m && c.d === pick.d) + by;
+  if (cells[i]) show({ y: pick.y, m: cells[i].m, d: cells[i].d });
+});
+
+const story = $('story');
+const openStory = () => { story.classList.add('open'); $('card').scrollTop = 0; $('card').focus(); };
+const closeStory = () => { if (!story.classList.contains('open')) return; story.classList.remove('open'); $('openStory').focus(); };
+$('openStory').addEventListener('click', openStory);
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+window.addEventListener('keydown', e => {
+  if (!story.classList.contains('open')) return;
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab') { e.preventDefault(); $('closeStory').focus(); }
+});
+
+let seen = 0;
+new ResizeObserver(() => { if (cal.clientWidth !== seen) { seen = cal.clientWidth; resize(); } }).observe($('stage'));
+show(pick);
+})();
+</script>
+</body>
+</html>
