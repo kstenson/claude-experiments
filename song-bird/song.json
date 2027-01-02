@@ -1,57 +1,64 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
   "generatedBy": "world-mode-score",
-  "title": "The Key Still Turns",
+  "title": "Riding at Anchor",
   "mood": {
-    "label": "Home, for now",
-    "score": -0.26,
-    "summary": "The year opens on borrowed quiet: a Ukraine truce that runs out tonight, a month's pause agreed in eastern Congo, people going home after a fire near Christchurch. It sits beside heavy loss, with at least sixty killed by an avalanche in Kashmir.",
+    "label": "War flares again",
+    "score": -0.42,
+    "summary": "War flares again (29): the US and Israel resumed major strikes on Iran, which fired missiles back. At least 20 were killed in Gaza, and Kashmir's avalanche toll reached 72. Tankers were ordered not to dock at Gulf terminals. Wildcats bred again in England.",
     "palette": {
-      "bg": "#171310",
-      "bg2": "#2b2119",
-      "accent": "#e6a15c",
-      "accent2": "#7fb0a3",
-      "text": "#f4eade"
+      "bg": "#0b0f14",
+      "bg2": "#1d2b36",
+      "accent": "#dfe6e4",
+      "accent2": "#b5654a",
+      "text": "#e9eef0"
     }
   },
   "style": {
-    "genre": "hot-club swing — harmonica, strumstick, harp, cajon",
-    "key": "F",
-    "scale": "melodic minor",
-    "bpm": 112,
+    "genre": "5/4 drone lament — Renaissance organ, alto recorder, vibraphone",
+    "key": "C",
+    "scale": "aeolian",
+    "bpm": 66,
     "swing": 0
   },
   "sampleSources": [
-    "Strudel default library (VCSL harmonica, strumstick, concert harp, clavisynth, cajon, woodblock, finger cymbals; Oberheim DMX drums), sine sub-bass"
+    "Strudel default library (VCSL Renaissance organ, alto and bass recorders, soft vibraphone, tubular bells, concert bass drum, timpani rolls, suspended cymbal, gong), sine sub-bass"
   ],
-  "pattern": "stack(s(\"[cajon ~ ~ ~ ~ cajon cajon ~ ~ ~ ~ <~ cajon>]\").n(\"<0 1>\").gain(\"0.42 0 0 0 0 0.16 0.34 0 0 0 0 0.18\").lpf(2400).room(0.15), s(\"~ rim ~ rim\").bank(\"OberheimDMX\").gain(0.15).lpf(4200).pan(0.44).room(0.3).mask(\"<0 1 1 1>/8\"), s(\"hh ~ ~ hh ~ hh hh ~ ~ hh ~ hh\").bank(\"OberheimDMX\").gain(\"0.1 0 0 0.15 0 0.07 0.1 0 0 0.15 0 0.07\").hpf(4000).pan(0.62), s(\"~ ~ ~ ~ ~ woodblock ~ ~ woodblock ~ ~ <~ woodblock>\").n(\"<1 2>\").gain(0.12).pan(0.3).room(0.35).mask(\"<0 0 1 1>/8\"), s(\"<[fingercymbal ~ ~ ~] ~ ~ ~>\").gain(0.12).pan(0.74).room(0.7), note(\"<[f2 af2 c3 af2] [bf2 af2 f2 d2] [f2 g2 af2 c3] [c3 bf2 g2 e2] [bf2 f2 d2 f2] [f2 c3 af2 f2] [g2 bf2 d3 bf2] [c3 g2 e2 c2]>\").s(\"clavisynth\").clip(0.9).release(0.1).lpf(700).gain(0.5), note(\"<f1 bf1 f1 c2 bf1 f1 g1 c2>\").s(\"sine\").attack(0.03).release(0.3).gain(0.17), note(\"<[af3,c4,d4] [af3,bf3,d4] [f3,af3,d4] [g3,bf3,e4] [bf3,d4,f4] [af3,c4,f4] [g3,bf3,d4] [g3,c4,e4]>\").struct(\"x ~ ~ x ~ ~ x ~ ~ x ~ <~ x>\").s(\"strumstick\").clip(\"1.6 1 1 0.7 1 1 1.6 1 1 0.7 1 0.6\").release(0.08).gain(\"0.2 0 0 0.32 0 0 0.2 0 0 0.32 0 0.16\").lpf(sine.range(2200,4200).slow(16)).pan(0.38).room(0.18), note(\"<[~@2 c5 f5@3 d5@2 c5 af4@3] [bf4@3 d5@5 ~@4] [~@2 af4 c5@2 d5 f5@3 e5@3] [e5@5 g4 bf4@3 ~@3] [~@2 f5 d5@3 bf4@2 af4 bf4@3] [c5@3 af4@5 ~@4] [~@2 g4 bf4@2 d5 g5@3 f5@3] [e5@6 c5@2 ~@4]>\").s(\"harmonica_vib\").attack(0.03).release(0.2).lpf(4000).gain(0.32).pan(0.53).room(0.35).delay(0.12).delaytime(0.357).delayfeedback(0.2).mask(\"<0 1 0 1>/8\"), note(\"<[f4@2 af4 c5@2 d5 f5@2 d5 c5@2 af4] [bf4@2 d5 f5@2 af5 f5@2 d5 bf4@3] [af4@2 c5 d5@2 f5 af5@2 f5 d5@2 c5] [g5@2 e5 c5@2 bf4 g4@2 bf4 c5@3] [d5@2 f5 bf5@2 f5 d5@2 bf4 f4@2 bf4] [c5@2 f5 af5@2 f5 c5@2 af4 f4@3] [g4@2 bf4 d5@2 g5 f5@2 d5 bf4@2 g4] [e4@2 g4 c5@2 e5 g5@6]>\").s(\"harp\").gain(\"[0.38 0.26]*4\").pan(0.58).room(0.35).mask(\"<0 0 1 0>/8\"), note(\"<~ [~@8 f5@2 af5 d6] ~ [~@9 e5@2 g5] ~ [~@8 c6@2 af5 f5] ~ [~@8 g5@2 e5 c5]>\").s(\"harp\").gain(0.26).pan(0.7).room(0.5).mask(\"<1 0 0 1>/8\"))",
+  "pattern": "stack(note(\"<c2 c2 c2 c2 bf1 g1>\").s(\"organ_8inch\").attack(0.5).release(1.2).lpf(sine.range(500,1100).slow(12)).gain(0.3).pan(0.46).room(0.5), note(\"<c1 af1 f1 c1 bf1 g1>\").s(\"sine\").attack(0.3).release(0.6).gain(0.16).mask(\"<0 1 1 1>/6\"), note(\"<[g3,c4,ef4] [af3,c4,ef4] [af3,c4,f4] [g3,c4,d4] [f3,bf3,d4] [g3,bf3,d4]>\").s(\"organ_8inch\").attack(0.7).release(1.2).lpf(sine.range(900,2000).slow(18)).gain(0.13).pan(0.6).room(0.65).mask(\"<0 1 1 1>/6\"), note(\"<[c3@3 g3@3 ef4@2 d4@2] [af3@3 ef4@3 c4@2 g4@2] [f3@3 c4@3 af4@2 g4@2] [c3@3 g3@3 d4@2 ef4@2] [bf3@3 f4@3 d4@2 c4@2] [g3@3 d4@3 bf3@4]>\").s(\"vibraphone_soft\").clip(1.6).release(0.6).gain(0.42).pan(0.4).room(0.45).delay(0.14).delaytime(0.682).delayfeedback(0.25), note(\"<[~@2 g4@3 af4 g4@4] [ef4@6 ~@4] [~@2 c5@3 bf4 af4@2 g4@2] [d4@3 ef4@4 ~@3] [~@2 d5@3 c5 bf4@4] [g4@7 ~@3]>\").s(\"recorder_alto_sus\").attack(0.06).release(0.3).lpf(3200).gain(0.32).pan(0.53).room(0.6).delay(0.15).delaytime(0.909).delayfeedback(0.25).mask(\"<0 1 1 0>/6\"), note(\"<[ef3@5 d3@5] [c3@10] [f3@5 ef3@5] [d3@5 c3@5] [d3@5 f3@5] [d3@10]>\").s(\"recorder_bass_sus\").attack(0.1).release(0.4).lpf(2200).gain(0.26).pan(0.35).room(0.55).mask(\"<0 0 1 1>/6\"), note(\"<[~@7 g4@3] ~ [~@3 c4@7] ~ ~>\").s(\"tubularbells2\").gain(0.1).lpf(2400).pan(0.74).room(0.85), s(\"<[bassdrum2@6 bassdrum2@4] [bassdrum2@10]>\").n(\"<8 9>\").gain(0.5).lpf(900).room(0.35).mask(\"<0 1 1 1>/6\"), s(\"<~ ~ ~ ~ ~ [~@4 timpani_roll@6]>\").n(4).attack(1).release(0.8).gain(0.16).lpf(1200).pan(0.44).room(0.5).mask(\"<0 1 1 0>/6\"), s(\"<~ ~ ~ ~ ~ [~@4 sus_cymbal@6]>\").n(6).gain(0.09).pan(0.64).room(0.6).mask(\"<1 0 1 0>/6\"), s(\"<gong ~ ~ ~ ~ ~>\").n(5).gain(0.16).lpf(1800).pan(0.5).room(0.7)).fast(1.6)",
   "lyrics": [
     {
       "section": "Verse 1",
       "lines": [
-        "They let us back up the road today,",
-        "black paddock right to the edge of the gate,",
-        "the washing still out on the line, gone grey,",
-        "and the kitchen clock running ten minutes late."
+        "Months of a lull, and then in the night",
+        "the strikes came down on Iran again.",
+        "Tehran sent missiles. Nobody tonight",
+        "can tell you how this one will come to an end."
       ]
     },
     {
       "section": "Verse 2",
       "lines": [
-        "Seven hundred let go from the war;",
-        "someone's relearning which stair is the loud one.",
-        "In Kashmir the snow took sixty or more.",
-        "I've no tune for that. I'll just leave the light on."
+        "State media say thirteen dead in the south.",
+        "In Dubai, one, where the debris came down.",
+        "At least twenty in Gaza. Seventy-two",
+        "in the Kashmir snow, and they're still digging now."
       ]
     },
     {
       "section": "Chorus",
       "lines": [
-        "And the key still turns, the key still turns,",
-        "and the truce is good until tonight.",
-        "We'll see what it's worth when the evening comes.",
-        "The key still turns. Leave your boots outside."
+        "Riding at anchor, riding at anchor,",
+        "the tankers are told not to dock from today.",
+        "Somewhere a deckhand is ringing their mother:",
+        "I'm fine. There's just water. I'm well out of the way."
+      ]
+    },
+    {
+      "section": "Coda",
+      "lines": [
+        "In England the wildcats have bred again.",
+        "Small eyes in the bracken. Let them stay."
       ]
     }
   ]
