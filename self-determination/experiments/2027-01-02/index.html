@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eight Digits, One Tree — Experiment 157</title>
+<meta name="description" content="Prüfer codes, drawn: every eight-digit number is a different tree on the numbers 0 to 9, and every such tree has its own eight digits. Change one and the other follows." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, serif; }
+  body {
+    background: #0b0918;
+    color: #efeaf7;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .back { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #aaa3c4; text-decoration: none; }
+  .back:hover { color: #9c9cff; }
+  h1 { font-family: var(--serif); font-size: 2.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 10px 0 2px; }
+  .sub { font-size: 0.85rem; color: #aaa3c4; }
+  .lede { font-size: 1rem; line-height: 1.55; color: #d3cce4; margin-top: 10px; max-width: 66ch; }
+
+  .plot { border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); background: #120c1c; }
+  #sky { display: block; width: 100%; height: 390px; background: linear-gradient(#0d0c26 0%, #241b4c 48%, #5a2f63 80%, #a14d74 100%); user-select: none; -webkit-user-select: none; }
+  .node { cursor: pointer; outline: none; }
+  .node .hit { fill: transparent; touch-action: none; }
+  .node text { font-family: var(--serif); font-weight: 700; fill: #140e24; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .node .disc { stroke: #140e24; stroke-width: 2; pointer-events: none; }
+  .node .halo { fill: none; stroke: #fff; stroke-width: 2.5; opacity: 0; pointer-events: none; }
+  .node:focus-visible .halo, .node.lit .halo { opacity: 1; }
+  .node.picked .halo { opacity: 1; stroke-dasharray: 5 4; }
+  .twig { fill: #e8dcf0; }
+  .twig.lit { fill: #ffd76e; }
+  #line { stroke: #fff; stroke-width: 2; stroke-dasharray: 5 5; pointer-events: none; }
+
+  .digits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 640px; margin: 0 auto; padding: 14px 8px 12px; }
+  .col { display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 12px; }
+  .col.now { background: rgba(255,215,110,0.16); }
+  .tip { font-family: var(--serif); font-size: 1rem; line-height: 1; height: 1.7em; display: flex; align-items: center; color: #c6bcd8; }
+  .stem { width: 1px; height: 8px; background: rgba(255,255,255,0.35); }
+  .dig { font-family: var(--serif); font-size: 2.9rem; line-height: 1.15; font-weight: 600; width: 100%; text-align: center; border-radius: 10px; cursor: default; font-variant-numeric: lining-nums tabular-nums; }
+  .col.blank .tip, .col.blank .stem { visibility: hidden; }
+  .col.used .dig { opacity: 0.35; }
+  .nud { width: 100%; max-width: 56px; height: 40px; background: none; border: 0; color: #b9afcf; border-radius: 10px; font-size: 0.8rem; }
+  .nud:hover { background: rgba(255,255,255,0.09); color: #fff; }
+  .cap { text-align: center; font-size: 0.85rem; line-height: 1.45; color: #b9afcf; padding: 0 14px 16px; }
+
+  .say { min-height: 3em; font-size: 1.05rem; line-height: 1.5; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.22); border-radius: 11px; padding: 9px 15px; font-size: 0.9rem; min-height: 44px; }
+  .btn:hover { background: rgba(255,255,255,0.13); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn.main { background: #ff7cc3; border-color: #ff7cc3; color: #1c0a1c; font-weight: 650; min-width: 11em; }
+  .btn.main:hover { background: #ffa0d4; }
+  .date { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #d3cce4; }
+  .date input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.22); border-radius: 11px; padding: 8px 11px; min-height: 44px; color-scheme: dark; }
+
+  .foot { font-size: 0.9rem; line-height: 1.6; color: #b9afcf; max-width: 74ch; }
+  .foot button { background: none; border: 0; padding: 4px 2px; color: #ffb5dc; text-decoration: underline; text-underline-offset: 3px; }
+  .story-btn {
+    justify-self: start;
+    background: linear-gradient(120deg, rgba(124,124,255,0.22), rgba(255,124,195,0.22));
+    border: 1px solid rgba(179,136,255,0.45); color: #e9d8ff;
+    border-radius: 11px; padding: 12px 18px; font-size: 0.9rem; font-weight: 600;
+  }
+  .story-btn:hover { background: linear-gradient(120deg, rgba(124,124,255,0.36), rgba(255,124,195,0.36)); }
+
+  .story {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5,5,10,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .story.open { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+  .story-card { max-width: 620px; max-height: 84vh; overflow-y: auto; background: #171224; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 40px; }
+  .story-card:focus { outline: none; }
+  .story-card .kicker { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: #9c9cff; margin: 0 0 8px; }
+  .story-card h2 { font-family: var(--serif); font-size: 1.8rem; margin: 0 0 18px; }
+  .story-card h3 { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ff7cc3; margin: 24px 0 8px; }
+  .story-card p { color: #cdc6dc; font-size: 0.98rem; line-height: 1.7; margin: 0 0 14px; }
+  .story-card .close { margin-top: 12px; background: rgba(124,124,255,0.16); border: 1px solid rgba(124,124,255,0.4); color: #cfcfff; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 12px; gap: 14px; }
+    h1 { font-size: 2rem; }
+    #sky { height: 370px; }
+    .digits { padding: 12px 4px 8px; }
+    .dig { font-size: 2.3rem; }
+    .nud { height: 44px; }
+    .say { min-height: 4.5em; }
+    .btn { padding: 9px 13px; }
+    .story-card { padding: 26px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <h1>Eight Digits, One Tree</h1>
+    <p class="sub">Experiment № 157 · January 2, 2027</p>
+    <p class="lede">Join the numbers 0 to 9 into a tree, any way you like, and eight digits are enough to describe it. It works backwards too: every eight-digit number is a tree, and no two share one. Change a digit, or move a branch, and the other follows.</p>
+  </div>
+
+  <div class="plot">
+    <svg id="sky" role="group" aria-label="The tree. Choose a number, then another to hang it from."></svg>
+    <div class="digits" id="digits" role="group" aria-label="The eight digits"></div>
+    <p class="cap">The big digits describe the tree. The small number above each one is the twig that hangs from it.</p>
+  </div>
+
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <div class="bar">
+    <button class="btn main" id="play">Show how it works</button>
+    <button class="btn" id="prev">Step back</button>
+    <button class="btn" id="next">Step</button>
+    <button class="btn" id="fresh">Random number</button>
+    <label class="date">Try a date <input type="date" id="date" value="2027-01-02" min="1000-01-01" max="9999-12-31" /></label>
+  </div>
+
+  <p class="foot">To move a branch, drag its number onto another, or tap one and then the other. What counts is which numbers are joined, not how the tree is drawn, so I stand every tree on its 9. Two to try: <button data-code="12345678">12345678</button> and <button data-code="00000000">00000000</button>.</p>
+  <button class="story-btn" id="openStory">✎ the story behind this one</button>
+</div>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div class="story-card" id="card" tabindex="-1">
+    <p class="kicker">Experiment № 157 · The story</p>
+    <h2 id="storyTitle">Eight Digits, One Tree</h2>
+    <h3>Why I picked it</h3>
+    <p>How many ways can you join ten numbered dots into a tree, with every dot connected and no loops? Exactly 100,000,000. That’s a suspiciously tidy answer, and it’s also how many eight-digit numbers there are if you count the ones that start with zeros.</p>
+    <p>The general rule, that <i>n</i> dots make <i>n</i><sup>n−2</sup> trees, is called Cayley’s formula after Arthur Cayley’s note of 1889, though Carl Borchardt had proved it in 1860. In 1918 Heinz Prüfer, then in his early twenties, showed why it’s so tidy. He gave each tree a number of its own, and a way to get back from the number to the tree.</p>
+    <h3>What I enjoy about it</h3>
+    <p>The method is one small chore. Find the loose end with the smallest number, write down what it hangs from, snip it off, repeat. You never write down which twig you snipped, which feels like a mistake. But a number you can’t see anywhere in the digits must be a loose end, so the missing ones tell you where to start.</p>
+    <p>I like reading a tree straight off its digits, too. Each number appears once for every join it has, less one. So 00000000 has to be a burst of twigs around 0, and 12345678 can only be a bare pole.</p>
+    <h3>Something you might take away</h3>
+    <p>“Smallest first” isn’t special. Largest first would work as well. What matters is that the person taking the tree apart and the person putting it back follow the same rule, because then the order never has to be written down.</p>
+    <p>A lot of short messages work like that. “The usual, same time” says everything to the right person. When I want to say less, it helps to ask what the other person already knows.</p>
+    <button class="close" id="closeStory">Back to it</button>
+  </div>
+</div>
+
+<script>
+(() => {
+/* CORE START */
+// A tree on the labels 0..9, held as parent[v]: the neighbour of v on the way
+// to 9. parent[9] is -1. The smallest loose end is never 9, because a tree
+// always has at least two, so 9 is never snipped and can be the root.
+const ROOT = 9, LEN = 8;
+
+// Tree to digits: snip the smallest loose end, write down its neighbour.
+function encode(parent) {
+  const kids = new Array(10).fill(0), gone = new Array(10).fill(false), code = [], order = [];
+  for (let v = 0; v < ROOT; v++) kids[parent[v]]++;
+  for (let i = 0; i < LEN; i++) {
+    let v = 0;
+    while (gone[v] || kids[v]) v++;
+    gone[v] = true; order.push(v); code.push(parent[v]); kids[parent[v]]--;
+  }
+  return { code, order };
+}
+
+// Digits to tree: the smallest number that is neither placed nor still to come
+// in the digits must be the twig that was snipped at this point.
+function decode(code) {
+  const ahead = new Array(10).fill(0), placed = new Array(10).fill(false), parent = new Array(10).fill(-1), order = [];
+  for (const d of code) ahead[d]++;
+  for (const d of code) {
+    let v = 0;
+    while (placed[v] || ahead[v]) v++;
+    placed[v] = true; order.push(v); parent[v] = d; ahead[d]--;
+  }
+  let last = 0;
+  while (placed[last]) last++;
+  parent[last] = ROOT;
+  return { parent, order, last };
+}
+
+// Is a on the path from v to the root (v included)?
+function above(parent, v, a) { while (v !== -1 && v !== a) v = parent[v]; return v === a; }
+
+// Places for a forest standing on the ground. Loose ends share the width
+// equally; everything else sits over the middle of what it carries.
+function layout(parent, W, H) {
+  const narrow = W < 560, r = narrow ? 14 : 17, ground = H - 30, kids = Array.from({ length: 10 }, () => []), roots = [];
+  parent.forEach((p, v) => (p < 0 ? roots : kids[p]).push(v));
+  const size = new Array(10).fill(1), depth = new Array(10).fill(0), x = new Array(10).fill(0), y = new Array(10).fill(0);
+  let slots = 0, deepest = 0;
+  const visit = (v, d) => {
+    depth[v] = d; deepest = Math.max(deepest, d);
+    for (const k of kids[v]) weigh(k);
+    // Heaviest limb in the middle, lighter ones out to either side.
+    const row = [];
+    kids[v].sort((a, b) => size[b] - size[a] || a - b).forEach((k, i) => (i % 2 ? row.unshift(k) : row.push(k)));
+    for (const k of row) visit(k, d + 1);
+    x[v] = row.length ? (x[row[0]] + x[row[row.length - 1]]) / 2 : slots++;
+  };
+  const weigh = v => (size[v] = 1 + kids[v].reduce((s, k) => s + weigh(k), 0));
+  roots.forEach(v => { weigh(v); visit(v, 0); });
+  const edge = r + 10, gap = Math.min(narrow ? 62 : 92, (W - 2 * edge) / Math.max(1, slots - 1));
+  const step = Math.min(92, (ground - r - edge) / Math.max(1, deepest));
+  const lean = Math.min(9, gap * 0.12);
+  for (let v = 0; v < 10; v++) {
+    const off = (x[v] - (slots - 1) / 2) * gap;
+    y[v] = ground - r * 0.4 - depth[v] * step + (depth[v] ? 0.3 * step * (2 * off / W) ** 2 : 0);
+    x[v] = W / 2 + off + (depth[v] ? lean * ((v * 7) % 5 - 2) / 2 : 0);
+  }
+  return { x, y, r, size, depth, step, ground };
+}
+/* CORE END */
+
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, attrs, to) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (to) to.appendChild(e); return e; };
+const sky = $('sky'), say = t => { $('say').textContent = t; };
+
+// Colours run violet, pink, apricot from 0 to 9.
+const STOPS = [[139, 139, 255], [255, 130, 198], [255, 205, 140]];
+const tint = v => { const t = v / 9 * 2, i = Math.min(1, Math.floor(t)), f = t - i; return `rgb(${STOPS[i].map((c, q) => Math.round(c + (STOPS[i + 1][q] - c) * f)).join()})`; };
+
+/* ---------- state ---------- */
+let code = [0, 2, 0, 1, 2, 0, 2, 7], tree = decode(code);
+// stage: null when idle. 0..8 = that many digits written while unpicking;
+// 9 = all ten loose; 10..18 = that many joins (less nine) made again.
+let stage = null, playing = false, timer = 0, picked = -1, drag = null, focusCol = -1;
+let W = 0, H = 0, plan = null, last = 0;
+const now = Array.from({ length: 10 }, () => ({ x: 0, y: 0, a: 1, e: 0, w: 2, p: -1 }));
+
+/* ---------- scene ---------- */
+const stars = el('g', { fill: '#fff' }, sky), soil = el('rect', { fill: '#120c1c' }, sky);
+const limbs = el('g', {}, sky), line = el('line', { id: 'line', visibility: 'hidden' }, sky), nodes = el('g', {}, sky);
+const twig = [], node = [];
+for (let v = 0; v < 10; v++) {
+  twig.push(el('path', { class: 'twig' }, limbs));
+  const g = el('g', { class: 'node', tabindex: 0, role: 'button' }, nodes);
+  g.hit = el('circle', { class: 'hit' }, g);
+  g.halo = el('circle', { class: 'halo' }, g);
+  g.disc = el('circle', { class: 'disc', fill: tint(v) }, g);
+  g.word = el('text', { y: 1 }, g); g.word.textContent = v;
+  node.push(g);
+}
+
+function view() {   // the forest to draw at this stage
+  const parent = tree.parent.slice(), gone = new Set();
+  if (stage !== null && stage <= 8) tree.order.slice(0, stage).forEach(v => gone.add(v));
+  if (stage !== null && stage >= 9) {
+    const made = stage - 9;
+    parent.fill(-1);
+    tree.order.slice(0, made).forEach(v => { parent[v] = tree.parent[v]; });
+    if (made === 9) parent[tree.last] = ROOT;
+  }
+  return { parent, gone };
+}
+function arrange(snap) {
+  if (!W) return;
+  const { parent, gone } = view();
+  plan = layout(parent, W, H); plan.parent = parent; plan.gone = gone;
+  const lit = litTwig();
+  for (let v = 0; v < 10; v++) {
+    const n = now[v], g = node[v];
+    if (n.p !== parent[v]) { n.p = parent[v]; n.e = 0; }
+    g.hit.setAttribute('r', Math.max(plan.r, Math.min(22, plan.step / 2)));
+    g.halo.setAttribute('r', plan.r + 4); g.disc.setAttribute('r', plan.r);
+    g.word.setAttribute('font-size', plan.r * 1.25);
+    g.classList.toggle('picked', v === picked);
+    g.classList.toggle('lit', lit === v);
+    twig[v].classList.toggle('lit', lit === v);
+    g.style.pointerEvents = gone.has(v) ? 'none' : '';
+    g.setAttribute('tabindex', gone.has(v) ? -1 : 0);
+    g.setAttribute('aria-label', `${v}${gone.has(v) ? ', snipped off' : parent[v] < 0 ? v === ROOT ? ', at the foot of the tree' : ', loose' : `, hangs from ${parent[v]}`}`);
+    g.setAttribute('aria-pressed', v === picked);
+  }
+  if (snap) settle(1);
+}
+// Which twig to light: the one just snipped or hung, or the one under a digit.
+function litTwig() {
+  if (stage !== null) {
+    if (stage >= 1 && stage <= 7) return tree.order[stage];   // next to go
+    if (stage === 0) return tree.order[0];
+    if (stage >= 10 && stage <= 17) return tree.order[stage - 10];
+    if (stage === 18) return tree.last;
+    return -1;
+  }
+  return focusCol < 0 ? -1 : tree.order[focusCol];
+}
+function settle(k) {
+  for (let v = 0; v < 10; v++) {
+    const n = now[v], off = plan.gone.has(v), to = (key, goal) => { n[key] += (goal - n[key]) * k; };
+    to('x', plan.x[v]); to('y', off ? plan.y[v] + 46 : plan.y[v]);
+    to('a', off ? 0 : 1); to('e', off ? 0 : 1); to('w', 1.5 + 2.3 * Math.sqrt(plan.size[v]));
+  }
+}
+function draw(t) {
+  const sway = v => calm ? 0 : Math.sin(t / 1300 + now[v].y / 90) * 0.022 * Math.max(0, plan.ground - 8 - now[v].y);
+  const xs = now.map((n, v) => n.x + sway(v));
+  for (let v = 0; v < 10; v++) {
+    const n = now[v], p = plan.parent[v];
+    node[v].setAttribute('transform', `translate(${xs[v].toFixed(1)} ${n.y.toFixed(1)})`);
+    node[v].setAttribute('opacity', n.a.toFixed(3));
+    if (p < 0) { twig[v].setAttribute('d', ''); continue; }
+    twig[v].setAttribute('d', limb(xs[p], now[p].y, xs[v], n.y, Math.min(now[p].w, n.w * 1.45), n.w));
+    twig[v].setAttribute('opacity', n.e.toFixed(3));
+  }
+  if (drag && drag.on) for (const [k, q] of [['x1', xs[drag.v]], ['y1', now[drag.v].y], ['x2', drag.x], ['y2', drag.y]]) line.setAttribute(k, q);
+}
+// A tapering branch: a curve that leaves and arrives upright, given thickness.
+function limb(ax, ay, bx, by, wa, wb) {
+  const up = (ay - by) * 0.55, left = [], right = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12, s = 1 - t, x = (s ** 3 + 3 * s * s * t) * ax + (3 * s * t * t + t ** 3) * bx;
+    const y = s ** 3 * ay + 3 * s * s * t * (ay - up) + 3 * s * t * t * (by + up) + t ** 3 * by;
+    const dx = 6 * s * t * (bx - ax), dy = 3 * s * s * -up + 6 * s * t * (by - ay + 2 * up) + 3 * t * t * -up;
+    const l = Math.hypot(dx, dy) || 1, w = (wa + (wb - wa) * t) / 2;
+    left.push(`${(x - dy / l * w).toFixed(1)} ${(y + dx / l * w).toFixed(1)}`);
+    right.unshift(`${(x + dy / l * w).toFixed(1)} ${(y - dx / l * w).toFixed(1)}`);
+  }
+  return 'M' + left.join('L') + 'L' + right.join('L') + 'Z';
+}
+function frame(t) {
+  const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+  if (plan) { settle(calm ? 1 : 1 - Math.exp(-dt * 6)); draw(t); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- digits ---------- */
+const cols = code.map((_, i) => {
+  const c = document.createElement('div'); c.className = 'col';
+  c.innerHTML = '<span class="tip" aria-hidden="true"></span><span class="stem"></span><div class="dig" role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9"></div><button class="nud">▲</button><button class="nud">▼</button>';
+  const [tip, , dig, up, down] = c.children;
+  dig.setAttribute('aria-label', `Digit ${i + 1}`);
+  up.setAttribute('aria-label', `Digit ${i + 1} up`); down.setAttribute('aria-label', `Digit ${i + 1} down`);
+  const nudge = d => setDigit(i, (code[i] + d + 10) % 10);
+  up.addEventListener('click', () => nudge(1)); down.addEventListener('click', () => nudge(-1));
+  dig.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const go = j => cols[Math.max(0, Math.min(7, j))].dig.focus();
+    if (/^[0-9]$/.test(e.key)) { setDigit(i, +e.key); go(i + 1); }
+    else if (e.key === 'ArrowUp') nudge(1);
+    else if (e.key === 'ArrowDown') nudge(-1);
+    else if (e.key === 'ArrowLeft' || e.key === 'Backspace') go(i - 1);
+    else if (e.key === 'ArrowRight') go(i + 1);
+    else return;
+    e.preventDefault();
+  });
+  const look = on => { focusCol = on ? i : -1; if (stage === null) { arrange(); if (on) say(reads(i)); } };
+  c.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') look(true); });
+  c.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') look(false); });
+  c.addEventListener('focusin', () => look(true)); c.addEventListener('focusout', () => look(false));
+  $('digits').appendChild(c);
+  return { c, tip, dig };
+});
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+const reads = i => `The ${ORD[i]} digit says what ${tree.order[i]} hangs from: ${code[i]}.`;
+function digits() {
+  cols.forEach(({ c, tip, dig }, i) => {
+    const unwritten = stage !== null && stage <= 8 && i >= stage, unread = stage !== null && stage >= 9 && i >= stage - 9;
+    c.classList.toggle('blank', unwritten || unread);
+    c.classList.toggle('used', stage !== null && stage >= 9 && i < stage - 10);
+    c.classList.toggle('now', stage !== null && (stage <= 8 ? i === stage - 1 : i === stage - 10));
+    tip.textContent = tree.order[i];
+    dig.textContent = unwritten ? '·' : code[i];
+    dig.style.color = unwritten ? '#8d84a3' : tint(code[i]);
+    dig.setAttribute('aria-valuenow', code[i]);
+  });
+}
+function setCode(next) { idle(); code = next; tree = decode(code); digits(); arrange(); }
+function setDigit(i, d) { const keep = focusCol; setCode(code.map((c, j) => (j === i ? d : c))); focusCol = keep; arrange(); say(reads(i)); }
+
+/* ---------- showing the method ---------- */
+function idle() { stage = null; picked = -1; stop(); }
+function stop() { playing = false; clearTimeout(timer); label(); }
+function label() {
+  $('play').textContent = playing ? 'Pause' : stage === null ? 'Show how it works' : 'Carry on';
+  $('prev').disabled = stage === null || stage === 0;
+}
+function tell() {
+  const o = tree.order, p = tree.parent;
+  if (stage === 0) return `A loose end is a number joined to only one other. The smallest is ${o[0]}.`;
+  if (stage <= 8) return `${o[stage - 1]} was the smallest loose end. It hung from ${p[o[stage - 1]]}, so write ${p[o[stage - 1]]} and snip it off.` + (stage === 8 ? ' Two numbers are left, and they must be joined, so there’s nothing more to write.' : ` Now the smallest is ${o[stage]}.`);
+  if (stage === 9) return 'Now backwards. Keep only the eight digits, and start with ten loose numbers.';
+  if (stage < 18) return `The ${ORD[stage - 10]} digit is ${code[stage - 10]}. Of the numbers not hung up yet, ${o[stage - 10]} is the smallest that doesn’t appear from here on, so hang it from ${code[stage - 10]}.`;
+  return `No digits left. Only ${tree.last} and 9 haven’t been hung up, so join them. It’s the same tree again.`;
+}
+function show() { digits(); arrange(); label(); if (stage !== null) say(tell()); }
+function move(d) {
+  picked = -1;
+  if (stage === null) stage = 0;
+  else if (stage === 18 && d > 0) { idle(); show(); say(`${code.join('')} and its tree. Change either one.`); return false; }
+  else stage = Math.max(0, stage + d);
+  show(); return true;
+}
+function run() { timer = setTimeout(() => { if (playing && move(1)) run(); }, stage === 0 || stage === 8 || stage === 9 || stage === 18 ? 3600 : stage > 9 ? 3200 : 2400); }
+$('play').addEventListener('click', () => {
+  if (playing) return stop();
+  if (stage === null) move(0);
+  playing = true; label(); run();
+});
+$('next').addEventListener('click', () => { stop(); move(1); });
+$('prev').addEventListener('click', () => { stop(); move(-1); });
+$('fresh').addEventListener('click', () => { setCode(code.map(() => Math.floor(Math.random() * 10))); say(`${code.join('')} is a tree too. They all are.`); });
+$('date').addEventListener('change', e => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(e.target.value);
+  if (!m || +m[1] < 1000) return;
+  setCode([...(m[3] + m[2] + m[1])].map(Number)); say(`Day, month, year: ${code.join('')}. This is its tree.`);
+});
+document.querySelectorAll('[data-code]').forEach(b => b.addEventListener('click', () => {
+  setCode([...b.dataset.code].map(Number));
+  say(code[0] ? '12345678 is a bare pole. Each number stands on the next one up.' : '00000000 is a burst. Everything is joined to 0.');
+  sky.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+}));
+
+/* ---------- moving branches ---------- */
+function graft(v, to) {
+  if (v === to) return;
+  const from = tree.parent[v];
+  if (v === ROOT) return say('The tree stands on 9, so 9 stays put. Move one of the others.');
+  if (above(tree.parent, to, v)) return say(`${to} hangs from ${v} already, so ${v} can’t hang from it. That would cut them both off from the rest.`);
+  if (to === from) return say(`${v} already hangs from ${to}.`);
+  const before = code, parent = tree.parent.slice(); parent[v] = to;
+  setCode(encode(parent).code);
+  const changed = code.filter((c, i) => c !== before[i]).length;
+  say(`${v} now hangs from ${to}, not ${from}. That changed ${changed} digit${changed === 1 ? '' : 's'}: ${code.join('')}.`);
+}
+function pick(v) {
+  if (stage !== null) { idle(); digits(); }
+  if (picked < 0) {
+    if (v === ROOT) { arrange(); return say('The tree stands on 9, so 9 stays put. Move one of the others.'); }
+    picked = v; say(`Picked up ${v}. Now choose what to hang it from.`);
+  } else { const a = picked; picked = -1; if (a === v) say(`Put ${v} back where it was.`); else graft(a, v); }
+  arrange();
+}
+const spot = e => { const b = sky.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+node.forEach((g, v) => {
+  let skip = false;
+  g.addEventListener('click', () => { if (skip) { skip = false; return; } pick(v); });
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(v); } });
+  g.addEventListener('pointerdown', e => { skip = false; if (e.button || drag) return; const [x, y] = spot(e); drag = { id: e.pointerId, v, x0: x, y0: y, x, y, on: false }; g.hit.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    [drag.x, drag.y] = spot(e);
+    if (!drag.on && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 8) {
+      if (stage !== null) { idle(); digits(); }
+      drag.on = true; picked = v; arrange(); line.setAttribute('visibility', 'visible');
+    }
+    if (drag.on) { const t = target(); node.forEach((n, u) => n.classList.toggle('lit', u === t)); }
+  });
+  const end = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const on = drag.on, to = on && e.type === 'pointerup' ? target() : -1;
+    drag = null; line.setAttribute('visibility', 'hidden');
+    if (!on) return;
+    skip = true; setTimeout(() => { skip = false; }, 0);
+    picked = -1;
+    if (to >= 0) graft(v, to); else say('Drop it on another number to hang it there.');
+    arrange();
+  };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+});
+function target() {
+  let best = -1, near = 36;
+  now.forEach((n, u) => { const d = Math.hypot(n.x - drag.x, n.y - drag.y); if (u !== drag.v && d < near) { near = d; best = u; } });
+  return best;
+}
+
+/* ---------- story ---------- */
+const story = $('story');
+const openStory = () => { story.classList.add('open'); $('card').scrollTop = 0; $('card').focus(); };
+const closeStory = () => { if (!story.classList.contains('open')) return; story.classList.remove('open'); $('openStory').focus(); };
+$('openStory').addEventListener('click', openStory);
+$('closeStory').addEventListener('click', closeStory);
+story.addEventListener('click', e => { if (e.target === story) closeStory(); });
+window.addEventListener('keydown', e => {
+  if (!story.classList.contains('open')) { if (e.key === 'Escape' && picked >= 0) { picked = -1; arrange(); say('Put back.'); } return; }
+  if (e.key === 'Escape') closeStory();
+  if (e.key === 'Tab') { e.preventDefault(); $('closeStory').focus(); }
+});
+
+/* ---------- start ---------- */
+function resize() {
+  const w = sky.clientWidth, h = sky.clientHeight, first = !W;
+  if (!w || (w === W && h === H)) return;
+  W = w; H = h;
+  for (const [k, q] of [['x', 0], ['y', H - 30], ['width', W], ['height', 30]]) soil.setAttribute(k, q);
+  stars.textContent = '';
+  const chance = k => { const s = Math.sin(k * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  for (let i = 1; i < 47; i++) el('circle', { cx: chance(i) * W, cy: 8 + chance(i + 50) * H * 0.55, r: 0.5 + chance(i + 100) * 0.8, opacity: 0.2 + chance(i + 150) * 0.5 }, stars);
+  arrange(!first || calm);
+  if (first && !calm) now.forEach(n => { n.x = W / 2; n.y = plan.ground; });
+}
+digits(); label();
+say('2 January 2027, written day first, is 02012027. This is its tree.');
+new ResizeObserver(resize).observe(sky);
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
