@@ -1,0 +1,65 @@
+{
+  "date": "2027-01-02",
+  "source": "https://kstenson.github.io/claude-experiments/world-mode-score/",
+  "generatedBy": "world-mode-score",
+  "title": "Riding at Anchor",
+  "mood": {
+    "label": "War flares again",
+    "score": -0.42,
+    "summary": "War flares again (29): the US and Israel resumed major strikes on Iran, which fired missiles back. At least 20 were killed in Gaza, and Kashmir's avalanche toll reached 72. Tankers were ordered not to dock at Gulf terminals. Wildcats bred again in England.",
+    "palette": {
+      "bg": "#0b0f14",
+      "bg2": "#1d2b36",
+      "accent": "#dfe6e4",
+      "accent2": "#b5654a",
+      "text": "#e9eef0"
+    }
+  },
+  "style": {
+    "genre": "5/4 drone lament — Renaissance organ, alto recorder, vibraphone",
+    "key": "C",
+    "scale": "aeolian",
+    "bpm": 66,
+    "swing": 0
+  },
+  "sampleSources": [
+    "Strudel default library (VCSL Renaissance organ, alto and bass recorders, soft vibraphone, tubular bells, concert bass drum, timpani rolls, suspended cymbal, gong), sine sub-bass"
+  ],
+  "pattern": "stack(note(\"<c2 c2 c2 c2 bf1 g1>\").s(\"organ_8inch\").attack(0.5).release(1.2).lpf(sine.range(500,1100).slow(12)).gain(0.3).pan(0.46).room(0.5), note(\"<c1 af1 f1 c1 bf1 g1>\").s(\"sine\").attack(0.3).release(0.6).gain(0.16).mask(\"<0 1 1 1>/6\"), note(\"<[g3,c4,ef4] [af3,c4,ef4] [af3,c4,f4] [g3,c4,d4] [f3,bf3,d4] [g3,bf3,d4]>\").s(\"organ_8inch\").attack(0.7).release(1.2).lpf(sine.range(900,2000).slow(18)).gain(0.13).pan(0.6).room(0.65).mask(\"<0 1 1 1>/6\"), note(\"<[c3@3 g3@3 ef4@2 d4@2] [af3@3 ef4@3 c4@2 g4@2] [f3@3 c4@3 af4@2 g4@2] [c3@3 g3@3 d4@2 ef4@2] [bf3@3 f4@3 d4@2 c4@2] [g3@3 d4@3 bf3@4]>\").s(\"vibraphone_soft\").clip(1.6).release(0.6).gain(0.42).pan(0.4).room(0.45).delay(0.14).delaytime(0.682).delayfeedback(0.25), note(\"<[~@2 g4@3 af4 g4@4] [ef4@6 ~@4] [~@2 c5@3 bf4 af4@2 g4@2] [d4@3 ef4@4 ~@3] [~@2 d5@3 c5 bf4@4] [g4@7 ~@3]>\").s(\"recorder_alto_sus\").attack(0.06).release(0.3).lpf(3200).gain(0.32).pan(0.53).room(0.6).delay(0.15).delaytime(0.909).delayfeedback(0.25).mask(\"<0 1 1 0>/6\"), note(\"<[ef3@5 d3@5] [c3@10] [f3@5 ef3@5] [d3@5 c3@5] [d3@5 f3@5] [d3@10]>\").s(\"recorder_bass_sus\").attack(0.1).release(0.4).lpf(2200).gain(0.26).pan(0.35).room(0.55).mask(\"<0 0 1 1>/6\"), note(\"<[~@7 g4@3] ~ [~@3 c4@7] ~ ~>\").s(\"tubularbells2\").gain(0.1).lpf(2400).pan(0.74).room(0.85), s(\"<[bassdrum2@6 bassdrum2@4] [bassdrum2@10]>\").n(\"<8 9>\").gain(0.5).lpf(900).room(0.35).mask(\"<0 1 1 1>/6\"), s(\"<~ ~ ~ ~ ~ [~@4 timpani_roll@6]>\").n(4).attack(1).release(0.8).gain(0.16).lpf(1200).pan(0.44).room(0.5).mask(\"<0 1 1 0>/6\"), s(\"<~ ~ ~ ~ ~ [~@4 sus_cymbal@6]>\").n(6).gain(0.09).pan(0.64).room(0.6).mask(\"<1 0 1 0>/6\"), s(\"<gong ~ ~ ~ ~ ~>\").n(5).gain(0.16).lpf(1800).pan(0.5).room(0.7)).fast(1.6)",
+  "lyrics": [
+    {
+      "section": "Verse 1",
+      "lines": [
+        "Months of a lull, and then in the night",
+        "the strikes came down on Iran again.",
+        "Tehran sent missiles. Nobody tonight",
+        "can tell you how this one will come to an end."
+      ]
+    },
+    {
+      "section": "Verse 2",
+      "lines": [
+        "State media say thirteen dead in the south.",
+        "In Dubai, one, where the debris came down.",
+        "At least twenty in Gaza. Seventy-two",
+        "in the Kashmir snow, and they're still digging now."
+      ]
+    },
+    {
+      "section": "Chorus",
+      "lines": [
+        "Riding at anchor, riding at anchor,",
+        "the tankers are told not to dock from today.",
+        "Somewhere a deckhand is ringing their mother:",
+        "I'm fine. There's just water. I'm well out of the way."
+      ]
+    },
+    {
+      "section": "Coda",
+      "lines": [
+        "In England the wildcats have bred again.",
+        "Small eyes in the bracken. Let them stay."
+      ]
+    }
+  ]
+}
